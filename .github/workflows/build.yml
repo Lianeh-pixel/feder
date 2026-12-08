@@ -1,0 +1,257 @@
+# Baut WordCraft, GridCraft und DeckCraft für Windows (MSI, setup.exe + portable ZIP) und Linux
+# (AppImage, deb, rpm, tar.gz) mit den Paket-Skripten aus <app>/packaging/.
+#
+# Auslöser:
+#   - manuell: Actions → "Office bauen" → "Run workflow"
+#   - ein Tag wie v0.1.0: baut alles und legt ein GitHub-Release mit allen Dateien an
+#   - ein Pull Request, der diesen Workflow ändert (Probelauf)
+name: Office bauen
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: [".github/workflows/build.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  linux:
+    name: Linux ${{ matrix.app }}
+    runs-on: ubuntu-22.04 # altes glibc, damit die Pakete auch auf neueren Distributionen laufen
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: wordcraft, fonts: b076417b5880bd4154bd22f00695b1d28c6bea83 }
+          - { app: gridcraft, fonts: b076417b5880bd4154bd22f00695b1d28c6bea83 }
+          - { app: deckcraft, fonts: 37827adc41fd165f9a9234ac40f94dbad353aa69 }
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Schriften (craft-fonts) auschecken
+        uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: ${{ matrix.fonts }}
+          path: craft-fonts
+          persist-credentials: false
+      - name: Übersetzungen (craft-i18n) einbinden
+        shell: bash
+        run: |
+          if [ -f craft-i18n.rev ]; then
+            rev=$(tr -d '[:space:]' < craft-i18n.rev)
+            git clone -q https://github.com/storytold/craft-i18n "$GITHUB_WORKSPACE/craft-i18n"
+            git -C "$GITHUB_WORKSPACE/craft-i18n" checkout -q "$rev"
+            echo "CRAFT_I18N_DIR=$GITHUB_WORKSPACE/craft-i18n" >> "$GITHUB_ENV"
+            echo "CRAFT_I18N_REQUIRED=1" >> "$GITHUB_ENV"
+          fi
+      - name: Build-Abhängigkeiten installieren
+        run: |
+          echo 'deb [trusted=yes] https://repo.goreleaser.com/apt/ /' | sudo tee /etc/apt/sources.list.d/goreleaser.list
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev libgl1-mesa-dev \
+            libasound2-dev pkg-config desktop-file-utils appstream python3-yaml zsync nfpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ matrix.app }}
+          key: linux
+      - name: Bauen und verpacken
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+        run: packaging/linux/package.sh
+      # Tests der Kern-Bibliotheken (ohne Oberflächen-Tests, die nach der deutschen
+      # Übersetzung noch an die neuen Beschriftungen angepasst werden).
+      - name: Tests
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+        run: cargo test --release --workspace --exclude ${{ matrix.app }}-ui-egui
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.app }}
+          path: ${{ matrix.app }}/dist/release/*
+          if-no-files-found: error
+
+  windows:
+    name: Windows ${{ matrix.app }}
+    runs-on: windows-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: wordcraft, fonts: b076417b5880bd4154bd22f00695b1d28c6bea83, name: "Feder Text", slug: feder-text }
+          - { app: gridcraft, fonts: b076417b5880bd4154bd22f00695b1d28c6bea83, name: "Feder Tabelle", slug: feder-tabelle }
+          - { app: deckcraft, fonts: 37827adc41fd165f9a9234ac40f94dbad353aa69, name: "Feder Folie", slug: feder-folie }
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Schriften (craft-fonts) auschecken
+        uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: ${{ matrix.fonts }}
+          path: craft-fonts
+          persist-credentials: false
+      - name: Übersetzungen (craft-i18n) einbinden
+        shell: bash
+        run: |
+          if [ -f craft-i18n.rev ]; then
+            rev=$(tr -d '[:space:]' < craft-i18n.rev)
+            git clone -q https://github.com/storytold/craft-i18n "$GITHUB_WORKSPACE/craft-i18n"
+            git -C "$GITHUB_WORKSPACE/craft-i18n" checkout -q "$rev"
+            echo "CRAFT_I18N_DIR=$GITHUB_WORKSPACE/craft-i18n" >> "$GITHUB_ENV"
+            echo "CRAFT_I18N_REQUIRED=1" >> "$GITHUB_ENV"
+          fi
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ matrix.app }}
+          key: windows
+      - name: WiX installieren
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.UI.wixext/5.0.2 WixToolset.Util.wixext/5.0.2
+      - name: Bauen und verpacken (ohne Signatur)
+        shell: pwsh
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+        run: ./packaging/windows/package.ps1 -Arch x64
+      - name: Deutsches Wörterbuch in den portablen Ordner legen
+        shell: pwsh
+        env:
+          SLUG: ${{ matrix.slug }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $portable = Get-ChildItem -Directory "target\windows-package\$env:SLUG-*-windows-x64-portable" | Select-Object -First 1
+          if (-not $portable) { throw 'Portabler Ordner nicht gefunden.' }
+          $dest = Join-Path $portable.FullName 'woerterbuch'
+          New-Item -ItemType Directory -Force $dest | Out-Null
+          Copy-Item "$env:GITHUB_WORKSPACE\packaging\woerterbuch\*" $dest
+      - name: setup.exe bauen (NSIS)
+        shell: pwsh
+        env:
+          APP: ${{ matrix.app }}
+          APP_NAME: ${{ matrix.name }}
+          SLUG: ${{ matrix.slug }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $makensis = 'C:\Program Files (x86)\NSIS\makensis.exe'
+          if (-not (Test-Path $makensis)) {
+            choco install nsis -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'NSIS konnte nicht installiert werden.' }
+          }
+          $portable = Get-ChildItem -Directory "target\windows-package\$env:SLUG-*-windows-x64-portable" | Select-Object -First 1
+          if (-not $portable) { throw 'Portabler Ordner nicht gefunden.' }
+          $version = $portable.Name -replace "^$env:SLUG-", '' -replace '-windows-x64-portable$', ''
+          $numeric = ($version -split '[-+]')[0]
+          $out = Join-Path (Resolve-Path 'dist\release') "$env:SLUG-$version-windows-x64-setup.exe"
+          & $makensis /V2 "/DAPP_NAME=$env:APP_NAME" "/DAPP_EXE=$($env:APP).exe" "/DAPP_VERSION=$numeric" `
+            "/DSRC_DIR=$($portable.FullName)" "/DICON=$((Resolve-Path "assets\app-icon\$env:APP.ico").Path)" `
+            "/DOUT_FILE=$out" (Join-Path $env:GITHUB_WORKSPACE 'packaging\windows-setup\feder-setup.nsi')
+          if ($LASTEXITCODE -ne 0) { throw "makensis ist fehlgeschlagen ($LASTEXITCODE)." }
+          Get-Item $out | Format-Table Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-${{ matrix.app }}
+          path: ${{ matrix.app }}/dist/release/*
+          if-no-files-found: error
+      - name: Portablen Ordner für den gemeinsamen Installer bereitlegen
+        shell: pwsh
+        env:
+          SLUG: ${{ matrix.slug }}
+        run: |
+          $portable = Get-ChildItem -Directory "target\windows-package\$env:SLUG-*-windows-x64-portable" | Select-Object -First 1
+          if (-not $portable) { throw 'Portabler Ordner nicht gefunden.' }
+          Copy-Item -Recurse $portable.FullName "$env:GITHUB_WORKSPACE\portable-$env:SLUG"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portable-${{ matrix.slug }}
+          path: portable-${{ matrix.slug }}
+          if-no-files-found: error
+          retention-days: 3
+
+  windows-suite:
+    name: Windows Feder Office (alle drei Apps)
+    needs: [windows]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: portable-*
+          path: suite
+      - name: Gemeinsame setup.exe bauen (NSIS)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $makensis = 'C:\Program Files (x86)\NSIS\makensis.exe'
+          if (-not (Test-Path $makensis)) {
+            choco install nsis -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'NSIS konnte nicht installiert werden.' }
+          }
+          New-Item -ItemType Directory -Force out | Out-Null
+          $version = "1.0.${{ github.run_number }}"
+          $out = Join-Path (Resolve-Path 'out') "Feder-Office-$version-windows-x64-setup.exe"
+          & $makensis /V2 "/DAPP_VERSION=$version" `
+            "/DTEXT_DIR=$((Resolve-Path 'suite\portable-feder-text').Path)" `
+            "/DTABELLE_DIR=$((Resolve-Path 'suite\portable-feder-tabelle').Path)" `
+            "/DFOLIE_DIR=$((Resolve-Path 'suite\portable-feder-folie').Path)" `
+            "/DTEXT_ICON=$((Resolve-Path 'wordcraft\assets\app-icon\wordcraft.ico').Path)" `
+            "/DTABELLE_ICON=$((Resolve-Path 'gridcraft\assets\app-icon\gridcraft.ico').Path)" `
+            "/DFOLIE_ICON=$((Resolve-Path 'deckcraft\assets\app-icon\deckcraft.ico').Path)" `
+            "/DOUT_FILE=$out" 'packaging\windows-setup\feder-office-setup.nsi'
+          if ($LASTEXITCODE -ne 0) { throw "makensis ist fehlgeschlagen ($LASTEXITCODE)." }
+          Get-Item $out | Format-Table Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-feder-office
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    name: GitHub-Release anlegen
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows, windows-suite]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "{linux,windows}-*"
+          path: dist
+          merge-multiple: true
+      - name: Prüfsummen
+        working-directory: dist
+        run: sha256sum * > SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

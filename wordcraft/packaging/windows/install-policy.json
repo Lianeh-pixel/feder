@@ -1,0 +1,291 @@
+{
+  "id": "wordcraft",
+  "name": "Feder Text",
+  "upgradeCode": "4FB3ECBA-18B3-4FE5-AAC0-13AD98139D76",
+  "sources": [
+    "wordcraft.wxs"
+  ],
+  "icon": "assets/app-icon/wordcraft.ico",
+  "localization": [],
+  "extensions": [
+    "UI",
+    "Util"
+  ],
+  "payloads": [
+    "wordcraft-cli.exe",
+    "wordcraft.exe"
+  ],
+  "registry": [
+    [
+      "-1",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\wordcraft.exe",
+      "",
+      "[#WordcraftExe]"
+    ],
+    [
+      "-1",
+      "Software\\RegisteredApplications",
+      "Feder Text",
+      "Software\\Feder Text\\Capabilities"
+    ],
+    [
+      "-1",
+      "Software\\Feder Text\\Capabilities",
+      "ApplicationName",
+      "Feder Text"
+    ],
+    [
+      "-1",
+      "Software\\Feder Text\\Capabilities",
+      "ApplicationDescription",
+      "Write and design documents; open and save Word files."
+    ],
+    [
+      "-1",
+      "Software\\Feder Text\\Capabilities",
+      "ApplicationIcon",
+      "\"[#WordcraftExe]\",0"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\Applications\\wordcraft.exe",
+      "FriendlyAppName",
+      "Feder Text"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\Applications\\wordcraft.exe\\shell\\open\\command",
+      "",
+      "\"[#WordcraftExe]\" \"%1\""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\FederText.Document\\shell\\open\\command",
+      "",
+      "\"[#WordcraftExe]\" \"%1\""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.docx\\OpenWithProgids",
+      "FederText.Document",
+      ""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      ".docx",
+      ""
+    ],
+    [
+      "-1",
+      "Software\\Feder Text\\Capabilities\\FileAssociations",
+      ".docx",
+      "FederText.Document"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\FederText.DocumentMacroEnabled\\shell\\open\\command",
+      "",
+      "\"[#WordcraftExe]\" \"%1\""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.docm\\OpenWithProgids",
+      "FederText.DocumentMacroEnabled",
+      ""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      ".docm",
+      ""
+    ],
+    [
+      "-1",
+      "Software\\Feder Text\\Capabilities\\FileAssociations",
+      ".docm",
+      "FederText.DocumentMacroEnabled"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\FederText.Template\\shell\\open\\command",
+      "",
+      "\"[#WordcraftExe]\" \"%1\""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.dotx\\OpenWithProgids",
+      "FederText.Template",
+      ""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      ".dotx",
+      ""
+    ],
+    [
+      "-1",
+      "Software\\Feder Text\\Capabilities\\FileAssociations",
+      ".dotx",
+      "FederText.Template"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\FederText.TemplateMacroEnabled\\shell\\open\\command",
+      "",
+      "\"[#WordcraftExe]\" \"%1\""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.dotm\\OpenWithProgids",
+      "FederText.TemplateMacroEnabled",
+      ""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      ".dotm",
+      ""
+    ],
+    [
+      "-1",
+      "Software\\Feder Text\\Capabilities\\FileAssociations",
+      ".dotm",
+      "FederText.TemplateMacroEnabled"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\FederText.LegacyDocument\\shell\\open\\command",
+      "",
+      "\"[#WordcraftExe]\" \"%1\""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.doc\\OpenWithProgids",
+      "FederText.LegacyDocument",
+      ""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      ".doc",
+      ""
+    ],
+    [
+      "-1",
+      "Software\\Feder Text\\Capabilities\\FileAssociations",
+      ".doc",
+      "FederText.LegacyDocument"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\FederText.LegacyTemplate\\shell\\open\\command",
+      "",
+      "\"[#WordcraftExe]\" \"%1\""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.dot\\OpenWithProgids",
+      "FederText.LegacyTemplate",
+      ""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      ".dot",
+      ""
+    ],
+    [
+      "-1",
+      "Software\\Feder Text\\Capabilities\\FileAssociations",
+      ".dot",
+      "FederText.LegacyTemplate"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\FederText.RichText\\shell\\open\\command",
+      "",
+      "\"[#WordcraftExe]\" \"%1\""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.rtf\\OpenWithProgids",
+      "FederText.RichText",
+      ""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      ".rtf",
+      ""
+    ],
+    [
+      "-1",
+      "Software\\Feder Text\\Capabilities\\FileAssociations",
+      ".rtf",
+      "FederText.RichText"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\FederText.OpenDocumentText\\shell\\open\\command",
+      "",
+      "\"[#WordcraftExe]\" \"%1\""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.odt\\OpenWithProgids",
+      "FederText.OpenDocumentText",
+      ""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      ".odt",
+      ""
+    ],
+    [
+      "-1",
+      "Software\\Feder Text\\Capabilities\\FileAssociations",
+      ".odt",
+      "FederText.OpenDocumentText"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\FederText.Markdown\\shell\\open\\command",
+      "",
+      "\"[#WordcraftExe]\" \"%1\""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.md\\OpenWithProgids",
+      "FederText.Markdown",
+      ""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      ".md",
+      ""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\FederText.PlainText\\shell\\open\\command",
+      "",
+      "\"[#WordcraftExe]\" \"%1\""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.txt\\OpenWithProgids",
+      "FederText.PlainText",
+      ""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\Applications\\wordcraft.exe\\SupportedTypes",
+      ".txt",
+      ""
+    ]
+  ],
+  "mode": "dualScope"
+}

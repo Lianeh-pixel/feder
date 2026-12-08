@@ -1,0 +1,8 @@
+Deutsches Wörterbuch für die Rechtschreibprüfung in Feder Text, Feder Tabelle und Feder Folie
+
+de_DE.aff / de_DE.dic sind das Wörterbuch "igerman98 / frami" von Björn Jacke und Franz Michael Baumann,
+unverändert übernommen aus https://github.com/LibreOffice/dictionaries (Commit 4f1df64b2e8e14751aa7c2205d170ca016071315,
+Dateien de/de_DE_frami.aff und de/de_DE_frami.dic, nur umbenannt).
+
+Lizenz: GPL-2.0 oder GPL-3.0 (siehe COPYING_GPLv2, COPYING_GPLv3, README_de_DE_frami.txt).
+Das Wörterbuch ist eine eigenständige Datei; die Feder-Programme selbst stehen unter MIT oder Apache-2.0.

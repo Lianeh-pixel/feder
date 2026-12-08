@@ -1,0 +1,154 @@
+use super::controls::{act, checkbox_on, control_keytip, invoke, keytip, menu_items, popup_command, sep_t, stack_v};
+use super::{Icon, Rect, SheetApp, Tokens, Ui, big_button, json, keytip_table, pos2, theme, vec2};
+
+/// Draws the View tab: view modes, ruler/gridlines/formula-bar/headings toggles, zoom, freeze panes, theme, animations, interface size and language.
+pub(super) fn view(app: &mut SheetApp, ui: &mut Ui) {
+    let t = Tokens::get(ui.ctx());
+    let _ = t;
+    for (icon, label, cmd) in [
+        (Icon::Normal, "Normal", "view.normal"),
+        (Icon::PageBreak, "Seitenumbruch-\nvorschau", "view.pageBreakPreview"),
+        (Icon::PageLayout, "Seiten-\nlayout", "view.pageLayout"),
+    ] {
+        let __k = big_button(ui, icon, label, label, false);
+        control_keytip(app, ui, &__k, cmd);
+        if __k.clicked() {
+            act(app, cmd, json!({}));
+        }
+    }
+    sep_t(ui, "Ansichten");
+    let s = app.session.active().and_then(|d| d.wb.active().map(|s| (s.show_gridlines, s.show_headings))).unwrap_or((true, true));
+    let lang = app.ui.language;
+    let page_layout =
+        app.session.active().and_then(|d| d.wb.active().map(|s| s.view == gridcraft_engine::model::SheetViewMode::PageLayout)).unwrap_or(false);
+    // Two columns of two, as in Excel's Show group: four stacked rows overflow the ribbon body.
+    stack_v(ui, |ui| {
+        // Rulers exist only in Page Layout view.
+        let mut ruler = !app.session.hide_ruler;
+        let ruler_resp = ui.add_enabled(page_layout, egui::Checkbox::new(&mut ruler, lang.tr("Lineal")));
+        control_keytip(app, ui, &ruler_resp, "view.ruler");
+        if ruler_resp.changed() {
+            act(app, "view.ruler", json!({"on": ruler}));
+        }
+        let mut g = s.0;
+        let resp = ui.checkbox(&mut g, lang.tr("Gitternetzlinien"));
+        control_keytip(app, ui, &resp, "view.gridlines");
+        if resp.changed() {
+            act(app, "view.gridlines", json!({"on": g}));
+        }
+    });
+    ui.add_space(6.0);
+    stack_v(ui, |ui| {
+        let mut fb = app.session.prefs.formula_bar;
+        let resp = ui.checkbox(&mut fb, lang.tr("Formelleiste"));
+        control_keytip(app, ui, &resp, "view.formulaBar");
+        if resp.changed() || invoke(app, "view.formulaBar") {
+            act(app, "view.formulaBar", json!({"on": checkbox_on(resp.changed(), fb)}));
+        }
+        let mut h = s.1;
+        let resp = ui.checkbox(&mut h, lang.tr("Überschriften"));
+        control_keytip(app, ui, &resp, "view.headings");
+        if resp.changed() {
+            act(app, "view.headings", json!({"on": h}));
+        }
+    });
+    sep_t(ui, "Anzeigen");
+    let __k = big_button(ui, Icon::Zoom, "Zoom", "Zoom…", false);
+    control_keytip(app, ui, &__k, "dialog:zoom");
+    if __k.clicked() {
+        app.open_dialog("zoom", json!({}));
+    }
+    let __k = big_button(ui, Icon::Search, "100%", "Zoom auf 100 %", false);
+    control_keytip(app, ui, &__k, "view.zoom");
+    if __k.clicked() || invoke(app, "view.zoom") {
+        act(app, "view.zoom", json!({"percent": 100}));
+    }
+    let __k = big_button(ui, Icon::Zoom, "Zoom auf die\nAuswahl", "Zoom auf Auswahl", false);
+    control_keytip(app, ui, &__k, "view.zoomToSelection");
+    if __k.clicked() {
+        let r = app.grid.cells_rect.unwrap_or(Rect::from_min_size(pos2(0.0, 0.0), vec2(1200.0, 700.0)));
+        act(app, "view.zoomToSelection", json!({"viewWidth": r.width(), "viewHeight": r.height()}));
+    }
+    sep_t(ui, "Zoom");
+    let fp = big_button(ui, Icon::Freeze, "Fenster\nfixieren", "Fenster fixieren", true);
+    for sequence in
+        keytip_table::group_extension(app.keytips.prefix().unwrap_or_default(), &["view.freezePanes", "view.freezeTopRow", "view.freezeFirstColumn"])
+    {
+        keytip(app, ui, sequence, fp.rect.center_bottom());
+    }
+    egui::Popup::menu(&fp).show(|ui| {
+        menu_items(
+            app,
+            ui,
+            &[
+                ("Fenster fixieren", "view.freezePanes", json!({})),
+                ("Oberste Zeile fixieren", "view.freezeTopRow", json!({})),
+                ("Erste Spalte fixieren", "view.freezeFirstColumn", json!({})),
+                ("Fixierung aufheben", "view.unfreezePanes", json!({})),
+            ],
+        );
+    });
+    stack_v(ui, |ui| {
+        let mut animations = app.ui.animations;
+        let hint = lang.tr("Den Auswahlrahmen zur neuen Zelle gleiten lassen, statt zu springen");
+        if ui.checkbox(&mut animations, lang.tr("Animationen")).on_hover_text(hint).changed() {
+            act(app, "view.animations", json!({"on": animations}));
+        }
+    });
+    sep_t(ui, "Fenster");
+    // Interface size (issue #230): scales the whole window on top of the desktop's scale.
+    stack_v(ui, |ui| {
+        let label = ui.label(egui::RichText::new(lang.tr("Größe der Benutzeroberfläche")).font(theme::ui_font(11.5)).color(t.text_dim));
+        let current = app.ui.interface_scale;
+        let text = |v: u16| if v == 100 { lang.tr("Automatisch").to_string() } else { format!("{v}%") };
+        craft_ui::ComboBox::from_id_salt("ui_interface_size")
+            .width(120.0)
+            .selected_text(egui::RichText::new(text(current)).font(theme::ui_font(12.5)))
+            .show_ui(ui, |ui| {
+                for v in [100, 75, 90, 110, 125, 150, 175, 200] {
+                    if ui.selectable_label(v == current, text(v)).clicked() {
+                        act(app, "view.interfaceScale", json!({"percent": v}));
+                    }
+                }
+            })
+            .response
+            .labelled_by(label.id);
+    });
+    // Interface language: settings live in the View tab, like Excel's Options. The label follows
+    // the current language so it stays readable; the choices are always shown in their own script.
+    stack_v(ui, |ui| {
+        let label = ui.label(egui::RichText::new(lang.tr("Anzeigesprache")).font(theme::ui_font(11.5)).color(t.text_dim));
+        craft_ui::ComboBox::from_id_salt("ui_language")
+            .width(120.0)
+            .selected_text(egui::RichText::new(lang.name()).font(theme::ui_font(12.5)))
+            .show_ui(ui, |ui| {
+                for l in crate::i18n::Language::ALL {
+                    if ui.selectable_label(l == lang, l.name()).clicked() {
+                        act(app, "app.language.set", json!({"language": l.code()}));
+                    }
+                }
+            })
+            .response
+            .labelled_by(label.id);
+    });
+    super::controls::group_title(ui, "Optionen");
+}
+
+/// View › Switch Windows: the open workbooks, the active one checked and unsaved ones marked;
+/// choosing one brings it forward.
+#[allow(dead_code)]
+fn switch_windows(app: &mut SheetApp, ui: &mut Ui) {
+    let anchor = big_button(ui, Icon::Book, "Switch\nWindows", "Switch Windows", true);
+    anchor.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), "Switch Windows"));
+    control_keytip(app, ui, &anchor, "view.switchWindows");
+    let forced = std::mem::take(&mut app.open_switch_windows) | invoke(app, "view.switchWindows");
+    egui::Popup::menu(&anchor).open_memory(popup_command(forced, anchor.clicked())).show(|ui| {
+        for w in app.open_windows() {
+            let label = theme::available_text(ui, &format!("{}{}", if w.active { "✓ " } else { "    " }, w.label()));
+            if ui.add(egui::Button::selectable(w.active, label).min_size(vec2(220.0, 22.0))).clicked() {
+                act(app, "view.switchWindows", json!({"window": w.window}));
+                ui.close();
+            }
+        }
+    });
+}

@@ -1,0 +1,150 @@
+{
+  "id": "gridcraft",
+  "name": "Feder Tabelle",
+  "upgradeCode": "A9A57024-58EA-461D-964E-92ECF77909C1",
+  "sources": [
+    "gridcraft.wxs"
+  ],
+  "icon": "assets/app-icon/gridcraft.ico",
+  "localization": [],
+  "extensions": [],
+  "payloads": [
+    "gridcraft-cli.exe",
+    "gridcraft.exe"
+  ],
+  "registry": [
+    [
+      "-1",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\gridcraft.exe",
+      "",
+      "[#GridcraftExe]"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\FederTabelle.Workbook",
+      "",
+      "Feder Tabelle Workbook"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\FederTabelle.Workbook\\DefaultIcon",
+      "",
+      "\"[#GridcraftExe]\",0"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\FederTabelle.Workbook\\shell\\open\\command",
+      "",
+      "\"[#GridcraftExe]\" \"%1\""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\FederTabelle.TextData",
+      "",
+      "Feder Tabelle Text Data"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\FederTabelle.TextData\\DefaultIcon",
+      "",
+      "\"[#GridcraftExe]\",0"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\FederTabelle.TextData\\shell\\open\\command",
+      "",
+      "\"[#GridcraftExe]\" \"%1\""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.xlsx\\OpenWithProgids",
+      "FederTabelle.Workbook",
+      "FederTabelle.Workbook"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.xlsm\\OpenWithProgids",
+      "FederTabelle.Workbook",
+      "FederTabelle.Workbook"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.xlsb\\OpenWithProgids",
+      "FederTabelle.Workbook",
+      "FederTabelle.Workbook"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.ods\\OpenWithProgids",
+      "FederTabelle.Workbook",
+      "FederTabelle.Workbook"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.csv\\OpenWithProgids",
+      "FederTabelle.TextData",
+      "FederTabelle.TextData"
+    ],
+    [
+      "-1",
+      "Software\\Classes\\.tsv\\OpenWithProgids",
+      "FederTabelle.TextData",
+      "FederTabelle.TextData"
+    ],
+    [
+      "-1",
+      "Software\\Feder Tabelle\\Capabilities",
+      "ApplicationName",
+      "Feder Tabelle"
+    ],
+    [
+      "-1",
+      "Software\\Feder Tabelle\\Capabilities",
+      "ApplicationDescription",
+      "Open-source spreadsheet for .xlsx, CSV and TSV files"
+    ],
+    [
+      "-1",
+      "Software\\Feder Tabelle\\Capabilities\\FileAssociations",
+      ".xlsx",
+      "FederTabelle.Workbook"
+    ],
+    [
+      "-1",
+      "Software\\Feder Tabelle\\Capabilities\\FileAssociations",
+      ".xlsm",
+      "FederTabelle.Workbook"
+    ],
+    [
+      "-1",
+      "Software\\Feder Tabelle\\Capabilities\\FileAssociations",
+      ".csv",
+      "FederTabelle.TextData"
+    ],
+    [
+      "-1",
+      "Software\\Feder Tabelle\\Capabilities\\FileAssociations",
+      ".tsv",
+      "FederTabelle.TextData"
+    ],
+    [
+      "-1",
+      "Software\\RegisteredApplications",
+      "Feder Tabelle",
+      "Software\\Feder Tabelle\\Capabilities"
+    ],
+    [
+      "-1",
+      "Software\\Feder Tabelle\\Installer",
+      "DesktopShortcut",
+      "[DESKTOPSHORTCUT]"
+    ],
+    [
+      "-1",
+      "Software\\Feder Tabelle\\Installer",
+      "DesktopShortcutComponent",
+      "#1"
+    ]
+  ],
+  "mode": "dualScope"
+}

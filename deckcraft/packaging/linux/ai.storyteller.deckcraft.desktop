@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Feder Folie
+GenericName=Präsentation
+Comment=Präsentationen erstellen und vorführen, PowerPoint-Dateien öffnen und speichern
+Exec=deckcraft %F
+TryExec=deckcraft
+Icon=ai.storyteller.deckcraft
+Terminal=false
+StartupNotify=true
+StartupWMClass=ai.storyteller.deckcraft
+Categories=Office;Presentation;
+MimeType=application/x-deckcraft;application/vnd.openxmlformats-officedocument.presentationml.presentation;application/vnd.openxmlformats-officedocument.presentationml.template;application/vnd.openxmlformats-officedocument.presentationml.slideshow;
+Keywords=presentation;slides;slide show;deck;pptx;keynote;powerpoint;

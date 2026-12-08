@@ -1,0 +1,271 @@
+# Feder: German strings the craft-i18n catalog does not have yet.
+# English source <TAB> German. Escapes: \n \t \\
+Saved. Edits in the formatted view meant writing the Markdown out again, so its own layout wasn't kept.	Gespeichert. Durch Änderungen in der formatierten Ansicht wurde das Markdown neu geschrieben, seine eigene Gestaltung blieb daher nicht erhalten.
+Removed {name} from the recent list	{name} aus der Liste der zuletzt verwendeten Dokumente entfernt
+Removed {count} documents from the recent list	{count} Dokumente aus der Liste der zuletzt verwendeten Dokumente entfernt
+WordCraft can't change the default apps here; use your system's settings	Feder Text kann die Standard-Apps hier nicht ändern. Bitte die Systemeinstellungen verwenden.
+Couldn't save {name}, so it is still open and nothing was lost: {error}	{name} konnte nicht gespeichert werden. Das Dokument bleibt geöffnet, nichts ging verloren: {error}
+Wait for the print job to finish submitting before closing.	Bitte warten, bis der Druckauftrag übermittelt ist, bevor das Fenster geschlossen wird.
+Could not save the preferences: {error}	Die Einstellungen konnten nicht gespeichert werden: {error}
+Recover documents	Dokumente wiederherstellen
+Restore opens an unsaved copy. Your original file stays unchanged.	Wiederherstellen öffnet eine ungespeicherte Kopie. Die Originaldatei bleibt unverändert.
+Recovery is disabled while this document has a password.	Die Wiederherstellung ist ausgeschaltet, solange dieses Dokument ein Kennwort hat.
+Local recovery is unavailable or still loading.	Die lokale Wiederherstellung ist nicht verfügbar oder wird noch geladen.
+No recovery copies.	Keine Wiederherstellungskopien.
+Recovery copy	Wiederherstellungskopie
+Discard…	Verwerfen…
+Continue without restoring	Ohne Wiederherstellen fortfahren
+Column Edge	Spaltenrand
+Current Document	Aktuelles Dokument
+The spelling dictionary for {language} couldn't be read, so it isn't checked. File: {file}. Reason: {reason}	Das Rechtschreibwörterbuch für {language} konnte nicht gelesen werden, daher wird nicht geprüft. Datei: {file}. Grund: {reason}
+Shown in substitute fonts. Click for details.	Wird in Ersatzschriften angezeigt. Für Details klicken.
+Not installed — shown as	Nicht installiert – angezeigt als
+Get the Missing Fonts…	Fehlende Schriftarten besorgen…
+Get the Missing Fonts	Fehlende Schriftarten besorgen
+Text Size	Textgröße
+Crop on the page works on unturned pictures: set Rotation to 0° first, or use the crop boxes	Zuschneiden auf der Seite geht nur bei nicht gedrehten Bildern: zuerst die Drehung auf 0° setzen oder die Zuschneidefelder verwenden
+Macro name:	Makroname:
+There are no macros yet. Record one to add it here.	Noch keine Makros vorhanden. Zeichnen Sie eines auf, um es hier hinzuzufügen.
+Run	Ausführen
+Stop Recording	Aufzeichnung beenden
+Record…	Aufzeichnen…
+Discard recovery copy	Wiederherstellungskopie verwerfen
+Custom Document Properties	Benutzerdefinierte Dokumenteigenschaften
+Bullet character	Aufzählungszeichen
+Symbol…	Symbol…
+Comments from the document properties	Kommentare aus den Dokumenteigenschaften
+Keywords from the document properties	Stichwörter aus den Dokumenteigenschaften
+Who last saved the document	Wer das Dokument zuletzt gespeichert hat
+How many characters the document holds	Wie viele Zeichen das Dokument enthält
+How many times the document has been saved	Wie oft das Dokument gespeichert wurde
+Subject from the document properties	Thema aus den Dokumenteigenschaften
+Ordinal	Ordnungszahl
+First, Second, Third, …	Erste, Zweite, Dritte, …
+Upper	Groß
+Uppercase	Großbuchstaben
+Lower	Klein
+Lowercase	Kleinbuchstaben
+First capital	Erster Buchstabe groß
+Caps	Großschreibung
+Title case	Wortanfänge groß
+Latin-1 Supplement	Lateinisch-1, Ergänzung
+Latin Extended-A	Lateinisch, erweitert-A
+Latin Extended-B	Lateinisch, erweitert-B
+IPA Extensions	IPA-Erweiterungen
+Spacing Modifier Letters	Modifizierende Zeichen
+Combining Diacritical Marks	Kombinierende diakritische Zeichen
+Greek and Coptic	Griechisch und Koptisch
+Cyrillic	Kyrillisch
+Devanagari	Devanagari
+Hangul Jamo	Hangul Jamo
+Phonetic Extensions	Phonetische Erweiterungen
+Latin Extended Additional	Lateinisch, weitere Ergänzungen
+Greek Extended	Griechisch, erweitert
+General Punctuation	Allgemeine Interpunktion
+Superscripts and Subscripts	Hoch- und tiefgestellte Zeichen
+Currency Symbols	Währungszeichen
+Letterlike Symbols	Buchstabenähnliche Symbole
+Number Forms	Zahlzeichen
+Mathematical Operators	Mathematische Operatoren
+Miscellaneous Technical	Verschiedene technische Zeichen
+Enclosed Alphanumerics	Umschlossene alphanumerische Zeichen
+Box Drawing	Rahmenzeichen
+Block Elements	Blockelemente
+Geometric Shapes	Geometrische Formen
+Miscellaneous Symbols	Verschiedene Symbole
+Dingbats	Dingbats
+Supplemental Arrows	Zusätzliche Pfeile
+Braille Patterns	Braille-Muster
+Supplemental Mathematical Operators	Zusätzliche mathematische Operatoren
+CJK Symbols and Punctuation	CJK-Symbole und -Interpunktion
+Hiragana	Hiragana
+Katakana	Katakana
+CJK Unified Ideographs	Vereinheitlichte CJK-Ideogramme
+Hangul Syllables	Hangul-Silben
+Private Use Area	Privater Nutzungsbereich
+Alphabetic Presentation Forms	Alphabetische Präsentationsformen
+Halfwidth and Fullwidth Forms	Halb- und vollbreite Formen
+Specials	Spezielles
+Mathematical Alphanumeric Symbols	Mathematische alphanumerische Symbole
+Emoji and Pictographs	Emoji und Piktogramme
+Alt+	Alt+
+The number must be a divisor of {max}.	Die Zahl muss ein Teiler von {max} sein.
+Separate text with	Text trennen durch
+Mark the whole document as:	Das ganze Dokument markieren als:
+Apply to the whole document	Auf das ganze Dokument anwenden
+1st, 2nd, 3rd, …	1., 2., 3., …
+One, Two, Three, …	Eins, Zwei, Drei, …
+Heading text	Überschriftentext
+Page number	Seitenzahl
+Bookmark text	Textmarkentext
+Entire caption	Vollständige Beschriftung
+Only label and number	Nur Bezeichnung und Nummer
+Reference type:	Verweistyp:
+For which item:	Für welches Element:
+Journal article	Zeitschriftenartikel
+Corporate Author	Körperschaft als Autor
+Heading	Überschrift
+Add a period with double-space	Punkt mit doppeltem Leerzeichen einfügen
+Built-in Heading styles	Integrierte Überschriftformatvorlagen
+Automatically as you type	Automatisch während der Eingabe
+Set left- and first-indent with tabs and backspaces	Linken Einzug und Erstzeileneinzug mit Tabstopp und Rücktaste festlegen
+Automatically add words to list (First Letter)	Wörter automatisch zur Liste hinzufügen (Erster Buchstabe)
+Automatically add words to list (INitial CAps)	Wörter automatisch zur Liste hinzufügen (ZWei GRoßbuchstaben)
+Shape color	Formfarbe
+Style Color	Formatvorlagenfarbe
+Select a place in this document:	Eine Stelle in diesem Dokument auswählen:
+Top of the Document	Dokumentanfang
+Bookmarks	Textmarken
+Find “{text}” in the document	„{text}“ im Dokument suchen
+Language data	Sprachdaten
+This cannot be undone. Your original file stays unchanged.	Das kann nicht rückgängig gemacht werden. Die Originaldatei bleibt unverändert.
+Enter bookmark name:	Textmarkennamen eingeben:
+Type a page number, or +2 / -1.	Seitenzahl eingeben, oder +2 / -1.
+Hidden text is not shown unless you display it.	Ausgeblendeter Text wird nur angezeigt, wenn Sie ihn einblenden.
+Property names are 1–{max} characters.	Eigenschaftsnamen haben 1–{max} Zeichen.
+Property values are at most {max} bytes.	Eigenschaftswerte haben höchstens {max} Byte.
+Only text properties can be changed.	Nur Texteigenschaften können geändert werden.
+Select a property to change.	Eine Eigenschaft zum Ändern auswählen.
+This document has no custom properties.	Dieses Dokument hat keine benutzerdefinierten Eigenschaften.
+Text properties only: Word's number, date and yes-no types aren't offered.	Nur Texteigenschaften: Zahl-, Datums- und Ja/Nein-Typen werden nicht angeboten.
+Hanging	Hängend
+Special:	Sondereinzug:
+By:	Um:
+Folder path	Ordnerpfad
+No items to show.	Keine Elemente vorhanden.
+File type	Dateityp
+Word sources	Word-Quellen
+No new sources in that file	Keine neuen Quellen in dieser Datei
+Imported 1 source	1 Quelle importiert
+Imported {n} sources	{n} Quellen importiert
+Or install it for every app: select the font files, right-click and choose Install, then restart WordCraft.	Oder für alle Apps installieren: die Schriftdateien auswählen, mit der rechten Maustaste klicken, „Installieren“ wählen und Feder Text neu starten.
+Or install it for every app: double-click each font file and choose Install in Font Book, then restart WordCraft.	Oder für alle Apps installieren: jede Schriftdatei doppelklicken, in der Schriftsammlung „Installieren“ wählen und Feder Text neu starten.
+Or install it for every app: copy the font files to the .local/share/fonts folder in your home folder, then restart WordCraft.	Oder für alle Apps installieren: die Schriftdateien in den Ordner .local/share/fonts im persönlichen Ordner kopieren und Feder Text neu starten.
+None of the fonts this document is missing can be downloaded free of charge from their publisher.	Keine der fehlenden Schriftarten dieses Dokuments kann kostenlos beim Hersteller heruntergeladen werden.
+Text in a missing font is shown in another font, so it may not look as it was written. The downloads are free of charge.	Text in einer fehlenden Schriftart wird in einer anderen Schriftart angezeigt und sieht daher eventuell anders aus. Die Downloads sind kostenlos.
+Shown as {fonts} · {publisher}	Angezeigt als {fonts} · {publisher}
+Its licence limits who may use it: read the terms first.	Die Lizenz schränkt ein, wer sie nutzen darf: bitte zuerst die Bedingungen lesen.
+Download from {publisher}	Bei {publisher} herunterladen
+Fonts come with licence terms. Read the publisher's terms on the download page: following them is up to you.	Schriftarten haben Lizenzbedingungen. Bitte die Bedingungen auf der Downloadseite des Herstellers lesen: ihre Einhaltung liegt bei Ihnen.
+Then add it to WordCraft	Dann in Feder Text hinzufügen
+Download the font. If it comes as a .zip file, unpack it.	Die Schriftart herunterladen. Wenn sie als .zip-Datei kommt, entpacken.
+Pick the font files:	Schriftdateien auswählen:
+Don't show this again	Nicht mehr anzeigen
+End	Ende
+Escape	Esc
+Ctrl+	Strg+
+Shift+	Umschalt+
+Fit One Page	Auf eine Seite verkleinern
+Block Authors	Autoren blockieren
+Markdown Source	Markdown-Quelltext
+Couldn't get the list of languages: {error}	Die Liste der Sprachen konnte nicht geladen werden: {error}
+Couldn't install: {error}	Installation fehlgeschlagen: {error}
+Only you can turn on downloading: click the button yourself. Agents can install once it is on.	Nur Sie können das Herunterladen einschalten: bitte selbst auf die Schaltfläche klicken.
+Couldn't turn on downloading: {error}	Herunterladen konnte nicht eingeschaltet werden: {error}
+Couldn't remove: {error}	Entfernen fehlgeschlagen: {error}
+Installing… {percent}%	Wird installiert… {percent} %
+Install ({size})	Installieren ({size})
+Getting the list of languages…	Liste der Sprachen wird geladen…
+Installing turns on downloading of fonts and Language packs from GitHub.	Beim Installieren wird das Herunterladen von Schriftarten und Sprachpaketen von GitHub eingeschaltet.
+Install	Installieren
+Licence: {licence}. Source: {source}	Lizenz: {licence}. Quelle: {source}
+Language packs come from a test source: {source}	Sprachpakete kommen aus einer Testquelle: {source}
+Language packs aren't available in the browser.	Sprachpakete sind im Browser nicht verfügbar.
+Language packs need the font store folder, and there is none on this computer.	Sprachpakete brauchen den Schriftarten-Ordner, und auf diesem Computer gibt es keinen.
+Installed	Installiert
+Get the list of languages again	Liste der Sprachen neu laden
+The spelling and hyphenation data WordCraft uses, and their licences.	Die Rechtschreib- und Silbentrennungsdaten von Feder Text und ihre Lizenzen.
+String	Zeichenfolge
+This document has content Markdown can't hold. Changing the text here removes it; one Undo afterwards brings it back.	Dieses Dokument enthält Inhalte, die Markdown nicht darstellen kann. Eine Änderung hier entfernt sie; einmal Rückgängig holt sie zurück.
+Markdown Source takes up to 2 MB of text	Der Markdown-Quelltext fasst bis zu 2 MB Text
+Nothing to undo	Nichts rückgängig zu machen
+Nothing to redo	Nichts zu wiederholen
+Screen paper color:	Papierfarbe am Bildschirm:
+Screen only. Document backgrounds, printing and exports keep their colours. Dark page and explicit Read Mode colours take precedence.	Nur am Bildschirm. Dokumenthintergründe, Druck und Exporte behalten ihre Farben. Farben des Lesemodus haben Vorrang.
+Tell me when a document's missing fonts can be downloaded	Hinweisen, wenn fehlende Schriftarten eines Dokuments heruntergeladen werden können
+Status bar	Statusleiste
+Spanish (Latin America)	Spanisch (Lateinamerika)
+Spanish (Uruguay)	Spanisch (Uruguay)
+Linux display server	Linux-Anzeigeserver
+Scrolling	Bildlauf
+Status bar count:	Zählung in der Statusleiste:
+You can also right-click the count in the status bar to change it.	Sie können die Zählung auch mit einem Rechtsklick in der Statusleiste ändern.
+Display server:	Anzeigeserver:
+Applies the next time WordCraft starts.	Gilt beim nächsten Start von Feder Text.
+Mouse wheel scroll speed:	Bildlaufgeschwindigkeit des Mausrads:
+Touchpad scroll speed:	Bildlaufgeschwindigkeit des Touchpads:
+On X11, the touchpad follows the mouse wheel speed.	Unter X11 folgt das Touchpad der Geschwindigkeit des Mausrads.
+Pane Options	Bereichsoptionen
+Dock Left	Links andocken
+Dock Right	Rechts andocken
+Float	Frei schwebend
+Move Pane: {title}	Bereich verschieben: {title}
+Resize Pane	Bereichsgröße ändern
+Body text in a short paragraph to show spacing.	Fließtext in einem kurzen Absatz, um den Abstand zu zeigen.
+Auto orientation	Automatische Ausrichtung
+Pages in the range	Seiten im Bereich
+Pages per sheet	Seiten pro Blatt
+Booklet (left binding)	Broschüre (Bindung links)
+Booklet (right binding)	Broschüre (Bindung rechts)
+Booklets: duplex on the short edge. Blank pages are added at the end.	Broschüren: beidseitig an der kurzen Kante. Leere Seiten werden am Ende ergänzt.
+Scale to paper size	An Papiergröße anpassen
+No Scaling	Keine Skalierung
+Sheet {page} of {pages}	Blatt {page} von {pages}
+Previous sheet	Vorheriges Blatt
+Next sheet	Nächstes Blatt
+OpenDocument Text Template (*.ott)	OpenDocument-Textvorlage (*.ott)
+Flat OpenDocument Text (*.fodt)	Flaches OpenDocument-Textdokument (*.fodt)
+File › Print	Datei › Drucken
+Cancel printing	Drucken abbrechen
+Cancellation could not be confirmed here. The printer driver may still be processing the job. If it appears in the system's print queue, cancel it there.	Der Abbruch konnte hier nicht bestätigt werden. Der Druckertreiber bearbeitet den Auftrag eventuell noch. Falls er in der Druckwarteschlange des Systems steht, bitte dort abbrechen.
+Printing cancelled. Nothing was sent to the printer.	Drucken abgebrochen. Es wurde nichts an den Drucker gesendet.
+Select an available printer in File > Print before submitting.	Bitte vor dem Senden unter Datei › Drucken einen verfügbaren Drucker auswählen.
+A print job is already being submitted.	Ein Druckauftrag wird bereits übermittelt.
+Set the colors in the Text Pane to use custom colors.	Für eigene Farben die Farben im Textbereich festlegen.
+Envelope 	Umschlag 
+Define New Bullet…	Neues Aufzählungszeichen definieren…
+Connector	Verbinder
+Fit\nOne Page	Auf eine\nSeite
+Brightness, contrast and sharpness	Helligkeit, Kontrast und Schärfe
+Brighter +20%	Heller +20 %
+Darker −20%	Dunkler −20 %
+More Contrast +20%	Mehr Kontrast +20 %
+Less Contrast −20%	Weniger Kontrast −20 %
+Saturation and recolor	Sättigung und Neu einfärben
+Full Saturation 100%	Volle Sättigung 100 %
+Muted 50%	Gedämpft 50 %
+Gray 0%	Grau 0 %
+Vivid 200%	Kräftig 200 %
+Picture transparency	Bildtransparenz
+Frames and effects	Rahmen und Effekte
+Simple Frame	Einfacher Rahmen
+Thick Frame	Dicker Rahmen
+Rounded	Abgerundet
+Soft Edge	Weiche Kante
+Border	Rahmen
+Picture border	Bildrahmen
+Thin	Dünn
+Track\nChanges ✓	Änderungen\nnachverfolgen ✓
+Track\nChanges	Änderungen\nnachverfolgen
+Accept and Move to Next	Annehmen und weiter
+Accept All Changes and Stop Tracking	Alle Änderungen annehmen und Nachverfolgung beenden
+Reject and Move to Next	Ablehnen und weiter
+Reject All Changes and Stop Tracking	Alle Änderungen ablehnen und Nachverfolgung beenden
+Type a size in any unit, such as 3 cm or 300 px.	Größe in beliebiger Einheit eingeben, zum Beispiel 3 cm oder 300 px.
+Sepia	Sepia
+Inverse	Invertiert
+Page color	Seitenfarbe
+No other WordCraft windows are open.	Keine anderen Feder-Text-Fenster geöffnet.
+Executive	Executive
+Statement	Statement
+{n} font not installed	{n} Schriftart nicht installiert
+{n} fonts not installed	{n} Schriftarten nicht installiert
+{n} missing font can be downloaded	{n} fehlende Schriftart kann heruntergeladen werden
+{n} missing fonts can be downloaded	{n} fehlende Schriftarten können heruntergeladen werden
+…and {n} more	…und {n} weitere
+Subtitle	Untertitel
+Format	Format
+Indent and Spacing	Einzug und Abstand
+Centered	Zentriert
+Replace	Ersetzen
+Borders	Rahmen
