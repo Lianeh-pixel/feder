@@ -352,6 +352,11 @@ pub fn use_german_sheet_names(on: bool) {
     GERMAN_SHEET_NAMES.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// The name new workbooks are numbered after: `Mappe` (German) or `Book`.
+pub fn book_base() -> &'static str {
+    if GERMAN_SHEET_NAMES.load(std::sync::atomic::Ordering::Relaxed) { "Mappe" } else { "Book" }
+}
+
 fn sheet_base() -> &'static str {
     if GERMAN_SHEET_NAMES.load(std::sync::atomic::Ordering::Relaxed) { "Tabelle" } else { "Sheet" }
 }

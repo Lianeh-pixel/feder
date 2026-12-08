@@ -29,9 +29,7 @@ mod view;
 impl SheetApp {
     /// Constructs a `SheetApp` with default UI, grid, printing, control and screenshot state and the caller's session and services.
     pub fn new(session: Session, services: Services) -> SheetApp {
-        // Feder: cells show German numbers and dates, and new sheets are called Tabelle1….
-        gridcraft_engine::core::region::set_active(gridcraft_engine::core::region::lookup("de-DE"));
-        gridcraft_engine::model::workbook::use_german_sheet_names(true);
+        crate::feder_german();
         SheetApp {
             session,
             ui: UiState::default(),

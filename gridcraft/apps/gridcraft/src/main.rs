@@ -327,6 +327,7 @@ fn main() -> eframe::Result<()> {
             None => logger.no_file(),
         }
     }
+    gridcraft_ui_egui::feder_german();
     let mut session = Session::new();
     if let Some(s) = &sample
         && let Err(e) = session.execute("file.new", json!({"sample": s}))
