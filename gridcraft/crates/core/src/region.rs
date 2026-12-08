@@ -637,6 +637,22 @@ pub fn all() -> &'static [&'static Region] {
     &ALL
 }
 
+/// The region cells are *shown* in (Feder: set by the app; English (United States) until then).
+/// Engine commands, files and the API keep the canonical en-US spelling; only display and the
+/// app's typing boundary use this.
+static ACTIVE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Sets the region cells are shown in.
+pub fn set_active(region: &Region) {
+    let i = ALL.iter().position(|r| r.tag == region.tag).unwrap_or(0);
+    ACTIVE.store(i, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The region cells are shown in.
+pub fn active() -> &'static Region {
+    ALL.get(ACTIVE.load(std::sync::atomic::Ordering::Relaxed)).copied().unwrap_or(&EN_US)
+}
+
 /// The default region, English (United States).
 pub fn default_region() -> &'static Region {
     &EN_US

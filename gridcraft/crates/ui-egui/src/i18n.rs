@@ -191,7 +191,8 @@ impl Language {
     }
 
     pub fn formula_locale(self) -> gridcraft_engine::formula::FormulaLocale {
-        if self == Self::Es { gridcraft_engine::formula::FormulaLocale::Es } else { gridcraft_engine::formula::FormulaLocale::En }
+        // Feder: German formula syntax (SUMME, `;`, decimal comma) unless Spanish was chosen.
+        if self == Self::Es { gridcraft_engine::formula::FormulaLocale::Es } else { gridcraft_engine::formula::FormulaLocale::De }
     }
 
     /// Translates an interface label; untranslated labels fall back to English.

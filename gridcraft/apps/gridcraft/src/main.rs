@@ -353,6 +353,11 @@ fn main() -> eframe::Result<()> {
     for f in &files {
         app.open_path(f);
     }
+    // Feder: like Feder Text, start on the File tab's Home page (recent files and templates)
+    // when no file or sample was asked for. Esc or the back arrow shows the blank workbook.
+    if files.is_empty() && sample.is_none() {
+        app.open_backstage(gridcraft_ui_egui::backstage::Page::Home);
+    }
     // Feder: crash recovery in the settings folder, also on Linux.
     if prefs_enabled() {
         app.recovery_dir = config_dir().map(|d| d.join("Wiederherstellung"));
