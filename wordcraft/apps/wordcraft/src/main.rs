@@ -727,6 +727,10 @@ fn main() -> eframe::Result {
             let mut app = WordApp::new(session, services(file_dialog, cancel_file_dialog, &cc.egui_ctx));
             app.set_startup_update_check(true);
             load_prefs(&mut app);
+            // Feder: the user name all three apps share (asked once on first start).
+            if let Some(name) = wordcraft_ui_egui::feder_name::start() {
+                app.session.author = name;
+            }
             // After the preferences, so the reason it gives is in the interface language.
             if updates_unsafe {
                 app.disable_self_update();

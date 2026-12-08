@@ -306,6 +306,10 @@ fn main() -> eframe::Result {
                 app.services.displays = Some(Box::new(move || display_count(&window)));
             }
             load_prefs(&mut app);
+            // Feder: the user name all three apps share (asked once on first start).
+            if let Some(name) = deckcraft_ui_egui::feder_name::start() {
+                app.session.prefs.author = name;
+            }
             app.enable_update_checks();
             // AutoRecover: reopen what a previous run left unsaved, then keep it current.
             if std::env::var_os("DECKCRAFT_NO_RECOVERY").is_none() {

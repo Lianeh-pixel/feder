@@ -338,6 +338,10 @@ fn main() -> eframe::Result<()> {
     app.start_update_check();
     let control_port = control_port;
     load_prefs(&mut app);
+    // Feder: the user name all three apps share (asked once on first start).
+    if let Some(name) = gridcraft_ui_egui::feder_name::start() {
+        app.session.prefs.user_name = name;
+    }
     // Stamp the startup workbook's author from the persisted user name.
     if app.session.documents().is_empty() {
         app.session.new_workbook();

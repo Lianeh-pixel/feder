@@ -384,7 +384,7 @@ impl Default for Prefs {
             author: "Presenter".into(),
             undo_limit: 500,
             recovery_minutes: 1.0,
-            units: deckcraft_geom::Unit::Inches,
+            units: deckcraft_geom::Unit::Centimeters,
         }
     }
 }

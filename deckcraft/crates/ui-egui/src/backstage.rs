@@ -209,7 +209,7 @@ impl Backstage {
             print_layout: "slides",
             print_hidden: false,
             print_frame: true,
-            print_paper: "letter",
+            print_paper: "a4",
             print_landscape: false,
             preview_page: 0,
             export: ExportTask::Pdf,
