@@ -15,7 +15,6 @@ pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
     ..craft_update::suite::DECKCRAFT
 };
 
-pub mod feder_name;
 pub mod backstage;
 pub mod canvas;
 pub mod capture;
@@ -23,6 +22,7 @@ pub mod control;
 pub mod dialogs;
 pub mod doc_window;
 pub mod eyedropper;
+pub mod feder_name;
 pub mod feder_window;
 pub mod icons;
 pub mod media;

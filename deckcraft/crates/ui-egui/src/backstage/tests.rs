@@ -193,7 +193,7 @@ fn new_tiles_keep_the_right_margin_in_a_narrow_window() {
     );
     h.state_mut().run("app.backstage", json!({"page": "new"})).unwrap();
     h.run_steps(3);
-    let tiles = ["Feder", "Harbor", "Ember", "Meadow", "Nocturne", "Paper", "Briefing"];
+    let tiles = ["Feder", "Hafen", "Glut", "Wiese", "Nachtblau", "Papier", "Besprechung"];
     for label in tiles {
         let r = h.get_by_label(label).rect();
         assert!(r.right() <= 1000.0 - 36.0, "{label} ends at {}, inside the 36pt right margin", r.right());
@@ -206,7 +206,7 @@ fn new_template_opens_a_starter_deck() {
     let mut h = harness(new_app());
     h.state_mut().run("app.backstage", json!({"page": "new"})).unwrap();
     h.run_steps(3);
-    h.get_by_label("Briefing").click();
+    h.get_by_label("Besprechung").click();
     h.run_steps(3);
     let doc = &h.state().session.active().unwrap().doc;
     assert_eq!(doc.masters[0].theme.name, "Harbor");
