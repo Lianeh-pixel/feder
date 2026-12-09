@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Feder Leser
+GenericName=PDF-Leser
+Comment=PDFs lesen, markieren, ausfüllen und unterschreiben
+Exec=pdfcraft %U
+TryExec=pdfcraft
+Icon=ai.storyteller.pdfcraft
+Terminal=false
+StartupNotify=true
+StartupWMClass=ai.storyteller.pdfcraft
+Categories=Office;Viewer;
+Keywords=pdf;leser;lesen;markieren;formular;unterschreiben;viewer;
+MimeType=application/pdf;

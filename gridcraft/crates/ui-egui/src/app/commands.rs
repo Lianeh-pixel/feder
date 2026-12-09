@@ -60,6 +60,10 @@ impl SheetApp {
         let before = self.session.active_window();
         let zoom_from = matches!(id, "view.zoom" | "view.zoom100" | "view.zoomToSelection").then(|| crate::grid::Trace::key(self));
         let r = self.session.run(id, params);
+        // Feder: once a workbook has been saved to a file, AutoSave keeps it saved.
+        if id == "file.saveAs" && r.is_ok() && self.session.active().is_some_and(|d| d.path.is_some()) {
+            self.ui.autosave = true;
+        }
         if let Some(from) = zoom_from {
             crate::grid::Trace::keep_through_zoom(self, from);
         }

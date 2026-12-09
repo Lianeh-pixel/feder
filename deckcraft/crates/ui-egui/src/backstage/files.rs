@@ -33,8 +33,10 @@ fn tile(ui: &mut Ui, label: &str, theme: Option<&deckcraft_model::Theme>, big: b
 /// `blank`); at most `limit` theme tiles. False when nothing matched.
 fn new_tiles(app: &mut SlideApp, ui: &mut Ui, query: &str, limit: usize, blank: bool) -> bool {
     let q = query.trim().to_lowercase();
-    let themes: Vec<deckcraft_model::Theme> =
-        deckcraft_model::theme::builtin_themes().into_iter().filter(|th| q.is_empty() || th.name.to_lowercase().contains(&q)).collect();
+    let themes: Vec<deckcraft_model::Theme> = deckcraft_model::theme::builtin_themes()
+        .into_iter()
+        .filter(|th| q.is_empty() || th.name.to_lowercase().contains(&q) || crate::ribbon::theme_label(&th.name).to_lowercase().contains(&q))
+        .collect();
     let sample = q.is_empty() || "sample deck northern lights".contains(&q);
     if themes.is_empty() && !sample {
         return false;
@@ -49,7 +51,7 @@ fn new_tiles(app: &mut SlideApp, ui: &mut Ui, query: &str, limit: usize, blank: 
             if shown >= limit {
                 break;
             }
-            if tile(ui, &th.name, Some(&th), false).clicked() {
+            if tile(ui, &crate::ribbon::theme_label(&th.name), Some(&th), false).clicked() {
                 let _ = app.run("file.new", json!({"theme": th.name}));
             }
             shown += 1;

@@ -1,4 +1,4 @@
-# Erzeugt die Feder-Linien-Symbole (Text, Tabelle, Folie) in allen Größen unter <app>/assets/app-icon/.
+# Erzeugt die Feder-Linien-Symbole (Text, Tabelle, Folie, Leser) in allen Größen unter <app>/assets/app-icon/.
 # Farben aus dem Feder-Design (Farbband-Verlauf). Braucht: pip install cairosvg pillow
 #   python3 packaging/feder-icons.py .
 import cairosvg, io, os, sys
@@ -7,6 +7,7 @@ R = sys.argv[1]
 APPS = {
  'wordcraft': ('#1d8f94', '#146f74', '<path d="M150 150h212M150 214h212M150 278h212M150 342h140"/>'),
  'gridcraft': ('#23946f', '#18765a', '<rect x="132" y="132" width="248" height="248" rx="28"/><path d="M132 215h248M132 298h248M215 132v248"/>'),
+ 'pdfcraft': ('#a8821f', '#83620f', '<path d="M256 172c-38-28-86-36-136-30v214c50-6 98 2 136 30 38-28 86-36 136-30V142c-50-6-98 2-136 30z"/><path d="M256 172v214"/>'),
  'deckcraft': ('#c2425f', '#9c2f4a', '<rect x="116" y="140" width="280" height="190" rx="26"/><path d="M256 330v52M196 382h120"/><path d="M170 280l52-52 36 36 70-70"/>'),
 }
 def svg(app, vb='0 0 512 512'):

@@ -1,5 +1,7 @@
 # Baut WordCraft, GridCraft und DeckCraft für Windows (MSI, setup.exe + portable ZIP) und Linux
-# (AppImage, deb, rpm, tar.gz) mit den Paket-Skripten aus <app>/packaging/.
+# (AppImage, deb, rpm, tar.gz) mit den Paket-Skripten aus <app>/packaging/, Feder Leser (pdfcraft/)
+# für Windows (setup.exe + portable ZIP) und Linux (deb, rpm, tar.gz), dazu je ein gemeinsames
+# Paket für alle vier Apps (Windows setup.exe, Linux rpm/deb).
 #
 # Auslöser:
 #   - manuell: Actions → "Office bauen" → "Run workflow"
@@ -37,6 +39,7 @@ jobs:
           - { app: wordcraft, fonts: b076417b5880bd4154bd22f00695b1d28c6bea83 }
           - { app: gridcraft, fonts: b076417b5880bd4154bd22f00695b1d28c6bea83 }
           - { app: deckcraft, fonts: 37827adc41fd165f9a9234ac40f94dbad353aa69 }
+          - { app: pdfcraft, fonts: b076417b5880bd4154bd22f00695b1d28c6bea83 }
     defaults:
       run:
         working-directory: ${{ matrix.app }}
@@ -81,6 +84,8 @@ jobs:
       # Tests der Kern-Bibliotheken (ohne Oberflächen-Tests, die nach der deutschen
       # Übersetzung noch an die neuen Beschriftungen angepasst werden).
       - name: Tests
+        # Feder Leser: die Tests des großen PdfCraft-Arbeitsbereichs laufen hier nicht mit.
+        if: matrix.app != 'pdfcraft'
         env:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
         run: cargo test --release --workspace --exclude ${{ matrix.app }}-ui-egui
@@ -197,9 +202,93 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  windows-leser:
+    name: Windows Feder Leser
+    runs-on: windows-latest
+    timeout-minutes: 150
+    defaults:
+      run:
+        working-directory: pdfcraft
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Schriften (craft-fonts) auschecken
+        uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+          path: craft-fonts
+          persist-credentials: false
+      - name: Übersetzungen (craft-i18n) einbinden
+        shell: bash
+        run: |
+          rev=$(tr -d '[:space:]' < craft-i18n.rev)
+          git clone -q https://github.com/storytold/craft-i18n "$GITHUB_WORKSPACE/craft-i18n"
+          git -C "$GITHUB_WORKSPACE/craft-i18n" checkout -q "$rev"
+          echo "CRAFT_I18N_DIR=$GITHUB_WORKSPACE/craft-i18n" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: pdfcraft
+          key: windows
+      # Nur das Programm, ohne MSI und ohne Texterkennungs-Modelle: Feder Leser kommt als
+      # setup.exe und portabler Ordner, wie die anderen Feder-Apps im gemeinsamen Installer.
+      - name: Bauen
+        shell: pwsh
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+          PDFCRAFT_BUILD_CHANNEL: stable
+          PDFCRAFT_REQUIRE_WINRES: "1"
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo build --release --locked -p pdfcraft --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "cargo build ist fehlgeschlagen ($LASTEXITCODE)." }
+      - name: Portablen Ordner, ZIP und setup.exe bauen
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          $portable = Join-Path $env:GITHUB_WORKSPACE "portable-feder-leser"
+          New-Item -ItemType Directory -Force $portable | Out-Null
+          Copy-Item 'target\x86_64-pc-windows-msvc\release\pdfcraft.exe' $portable
+          foreach ($f in 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'README.md') { Copy-Item $f $portable }
+          Copy-Item 'assets\app-icon\LICENSE-document.txt' $portable
+          New-Item -ItemType Directory -Force 'dist\release' | Out-Null
+          $zipDir = Join-Path $env:RUNNER_TEMP "feder-leser-$version-windows-x64-portable"
+          Copy-Item -Recurse $portable $zipDir
+          Copy-Item 'packaging\windows\portable.txt' $zipDir
+          Compress-Archive -Path $zipDir -DestinationPath "dist\release\feder-leser-$version-windows-x64-portable.zip"
+          $makensis = 'C:\Program Files (x86)\NSIS\makensis.exe'
+          if (-not (Test-Path $makensis)) {
+            choco install nsis -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'NSIS konnte nicht installiert werden.' }
+          }
+          $out = Join-Path (Resolve-Path 'dist\release') "feder-leser-$version-windows-x64-setup.exe"
+          & $makensis /V2 "/DAPP_NAME=Feder Leser" "/DAPP_EXE=pdfcraft.exe" "/DAPP_VERSION=$version" `
+            "/DSRC_DIR=$portable" "/DICON=$((Resolve-Path 'assets\app-icon\pdfcraft.ico').Path)" `
+            "/DOUT_FILE=$out" (Join-Path $env:GITHUB_WORKSPACE 'packaging\windows-setup\feder-setup.nsi')
+          if ($LASTEXITCODE -ne 0) { throw "makensis ist fehlgeschlagen ($LASTEXITCODE)." }
+          Get-ChildItem 'dist\release' | Format-Table Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-pdfcraft
+          path: pdfcraft/dist/release/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portable-feder-leser
+          path: portable-feder-leser
+          if-no-files-found: error
+          retention-days: 3
+
   windows-suite:
-    name: Windows Feder Office (alle drei Apps)
-    needs: [windows]
+    name: Windows Feder Office (alle vier Apps)
+    needs: [windows, windows-leser]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -223,9 +312,11 @@ jobs:
             "/DTEXT_DIR=$((Resolve-Path 'suite\portable-feder-text').Path)" `
             "/DTABELLE_DIR=$((Resolve-Path 'suite\portable-feder-tabelle').Path)" `
             "/DFOLIE_DIR=$((Resolve-Path 'suite\portable-feder-folie').Path)" `
+            "/DLESER_DIR=$((Resolve-Path 'suite\portable-feder-leser').Path)" `
             "/DTEXT_ICON=$((Resolve-Path 'wordcraft\assets\app-icon\wordcraft.ico').Path)" `
             "/DTABELLE_ICON=$((Resolve-Path 'gridcraft\assets\app-icon\gridcraft.ico').Path)" `
             "/DFOLIE_ICON=$((Resolve-Path 'deckcraft\assets\app-icon\deckcraft.ico').Path)" `
+            "/DLESER_ICON=$((Resolve-Path 'pdfcraft\assets\app-icon\pdfcraft.ico').Path)" `
             "/DOUT_FILE=$out" 'packaging\windows-setup\feder-office-setup.nsi'
           if ($LASTEXITCODE -ne 0) { throw "makensis ist fehlgeschlagen ($LASTEXITCODE)." }
           Get-Item $out | Format-Table Name, Length
@@ -235,10 +326,41 @@ jobs:
           path: out/*
           if-no-files-found: error
 
+  linux-suite:
+    name: Linux Feder Office (alle vier Apps, rpm und deb)
+    needs: [linux]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: linux-*craft
+          path: einzeln
+          merge-multiple: true
+      - name: nfpm installieren
+        run: |
+          echo 'deb [trusted=yes] https://repo.goreleaser.com/apt/ /' | sudo tee /etc/apt/sources.list.d/goreleaser.list
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nfpm
+      - name: Gemeinsames Paket bauen
+        run: |
+          packaging/linux-suite/build.sh \
+            einzeln/feder-text-*-linux-x86_64.tar.gz \
+            einzeln/feder-tabelle-*-linux-x86_64.tar.gz \
+            einzeln/feder-folie-*-linux-x86_64.tar.gz \
+            einzeln/feder-leser-*-linux-x86_64.tar.gz --out out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-feder-office
+          path: out/*
+          if-no-files-found: error
+
   release:
     name: GitHub-Release anlegen
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, windows, windows-suite]
+    needs: [linux, linux-suite, windows, windows-leser, windows-suite]
     runs-on: ubuntu-latest
     permissions:
       contents: write

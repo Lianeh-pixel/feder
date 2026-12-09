@@ -161,15 +161,95 @@ pub(super) fn thesaurus(s: &mut Session, v: &Value) -> CmdResult {
         ("shared", &["common", "joint", "communal", "mutual"]),
         ("community", &["group", "society", "collective", "circle"]),
     ];
-    let word = match p::str(v, "word") {
-        Some(w) => w.to_lowercase(),
+    let typed = match p::str(v, "word") {
+        Some(w) => w.to_string(),
         None => {
             let f = s.sel.focus.clone();
             let p = s.doc.para_at(&f).ok_or_else(|| CmdError::Failed("no word".into()))?;
             let (a, b) = p.word_at(f.off);
-            p.text.get(a..b).unwrap_or("").trim().to_lowercase()
+            p.text.get(a..b).unwrap_or("").trim().to_string()
         }
     };
-    let syn = T.iter().find(|(w, _)| *w == word).map(|(_, l)| l.to_vec()).unwrap_or_default();
+    let capital = typed.chars().next().is_some_and(char::is_uppercase);
+    let word = typed.to_lowercase();
+    // Feder: common German words too (our own list).
+    const DE: &[(&str, &[&str])] = &[
+        ("gut", &["prima", "schön", "toll", "ordentlich", "hervorragend"]),
+        ("schlecht", &["mies", "übel", "mangelhaft", "ungünstig"]),
+        ("groß", &["riesig", "gewaltig", "umfangreich", "bedeutend", "hoch"]),
+        ("klein", &["winzig", "gering", "kurz", "knapp"]),
+        ("schnell", &["rasch", "zügig", "flott", "eilig", "flink"]),
+        ("langsam", &["gemächlich", "träge", "schleppend", "allmählich"]),
+        ("schön", &["hübsch", "reizend", "herrlich", "ansprechend", "wunderbar"]),
+        ("hässlich", &["unschön", "unansehnlich", "abstoßend"]),
+        ("wichtig", &["bedeutend", "wesentlich", "entscheidend", "zentral", "maßgeblich"]),
+        ("einfach", &["leicht", "simpel", "mühelos", "schlicht"]),
+        ("schwierig", &["schwer", "kompliziert", "anspruchsvoll", "heikel"]),
+        ("neu", &["frisch", "modern", "aktuell", "neuartig"]),
+        ("alt", &["betagt", "früher", "ehemalig", "antik", "bejahrt"]),
+        ("froh", &["fröhlich", "glücklich", "heiter", "vergnügt"]),
+        ("glücklich", &["froh", "zufrieden", "selig", "heiter"]),
+        ("traurig", &["betrübt", "niedergeschlagen", "bedrückt", "unglücklich"]),
+        ("machen", &["tun", "erstellen", "anfertigen", "erledigen", "herstellen"]),
+        ("sagen", &["äußern", "erklären", "mitteilen", "bemerken", "erwähnen"]),
+        ("zeigen", &["vorführen", "darstellen", "präsentieren", "verdeutlichen"]),
+        ("helfen", &["unterstützen", "beistehen", "fördern", "mithelfen"]),
+        ("beginnen", &["anfangen", "starten", "loslegen", "eröffnen"]),
+        ("anfangen", &["beginnen", "starten", "loslegen"]),
+        ("beenden", &["abschließen", "aufhören", "fertigstellen", "einstellen"]),
+        ("denken", &["meinen", "glauben", "überlegen", "annehmen"]),
+        ("glauben", &["meinen", "annehmen", "vermuten", "denken"]),
+        ("arbeit", &["tätigkeit", "aufgabe", "beschäftigung", "job", "werk"]),
+        ("idee", &["einfall", "gedanke", "vorstellung", "konzept", "plan"]),
+        ("ändern", &["verändern", "anpassen", "umstellen", "abwandeln"]),
+        ("sehr", &["äußerst", "überaus", "besonders", "höchst", "ausgesprochen"]),
+        ("oft", &["häufig", "vielfach", "öfters", "immer wieder"]),
+        ("selten", &["kaum", "vereinzelt", "ab und zu"]),
+        ("ziel", &["absicht", "zweck", "vorhaben"]),
+        ("problem", &["schwierigkeit", "frage", "herausforderung", "haken"]),
+        ("lösung", &["antwort", "ausweg", "weg"]),
+        ("wichtigkeit", &["bedeutung", "gewicht", "relevanz"]),
+        ("bekommen", &["erhalten", "kriegen", "empfangen"]),
+        ("geben", &["reichen", "überlassen", "schenken", "übergeben"]),
+        ("nehmen", &["greifen", "fassen", "holen"]),
+        ("sehen", &["erblicken", "bemerken", "betrachten", "wahrnehmen"]),
+        ("gehen", &["laufen", "schreiten", "spazieren", "wandern"]),
+        ("kaufen", &["erwerben", "anschaffen", "besorgen"]),
+        ("verwenden", &["benutzen", "nutzen", "gebrauchen", "einsetzen"]),
+        ("benutzen", &["verwenden", "nutzen", "gebrauchen"]),
+        ("erklären", &["erläutern", "darlegen", "verdeutlichen", "begründen"]),
+        ("schnelligkeit", &["tempo", "geschwindigkeit", "eile"]),
+        ("freund", &["kumpel", "vertrauter", "gefährte", "bekannter"]),
+        ("firma", &["unternehmen", "betrieb", "gesellschaft"]),
+        ("haus", &["gebäude", "heim", "wohnhaus"]),
+        ("auto", &["wagen", "fahrzeug", "pkw"]),
+        ("geld", &["mittel", "finanzen", "kapital"]),
+        ("vorteil", &["nutzen", "gewinn", "pluspunkt"]),
+        ("nachteil", &["schwäche", "manko", "minuspunkt"]),
+        ("möglich", &["denkbar", "machbar", "realisierbar"]),
+        ("richtig", &["korrekt", "zutreffend", "stimmig", "fehlerfrei"]),
+        ("falsch", &["unrichtig", "fehlerhaft", "inkorrekt", "verkehrt"]),
+        ("klar", &["deutlich", "eindeutig", "verständlich"]),
+        ("sicher", &["gewiss", "bestimmt", "zuverlässig", "geschützt"]),
+        ("ruhig", &["still", "gelassen", "friedlich", "entspannt"]),
+        ("laut", &["lärmend", "geräuschvoll", "schrill"]),
+        ("interessant", &["spannend", "fesselnd", "aufschlussreich"]),
+        ("langweilig", &["öde", "eintönig", "fade"]),
+        ("zusammen", &["gemeinsam", "miteinander", "vereint"]),
+        ("außerdem", &["zudem", "darüber hinaus", "ferner", "überdies"]),
+        ("aber", &["jedoch", "allerdings", "doch", "dennoch"]),
+        ("deshalb", &["daher", "darum", "folglich", "somit"]),
+    ];
+    let mut syn: Vec<String> =
+        DE.iter().chain(T.iter()).find(|(w, _)| *w == word).map(|(_, l)| l.iter().map(|w| (*w).to_string()).collect()).unwrap_or_default();
+    // A German noun keeps its capital: Arbeit → Tätigkeit.
+    if capital && DE.iter().any(|(w, _)| *w == word) {
+        for w in &mut syn {
+            let mut c = w.chars();
+            if let Some(first) = c.next() {
+                *w = first.to_uppercase().chain(c).collect();
+            }
+        }
+    }
     Ok(json!({"word": word, "synonyms": syn}))
 }

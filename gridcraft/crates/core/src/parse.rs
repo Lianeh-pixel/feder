@@ -119,9 +119,19 @@ fn parse_plain(t: &str) -> Option<(f64, Option<&'static str>)> {
     } else if let Some(r) = s.strip_prefix('+') {
         s = r.trim_start();
     }
+    let mut euro = false;
     if let Some(r) = s.strip_prefix('$') {
         currency = true;
         s = r.trim_start();
+        if !neg && let Some(r2) = s.strip_prefix('-') {
+            neg = true;
+            s = r2;
+        }
+    } else if let Some(r) = s.strip_prefix('€').or_else(|| s.strip_suffix('€')) {
+        // Feder: euro amounts, before or after the number (`€5`, `5 €`).
+        currency = true;
+        euro = true;
+        s = r.trim();
         if !neg && let Some(r2) = s.strip_prefix('-') {
             neg = true;
             s = r2;
@@ -171,7 +181,9 @@ fn parse_plain(t: &str) -> Option<(f64, Option<&'static str>)> {
     if neg {
         n = -n;
     }
-    let fmt = if currency {
+    let fmt = if euro {
+        Some(if digits.contains('.') { "#,##0.00 \"€\"" } else { "#,##0 \"€\"" })
+    } else if currency {
         Some(if digits.contains('.') { "\"$\"#,##0.00" } else { "\"$\"#,##0" })
     } else if percent {
         Some(if digits.contains('.') { "0.00%" } else { "0%" })

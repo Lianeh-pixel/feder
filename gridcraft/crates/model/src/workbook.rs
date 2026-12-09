@@ -343,11 +343,29 @@ impl std::fmt::Debug for ActiveSheet {
     }
 }
 
+/// Feder: new sheets are called `Tabelle1`, `Tabelle2`… once the app asks for it (files and the
+/// engine's own tests keep Excel's English `Sheet1`).
+static GERMAN_SHEET_NAMES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Names new sheets `TabelleN` instead of `SheetN`.
+pub fn use_german_sheet_names(on: bool) {
+    GERMAN_SHEET_NAMES.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The name new workbooks are numbered after: `Mappe` (German) or `Book`.
+pub fn book_base() -> &'static str {
+    if GERMAN_SHEET_NAMES.load(std::sync::atomic::Ordering::Relaxed) { "Mappe" } else { "Book" }
+}
+
+fn sheet_base() -> &'static str {
+    if GERMAN_SHEET_NAMES.load(std::sync::atomic::Ordering::Relaxed) { "Tabelle" } else { "Sheet" }
+}
+
 impl Workbook {
     /// A new workbook with one sheet, "Sheet1".
     pub fn new() -> Workbook {
         Workbook {
-            sheets: vec![Arc::new(Sheet::new("Sheet1"))],
+            sheets: vec![Arc::new(Sheet::new(format!("{}1", sheet_base())))],
             names: vec![],
             styles: StyleTable::default(),
             theme: Theme::default(),
@@ -397,7 +415,8 @@ impl Workbook {
     }
     /// A fresh sheet name `SheetN` not in use.
     pub fn next_sheet_name(&self) -> String {
-        (1..).map(|n| format!("Sheet{n}")).find(|n| self.sheet_index(n).is_none()).unwrap_or_else(|| "Sheet".into())
+        let base = sheet_base();
+        (1..).map(|n| format!("{base}{n}")).find(|n| self.sheet_index(n).is_none()).unwrap_or_else(|| base.into())
     }
     /// Validates a sheet name like Excel: 1–31 chars, none of `: \ / ? * [ ]`, not starting or
     /// ending with `'`, unique (case-insensitive) unless it is `except`'s own name.

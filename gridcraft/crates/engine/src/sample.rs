@@ -8,10 +8,14 @@ use serde_json::json;
 
 use crate::{DocState, Session};
 
-pub const SAMPLES: &[(&str, &str)] = &[("budget", "Household Budget"), ("sales", "Quarterly Sales Dashboard"), ("grades", "Gradebook")];
+/// Feder: the templates File › New offers, in German.
+pub const SAMPLES: &[(&str, &str)] = &[("haushalt", "Haushaltsbuch"), ("rechnung", "Rechnung"), ("umsatz", "Umsatzübersicht")];
+
+/// The original English demo workbooks (`--sample`, tests).
+const DEMOS: &[(&str, &str)] = &[("budget", "Household Budget"), ("sales", "Quarterly Sales Dashboard"), ("grades", "Gradebook")];
 
 pub fn title(name: &str) -> String {
-    SAMPLES.iter().find(|(n, _)| *n == name).map(|(_, t)| t.to_string()).unwrap_or_else(|| "Sample".into())
+    SAMPLES.iter().chain(DEMOS).find(|(n, _)| *n == name).map(|(_, t)| t.to_string()).unwrap_or_else(|| "Sample".into())
 }
 
 /// Builds a sample by replaying commands (so samples also exercise the command layer).
@@ -23,6 +27,9 @@ pub fn build(name: &str) -> Option<Workbook> {
             "budget" => "Budget".into(),
             "sales" => "Sales".into(),
             "grades" => "Grades".into(),
+            "haushalt" => "Haushalt".into(),
+            "rechnung" => "Rechnung".into(),
+            "umsatz" => "Umsatz".into(),
             _ => return None,
         };
     }
@@ -31,6 +38,9 @@ pub fn build(name: &str) -> Option<Workbook> {
         "budget" => budget(&mut s),
         "sales" => sales(&mut s),
         "grades" => grades(&mut s),
+        "haushalt" => haushalt(&mut s),
+        "rechnung" => rechnung(&mut s),
+        "umsatz" => umsatz(&mut s),
         _ => false,
     };
     if !ok {
@@ -204,6 +214,148 @@ fn grades(s: &mut Session) -> bool {
         json!({"range": "G2:G9", "rule": {"type": "cellIs", "operator": "equal", "value": "A", "preset": "greenFillDarkGreenText"}}),
     );
     ok &= run(s, "home.conditionalFormat", json!({"range": "F2:F9", "rule": {"type": "dataBar", "color": "#63BE7B"}}));
+    ok
+}
+
+const EURO: &str = "#,##0.00 \"€\"";
+const EURO_INT: &str = "#,##0 \"€\"";
+
+/// Haushaltsbuch: geplant, ausgegeben, Differenz und Anteil je Kategorie, mit Diagramm.
+fn haushalt(s: &mut Session) -> bool {
+    let rows = json!([
+        ["Kategorie", "Geplant", "Ausgegeben", "Differenz", "Verbraucht"],
+        ["Miete", 850, 850],
+        ["Lebensmittel", 420, 457.3],
+        ["Strom und Heizung", 140, 131.8],
+        ["Mobilität", 110, 124.5],
+        ["Internet und Telefon", 45, 45],
+        ["Versicherungen", 95, 95],
+        ["Freizeit", 120, 98.4],
+        ["Kleidung", 60, 74.9],
+        ["Sparen", 250, 250],
+        ["Sonstiges", 80, 63.2],
+    ]);
+    let mut ok = run(s, "range.setValues", json!({"range": "B2", "values": [["Haushaltsbuch"]]}));
+    ok &= run(s, "home.cellStyle", json!({"range": "B2", "name": "Title"}));
+    ok &= run(s, "range.setValues", json!({"range": "B3", "values": [["Monatsübersicht · Beträge in Euro"]]}));
+    ok &= run(s, "home.cellStyle", json!({"range": "B3", "name": "Explanatory Text"}));
+    ok &= run(s, "range.setValues", json!({"range": "B5", "values": rows}));
+    for r in 6..=15 {
+        ok &= run(s, "cell.set", json!({"cell": format!("E{r}"), "input": format!("=C{r}-D{r}")}));
+        ok &= run(s, "cell.set", json!({"cell": format!("F{r}"), "input": format!("=D{r}/C{r}")}));
+    }
+    ok &= run(s, "range.setValues", json!({"range": "B16", "values": [["Summe"]]}));
+    for c in ["C", "D", "E"] {
+        ok &= run(s, "cell.set", json!({"cell": format!("{c}16"), "input": format!("=SUM({c}6:{c}15)")}));
+    }
+    ok &= run(s, "cell.set", json!({"cell": "F16", "input": "=D16/C16"}));
+    ok &= run(s, "home.cellStyle", json!({"range": "B5:F5", "name": "Heading 3"}));
+    ok &= run(s, "home.cellStyle", json!({"range": "B16:F16", "name": "Total"}));
+    ok &= run(s, "home.numberFormat", json!({"range": "C6:E16", "code": EURO}));
+    ok &= run(s, "home.numberFormat", json!({"range": "F6:F16", "code": "0%"}));
+    ok &= run(
+        s,
+        "home.conditionalFormat",
+        json!({"range": "E6:E15", "rule": {"type": "cellIs", "operator": "less", "value": 0, "preset": "lightRedFillDarkRedText"}}),
+    );
+    ok &= run(s, "home.columnWidth", json!({"cols": "A:A", "width": 20}));
+    ok &= run(s, "home.columnWidth", json!({"cols": "B:B", "width": 150}));
+    ok &= run(s, "home.columnWidth", json!({"cols": "C:F", "width": 96}));
+    ok &= run(s, "selection.set", json!({"range": "B5:D15"}));
+    ok &= run(s, "insert.chart", json!({"type": "bar", "title": "Geplant und ausgegeben", "at": "H3", "width": 440, "height": 320}));
+    ok &= run(s, "selection.set", json!({"cell": "B2"}));
+    ok
+}
+
+/// Rechnung: Positionen mit Menge und Einzelpreis, Netto, 19 % Umsatzsteuer und Rechnungsbetrag.
+fn rechnung(s: &mut Session) -> bool {
+    let mut ok = run(
+        s,
+        "range.setValues",
+        json!({"range": "B2", "values": [
+            ["Vorname Nachname · Musterstraße 1 · 12345 Musterstadt"],
+            ["Steuernummer 123/456/78901"],
+            [""],
+            ["Firma Beispiel GmbH"],
+            ["Beispielweg 5"],
+            ["54321 Beispielstadt"],
+        ]}),
+    );
+    ok &= run(s, "range.setValues", json!({"range": "E8", "values": [["Rechnungsnummer", "2026-001"], ["Rechnungsdatum", ""]]}));
+    ok &= run(s, "cell.set", json!({"cell": "F9", "input": "=TODAY()"}));
+    ok &= run(s, "home.numberFormat", json!({"range": "F9", "code": "dd.mm.yyyy"}));
+    ok &= run(s, "range.setValues", json!({"range": "B11", "values": [["Rechnung"]]}));
+    ok &= run(s, "home.cellStyle", json!({"range": "B11", "name": "Title"}));
+    let rows = json!([
+        ["Pos.", "Beschreibung", "Menge", "Einzelpreis", "Gesamt"],
+        [1, "Beratung (Stunden)", 4, 80],
+        [2, "Konzept und Ausarbeitung", 1, 450],
+        [3, "Material", 2, 35.5],
+    ]);
+    ok &= run(s, "range.setValues", json!({"range": "B13", "values": rows}));
+    for r in 14..=16 {
+        ok &= run(s, "cell.set", json!({"cell": format!("F{r}"), "input": format!("=D{r}*E{r}")}));
+    }
+    ok &= run(s, "home.cellStyle", json!({"range": "B13:F13", "name": "Heading 3"}));
+    ok &= run(s, "range.setValues", json!({"range": "E18", "values": [["Nettobetrag"], ["zzgl. 19 % USt."], ["Rechnungsbetrag"]]}));
+    ok &= run(s, "cell.set", json!({"cell": "F18", "input": "=SUM(F14:F16)"}));
+    ok &= run(s, "cell.set", json!({"cell": "F19", "input": "=ROUND(F18*0.19,2)"}));
+    ok &= run(s, "cell.set", json!({"cell": "F20", "input": "=F18+F19"}));
+    ok &= run(s, "home.cellStyle", json!({"range": "E20:F20", "name": "Total"}));
+    ok &= run(s, "home.numberFormat", json!({"range": "E14:F20", "code": EURO}));
+    ok &= run(
+        s,
+        "range.setValues",
+        json!({"range": "B23", "values": [
+            ["Bitte überweisen Sie den Rechnungsbetrag innerhalb von 14 Tagen."],
+            ["Bank: Musterbank · IBAN: DE00 0000 0000 0000 0000 00 · BIC: MUSTDEXXX"],
+        ]}),
+    );
+    ok &= run(s, "home.columnWidth", json!({"cols": "A:A", "width": 20}));
+    ok &= run(s, "home.columnWidth", json!({"cols": "B:B", "width": 50}));
+    ok &= run(s, "home.columnWidth", json!({"cols": "C:C", "width": 220}));
+    ok &= run(s, "home.columnWidth", json!({"cols": "D:D", "width": 60}));
+    ok &= run(s, "home.columnWidth", json!({"cols": "E:F", "width": 125}));
+    ok &= run(s, "selection.set", json!({"cell": "C14"}));
+    ok
+}
+
+/// Umsatzübersicht: Quartale je Region, Summe, Wachstum und Diagramm.
+fn umsatz(s: &mut Session) -> bool {
+    let rows = json!([
+        ["Region", "Q1", "Q2", "Q3", "Q4", "Summe", "Wachstum"],
+        ["Nord", 48200, 51340, 56010, 61870],
+        ["Süd", 39150, 37980, 42400, 45120],
+        ["Ost", 55300, 58910, 57230, 63480],
+        ["West", 61020, 64400, 70150, 76390],
+        ["Online", 72410, 81630, 95220, 112840],
+    ]);
+    let mut ok = run(s, "range.setValues", json!({"range": "B2", "values": [["Umsatzübersicht 2026"]]}));
+    ok &= run(s, "home.cellStyle", json!({"range": "B2", "name": "Title"}));
+    ok &= run(s, "range.setValues", json!({"range": "B3", "values": [["Alle Beträge in Euro"]]}));
+    ok &= run(s, "home.cellStyle", json!({"range": "B3", "name": "Explanatory Text"}));
+    ok &= run(s, "range.setValues", json!({"range": "B5", "values": rows}));
+    for r in 6..=10 {
+        ok &= run(s, "cell.set", json!({"cell": format!("G{r}"), "input": format!("=SUM(C{r}:F{r})")}));
+        ok &= run(s, "cell.set", json!({"cell": format!("H{r}"), "input": format!("=F{r}/C{r}-1")}));
+    }
+    ok &= run(s, "range.setValues", json!({"range": "B11", "values": [["Summe"]]}));
+    for c in ["C", "D", "E", "F", "G"] {
+        ok &= run(s, "cell.set", json!({"cell": format!("{c}11"), "input": format!("=SUM({c}6:{c}10)")}));
+    }
+    ok &= run(s, "cell.set", json!({"cell": "H11", "input": "=F11/C11-1"}));
+    ok &= run(s, "home.cellStyle", json!({"range": "B5:H5", "name": "Heading 3"}));
+    ok &= run(s, "home.cellStyle", json!({"range": "B11:H11", "name": "Total"}));
+    ok &= run(s, "home.numberFormat", json!({"range": "C6:G11", "code": EURO_INT}));
+    ok &= run(s, "home.numberFormat", json!({"range": "H6:H11", "code": "0.0%"}));
+    ok &= run(s, "home.conditionalFormat", json!({"range": "G6:G10", "rule": {"type": "dataBar", "color": "#5B9BD5"}}));
+    ok &= run(s, "home.columnWidth", json!({"cols": "A:A", "width": 20}));
+    ok &= run(s, "home.columnWidth", json!({"cols": "B:B", "width": 110}));
+    ok &= run(s, "home.columnWidth", json!({"cols": "C:G", "width": 90}));
+    ok &= run(s, "home.columnWidth", json!({"cols": "H:H", "width": 80}));
+    ok &= run(s, "selection.set", json!({"range": "B5:F10"}));
+    ok &= run(s, "insert.chart", json!({"type": "column", "title": "Umsatz nach Region", "at": "J3", "width": 460, "height": 280}));
+    ok &= run(s, "selection.set", json!({"cell": "B2"}));
     ok
 }
 

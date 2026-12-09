@@ -110,7 +110,7 @@
       "protection": null,
       "print": {
         "orientation": "Portrait",
-        "paper": "Letter",
+        "paper": "A4",
         "margins": [
           0.7,
           0.7,

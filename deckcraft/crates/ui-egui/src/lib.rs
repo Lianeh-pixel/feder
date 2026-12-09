@@ -22,6 +22,7 @@ pub mod control;
 pub mod dialogs;
 pub mod doc_window;
 pub mod eyedropper;
+pub mod feder_name;
 pub mod feder_window;
 pub mod icons;
 pub mod media;

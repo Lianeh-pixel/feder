@@ -266,6 +266,7 @@ fn general(app: &mut WordApp, ui: &mut Ui) {
                     && !protected
                 {
                     app.session.author = n;
+                    crate::feder_name::store(&app.session.author);
                 }
             });
         });

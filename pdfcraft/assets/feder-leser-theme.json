@@ -1,0 +1,55 @@
+{
+  "schema": "craft-design-theme",
+  "schema_version": 1,
+  "id": "feder.leser",
+  "name": "Feder Leser",
+  "version": 1,
+  "variants": "light",
+  "contrast_intent": "standard",
+  "seeds": {
+    "accent": "#94701a",
+    "neutral": "#1c2a2c",
+    "status": {
+      "bad": "#c42b1c",
+      "good": "#2e9a5a",
+      "info": "#2f6fd0",
+      "warn": "#d99a00"
+    }
+  },
+  "shape": null,
+  "light": {
+    "accent.solid": "#94701a",
+    "line.border": "#d5dfdf",
+    "line.focus": "#94701a",
+    "state.selected": "#f3ecd6",
+    "surface.background": "#f2f5f5",
+    "surface.panel": "#ffffff",
+    "surface.raised": "#ffffff",
+    "text.muted": "#5d6f71",
+    "text.normal": "#1c2a2c",
+    "text.on_accent": "#ffffff"
+  },
+  "apps": {
+    "pdfcraft": {
+      "light": {
+        "accent.soft": "#f3ecd6",
+        "accent.solid": "#94701a",
+        "accent.text": "#715410",
+        "line.border": "#d5dfdf",
+        "line.divider": "#e6ecec",
+        "state.hover": "#f4f6f6",
+        "state.pressed": "#e6ecec",
+        "state.selected": "#f3ecd6",
+        "surface.background": "#e9eeee",
+        "surface.canvas": "#e9eeee",
+        "surface.chrome": "#ffffff",
+        "surface.panel": "#ffffff",
+        "surface.raised": "#ffffff",
+        "surface.sunken": "#ffffff",
+        "text.faint": "#5d6f71",
+        "text.muted": "#5d6f71",
+        "text.normal": "#1c2a2c"
+      }
+    }
+  }
+}

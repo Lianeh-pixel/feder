@@ -188,7 +188,7 @@ pub fn window_frame(app: &mut SheetApp, ctx: &egui::Context) {
                 let (r, resp) = ui.allocate_exact_size(egui::vec2(CONTROL_W, CONTROL_TITLE_H), egui::Sense::click());
                 let label = app.ui.language.tr(match kind {
                     "minimize" => "Minimieren",
-                    "maximize" if maximized => "Nach unten wiederherstellen",
+                    "maximize" if maximized => "Verkleinern",
                     "maximize" => "Maximieren",
                     _ => "Schließen",
                 });

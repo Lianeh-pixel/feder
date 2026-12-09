@@ -39,7 +39,7 @@ use animations::{animation_effect_rows, marked_options, text_build_id};
 pub use arrange::{align_menu, arrange_menu};
 use chart::chart_design;
 use design::design;
-pub use design::paint_theme_tile;
+pub use design::{paint_theme_tile, theme_label};
 use draw::draw;
 pub use galleries::{cref_param, effects_menu, outline_menu, paint_preset, shapes_gallery};
 pub use home::font_families;

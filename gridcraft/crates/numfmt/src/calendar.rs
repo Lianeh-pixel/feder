@@ -59,6 +59,20 @@ impl Calendar {
 }
 
 fn gregorian_date(dt: &DateTime) -> CalendarDate {
+    let region = gridcraft_core::region::active();
+    if region.tag != "en-US" {
+        let m = (dt.month as usize).wrapping_sub(1);
+        let w = dt.weekday as usize;
+        return CalendarDate {
+            year: dt.year.into(),
+            month: dt.month,
+            day: dt.day,
+            month_name: region.months.get(m).copied().unwrap_or(""),
+            month_short: region.months_abbr.get(m).copied().unwrap_or(""),
+            day_name: region.weekdays.get(w).copied().unwrap_or(""),
+            day_short: region.weekdays_abbr.get(w).copied().unwrap_or(""),
+        };
+    }
     let month_name = MONTHS.get((dt.month as usize).wrapping_sub(1)).copied().unwrap_or("");
     let day_name = WEEKDAYS.get(dt.weekday as usize).copied().unwrap_or("");
     CalendarDate {

@@ -36,133 +36,154 @@ const fn seed(layout: &'static str, title: &'static str, bodies: &'static [&'sta
 
 const STARTERS: &[Starter] = &[
     Starter {
-        name: "Briefing",
-        summary: "A weekly check-in: what changed, what's stuck, and who does the next thing",
+        name: "Besprechung",
+        summary: "Die wöchentliche Runde: was sich geändert hat, was hakt und wer als Nächstes dran ist",
         theme: "Harbor",
         slides: &[
-            seed("title", "Weekly briefing", &["What changed, what's stuck, and what we do next"], "Open with what changed since last week."),
+            seed(
+                "title",
+                "Wochenbesprechung",
+                &["Was sich geändert hat, was hakt und was wir als Nächstes tun"],
+                "Mit dem beginnen, was sich seit letzter Woche geändert hat.",
+            ),
             seed(
                 "titleAndContent",
-                "This week's agenda",
-                &["Shipped since last time\n\tOne concrete change\nStill open\n\tThe decision we need\nNext\n\tWho does it, and by when"],
-                "",
-            ),
-            seed("sectionHeader", "Where we are", &["A short picture before the details"], ""),
-            seed(
-                "twoContent",
-                "Done and next",
+                "Tagesordnung",
                 &[
-                    "Done\n\tThe change is in people's hands\n\tWe wrote down what we learned",
-                    "Next\n\tPick the one risk to retire\n\tSay who owns it",
+                    "Seit dem letzten Mal erledigt\n\tEine konkrete Änderung\nNoch offen\n\tDie Entscheidung, die wir brauchen\nAls Nächstes\n\tWer macht es, und bis wann",
                 ],
                 "",
             ),
-            seed("title", "See you next week", &["Bring one number and one question"], ""),
+            seed("sectionHeader", "Wo wir stehen", &["Ein kurzer Überblick vor den Einzelheiten"], ""),
+            seed(
+                "twoContent",
+                "Erledigt und als Nächstes",
+                &[
+                    "Erledigt\n\tDie Änderung ist bei den Leuten angekommen\n\tWir haben aufgeschrieben, was wir gelernt haben",
+                    "Als Nächstes\n\tDas eine Risiko auswählen, das wir beseitigen\n\tFestlegen, wer zuständig ist",
+                ],
+                "",
+            ),
+            seed("title", "Bis nächste Woche", &["Bringt eine Zahl und eine Frage mit"], ""),
         ],
     },
     Starter {
-        name: "Lesson",
-        summary: "A short class that ends with the learner explaining the idea",
+        name: "Unterricht",
+        summary: "Eine kurze Unterrichtsstunde, an deren Ende die Lernenden die Idee selbst erklären",
         theme: "Meadow",
         slides: &[
-            seed("title", "How a lock works", &["A short lesson for people new to the idea"], ""),
+            seed("title", "Wie ein Schloss funktioniert", &["Eine kurze Stunde für alle, denen die Idee neu ist"], ""),
             seed(
                 "titleAndContent",
-                "By the end",
-                &["You can say what a lock protects\n\tAnd what it does not\nYou can sketch one in three steps"],
+                "Am Ende der Stunde",
+                &["Du kannst sagen, was ein Schloss schützt\n\tUnd was nicht\nDu kannst es in drei Schritten skizzieren"],
                 "",
             ),
-            seed("sectionHeader", "The idea", &["One metaphor, then the real thing"], ""),
+            seed("sectionHeader", "Die Idee", &["Erst ein Bild, dann die Wirklichkeit"], ""),
             seed(
                 "titleAndContent",
-                "Three steps",
-                &["Name the thing being shared\nDecide who may change it\nLeave it so the next person can tell"],
+                "Drei Schritte",
+                &["Benenne, was geteilt wird\nLege fest, wer es ändern darf\nHinterlasse es so, dass die nächste Person es erkennt"],
                 "",
             ),
-            seed("title", "Try it", &["Explain a lock to someone who has never seen one"], ""),
+            seed("title", "Probier es aus", &["Erkläre ein Schloss jemandem, der noch nie eins gesehen hat"], ""),
         ],
     },
     Starter {
-        name: "Pitch",
-        summary: "A ten-minute conversation about one promise, not a tour of features",
+        name: "Projektvorstellung",
+        summary: "Zehn Minuten über ein Versprechen, keine Tour durch alle Funktionen",
         theme: "Ember",
         slides: &[
-            seed("title", "A quieter inbox", &["Ten minutes. One promise."], ""),
+            seed("title", "Ein ruhigeres Postfach", &["Zehn Minuten. Ein Versprechen."], ""),
             seed(
                 "titleAndContent",
-                "The mess",
+                "Das Durcheinander",
                 &[
-                    "People miss the one message that mattered\n\tIt arrived between newsletters\nThey spend the morning sorting\n\tAnd still feel behind",
+                    "Die eine wichtige Nachricht geht unter\n\tSie kam zwischen zwei Newslettern\nDer Vormittag geht fürs Sortieren drauf\n\tUnd trotzdem hängt man hinterher",
                 ],
                 "",
             ),
-            seed("sectionHeader", "A smaller promise", &["Show the one message. Hide the rest until asked."], ""),
+            seed("sectionHeader", "Ein kleineres Versprechen", &["Die eine Nachricht zeigen. Den Rest erst auf Wunsch."], ""),
             seed(
                 "comparison",
-                "Today and after",
+                "Heute und danach",
                 &[
-                    "Today",
-                    "The important note is buried\nFinding it takes a search",
-                    "After",
-                    "It sits at the top until you deal with it\nEverything else waits",
+                    "Heute",
+                    "Die wichtige Notiz ist verschüttet\nMan findet sie nur über die Suche",
+                    "Danach",
+                    "Sie steht oben, bis sie erledigt ist\nAlles andere wartet",
                 ],
                 "",
             ),
-            seed("title", "The ask", &["Twenty people, two weeks, one question: did the right note surface?"], ""),
+            seed("title", "Unsere Bitte", &["Zwanzig Leute, zwei Wochen, eine Frage: Kam die richtige Notiz nach oben?"], ""),
         ],
     },
     Starter {
-        name: "Field Notes",
-        summary: "What an outing set out to see, and what it actually found",
+        name: "Ausflugsbericht",
+        summary: "Was ein Ausflug sehen wollte und was er wirklich gefunden hat",
         theme: "Coral Reef",
         slides: &[
-            seed("title", "Saturday on the ridge", &["What we went to see, and what we found"], ""),
-            seed("titleAndContent", "Plan", &["Leave at dawn\n\tCold, clear, little wind\nWalk the west path\nBe back before dusk"], ""),
-            seed("sectionHeader", "What we saw", &["Notes taken on the spot"], ""),
+            seed("title", "Samstag auf dem Kamm", &["Was wir sehen wollten und was wir gefunden haben"], ""),
+            seed(
+                "titleAndContent",
+                "Plan",
+                &["Bei Sonnenaufgang los\n\tKalt, klar, kaum Wind\nDen Westweg gehen\nVor der Dämmerung zurück sein"],
+                "",
+            ),
+            seed("sectionHeader", "Was wir gesehen haben", &["Notizen, vor Ort gemacht"], ""),
             seed(
                 "twoContent",
-                "Expected and found",
+                "Erwartet und gefunden",
                 &[
-                    "Expected\n\tA clear view from the ridge\n\tThe creek on the map",
-                    "Found\n\tLow cloud on the ridge\n\tThe creek, and a better pencil",
+                    "Erwartet\n\tFreie Sicht vom Kamm\n\tDen Bach von der Karte",
+                    "Gefunden\n\tTiefe Wolken am Kamm\n\tDen Bach und einen besseren Bleistift",
                 ],
                 "",
             ),
-            seed("title", "Pack list for next time", &["Warmer gloves. A second pencil. The map that shows the creek."], ""),
+            seed("title", "Packliste für das nächste Mal", &["Wärmere Handschuhe. Ein zweiter Bleistift. Die Karte mit dem Bach."], ""),
         ],
     },
     Starter {
-        name: "Quarterly",
-        summary: "A report meant to be read aloud in half an hour",
+        name: "Quartalsbericht",
+        summary: "Ein Bericht, der in einer halben Stunde vorgelesen werden kann",
         theme: "Paper",
         slides: &[
-            seed("title", "Spring report", &["Read aloud in thirty minutes"], ""),
+            seed("title", "Frühjahrsbericht", &["In dreißig Minuten vorgelesen"], ""),
             seed(
                 "titleAndContent",
-                "Headlines",
-                &["The waiting list got shorter\n\tBy the amount we promised\nTwo things slipped\n\tBoth have a new date"],
+                "Das Wichtigste",
+                &[
+                    "Die Warteliste ist kürzer geworden\n\tUm so viel wie versprochen\nZwei Dinge haben sich verschoben\n\tBeide haben einen neuen Termin",
+                ],
                 "",
             ),
-            seed("sectionHeader", "The numbers", &["Only the ones that change a decision"], ""),
-            seed("titleAndContent", "What we will stop", &["The report nobody reads\nThe meeting that repeats the report"], ""),
-            seed("title", "Questions we want", &["Where should the next quarter refuse work?"], ""),
+            seed("sectionHeader", "Die Zahlen", &["Nur die, die eine Entscheidung ändern"], ""),
+            seed("titleAndContent", "Was wir einstellen", &["Den Bericht, den niemand liest\nDie Besprechung, die den Bericht wiederholt"], ""),
+            seed("title", "Fragen, die wir uns wünschen", &["Wo sollte das nächste Quartal Arbeit ablehnen?"], ""),
         ],
     },
     Starter {
-        name: "Evening Talk",
-        summary: "A public talk the audience can check on the way home",
+        name: "Vortrag",
+        summary: "Ein öffentlicher Abendvortrag, den das Publikum auf dem Heimweg überprüfen kann",
         theme: "Nocturne",
         slides: &[
-            seed("title", "Lights out", &["A talk about how cities sleep"], ""),
-            seed("titleAndContent", "Road map", &["Why the sky looks orange\nWhat a dark street is for\nOne change a block can make"], ""),
-            seed("sectionHeader", "Look up", &["The part you can check on the way home"], ""),
+            seed("title", "Licht aus", &["Ein Vortrag darüber, wie Städte schlafen"], ""),
             seed(
                 "titleAndContent",
-                "One change",
-                &["Shield the lamp so light goes down\n\tNot into bedroom windows\nLeave a path you can still walk"],
+                "Überblick",
+                &["Warum der Himmel orange aussieht\nWozu eine dunkle Straße da ist\nEine Änderung, die ein Viertel machen kann"],
                 "",
             ),
-            seed("title", "Walk home", &["Count the lamps you can see from your pillow"], ""),
+            seed("sectionHeader", "Schau nach oben", &["Der Teil, den du auf dem Heimweg prüfen kannst"], ""),
+            seed(
+                "titleAndContent",
+                "Eine Änderung",
+                &[
+                    "Die Lampe abschirmen, damit das Licht nach unten fällt\n\tNicht in Schlafzimmerfenster\nEinen Weg lassen, den man noch gehen kann",
+                ],
+                "",
+            ),
+            seed("title", "Heimweg", &["Zähl die Lampen, die du vom Kopfkissen aus siehst"], ""),
         ],
     },
 ];
@@ -281,32 +302,32 @@ mod tests {
     #[test]
     fn briefing_keeps_notes_columns_and_outline_levels() {
         let mut s = Session::new();
-        s.execute("file.new", &json!({"template": "Briefing", "size": [800.0, 450.0]})).unwrap();
+        s.execute("file.new", &json!({"template": "Besprechung", "size": [800.0, 450.0]})).unwrap();
         let doc = &s.active().unwrap().doc;
         assert_eq!(doc.slide_size.width, 800.0);
-        assert_eq!(doc.slides[0].notes_text(), "Open with what changed since last week.");
+        assert_eq!(doc.slides[0].notes_text(), "Mit dem beginnen, was sich seit letzter Woche geändert hat.");
         let (agenda, level) = body(doc, 1, 0);
-        assert!(agenda.contains("One concrete change"), "{agenda}");
+        assert!(agenda.contains("Eine konkrete Änderung"), "{agenda}");
         assert_eq!(level, 1);
         let (done, _) = body(doc, 3, 0);
         let (next, _) = body(doc, 3, 1);
-        assert!(done.starts_with("Done"), "{done}");
-        assert!(next.starts_with("Next"), "{next}");
+        assert!(done.starts_with("Erledigt"), "{done}");
+        assert!(next.starts_with("Als Nächstes"), "{next}");
     }
 
     #[test]
     fn pitch_comparison_fills_both_columns() {
-        let doc = build("Pitch", defaults::WIDE).unwrap();
-        assert_eq!(body(&doc, 3, 0).0, "Today");
-        assert!(body(&doc, 3, 1).0.contains("buried"));
-        assert_eq!(body(&doc, 3, 2).0, "After");
-        assert!(body(&doc, 3, 3).0.contains("top"));
+        let doc = build("Projektvorstellung", defaults::WIDE).unwrap();
+        assert_eq!(body(&doc, 3, 0).0, "Heute");
+        assert!(body(&doc, 3, 1).0.contains("verschüttet"));
+        assert_eq!(body(&doc, 3, 2).0, "Danach");
+        assert!(body(&doc, 3, 3).0.contains("oben"));
     }
 
     #[test]
     fn search_matches_name_summary_and_theme() {
-        assert_eq!(matching("ridge").iter().map(|t| t.name).collect::<Vec<_>>(), vec!["Field Notes"]);
-        assert_eq!(matching("nocturne").iter().map(|t| t.name).collect::<Vec<_>>(), vec!["Evening Talk"]);
+        assert_eq!(matching("kamm").iter().map(|t| t.name).collect::<Vec<_>>(), vec!["Ausflugsbericht"]);
+        assert_eq!(matching("nocturne").iter().map(|t| t.name).collect::<Vec<_>>(), vec!["Vortrag"]);
         assert_eq!(matching("").len(), starters().len());
         assert!(matching("facet").is_empty());
     }
@@ -315,23 +336,23 @@ mod tests {
     fn unknown_blank_and_theme_are_refused() {
         let mut s = Session::new();
         let unknown = s.execute("file.new", &json!({"template": "Ion"})).unwrap_err();
-        assert!(unknown.to_string().contains("Briefing"), "{unknown}");
-        let both = s.execute("file.new", &json!({"template": "Lesson", "theme": "Harbor"})).unwrap_err();
+        assert!(unknown.to_string().contains("Besprechung"), "{unknown}");
+        let both = s.execute("file.new", &json!({"template": "Unterricht", "theme": "Harbor"})).unwrap_err();
         assert!(both.to_string().contains("not both"), "{both}");
-        let blank = s.execute("file.new", &json!({"template": "Lesson", "blank": true})).unwrap_err();
+        let blank = s.execute("file.new", &json!({"template": "Unterricht", "blank": true})).unwrap_err();
         assert!(blank.to_string().contains("blank"), "{blank}");
         assert!(s.active().is_none());
     }
 
     #[test]
     fn a_starter_round_trips_through_pptx() {
-        let doc = build("Evening Talk", defaults::WIDE).unwrap();
+        let doc = build("Vortrag", defaults::WIDE).unwrap();
         let bytes = deckcraft_pptx::export(&doc).unwrap();
         let back = deckcraft_pptx::import(&bytes).unwrap();
         assert_eq!(back.slides.len(), doc.slides.len());
         for (before, after) in doc.slides.iter().zip(back.slides.iter()) {
             assert_eq!(after.title(), before.title());
         }
-        assert!(back.slides[3].shapes.iter().any(|sh| sh.text.as_ref().is_some_and(|t| t.text().contains("bedroom"))));
+        assert!(back.slides[3].shapes.iter().any(|sh| sh.text.as_ref().is_some_and(|t| t.text().contains("Schlafzimmer"))));
     }
 }

@@ -31,6 +31,10 @@ pub(crate) fn canonical(
         let expr = formula::parse_closing_parens(body, |text| formula::parse_input(text, locale, known));
         return Ok(format!("={}", formula::print(&expr?)));
     }
+    // Feder: German numbers (`1.234,5`), euro amounts, dates (`5.4.2026`) and WAHR/FALSCH.
+    if locale == FormulaLocale::De {
+        return Ok(german_entry(body).unwrap_or_else(|| text.to_string()));
+    }
     // Decimal-comma number entry follows the same preference, without rewriting text or dates.
     let normalized = body.trim().replace(locale.decimal_separator(), ".");
     let number = normalized.strip_suffix('%').unwrap_or(&normalized);
@@ -38,6 +42,119 @@ pub(crate) fn canonical(
         return Ok(normalized);
     }
     Ok(text.to_string())
+}
+
+/// Feder: what a German typist means, in the engine's en-US spelling; `None` leaves the text as
+/// typed. `1.234,5` → `1234.5`, `12,5 %` → `12.5%`, `3,50 €` → `€3.50`, `5.4.2026` → `4/5/2026`,
+/// `5.4.` → `4/5`, `WAHR` → `TRUE`.
+pub(crate) fn german_entry(text: &str) -> Option<String> {
+    let t = text.trim();
+    if t.eq_ignore_ascii_case("WAHR") {
+        return Some("TRUE".into());
+    }
+    if t.eq_ignore_ascii_case("FALSCH") {
+        return Some("FALSE".into());
+    }
+    german_number(t).or_else(|| german_date(t))
+}
+
+fn german_number(t: &str) -> Option<String> {
+    let (neg, rest) = match t.strip_prefix('-') {
+        Some(r) => (true, r.trim_start()),
+        None => (false, t.strip_prefix('+').map_or(t, str::trim_start)),
+    };
+    let (euro, rest) = match rest.strip_prefix('€').or_else(|| rest.strip_suffix('€')) {
+        Some(r) => (true, r.trim()),
+        None => (false, rest),
+    };
+    let (percent, rest) = match rest.strip_suffix('%') {
+        Some(r) if !euro => (true, r.trim_end()),
+        _ => (false, rest),
+    };
+    let (int, frac) = match rest.split_once(',') {
+        Some((i, f)) => (i, Some(f)),
+        None => (rest, None),
+    };
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    // Thousands points only in groups of three; a bare point is no German number (`1.5` is a date).
+    let groups: Vec<&str> = int.split('.').collect();
+    let int_ok = match groups.as_slice() {
+        [one] => digits(one),
+        [first, rest @ ..] => digits(first) && first.len() <= 3 && rest.iter().all(|g| digits(g) && g.len() == 3),
+        [] => false,
+    };
+    let (frac, exp) = match frac {
+        Some(f) => match f.split_once(['E', 'e']) {
+            Some((m, e)) => (Some(m), Some(e)),
+            None => (Some(f), None),
+        },
+        None => (None, None),
+    };
+    if !int_ok || frac.is_some_and(|f| !digits(f)) || exp.is_some_and(|e| !digits(e.trim_start_matches(['+', '-']))) {
+        return None;
+    }
+    let mut out = String::new();
+    if neg {
+        out.push('-');
+    }
+    if euro {
+        out.push('€');
+    }
+    out.push_str(&groups.concat());
+    if let Some(f) = frac {
+        out.push('.');
+        out.push_str(f);
+    }
+    if let Some(e) = exp {
+        out.push('E');
+        out.push_str(e);
+    }
+    if percent {
+        out.push('%');
+    }
+    Some(out)
+}
+
+fn german_date(t: &str) -> Option<String> {
+    let (date, time) = match t.split_once(' ') {
+        Some((d, tm)) if tm.contains(':') => (d, Some(tm.trim())),
+        _ => (t, None),
+    };
+    let parts: Vec<&str> = date.split('.').collect();
+    fn num(s: &str) -> Option<&str> {
+        (!s.is_empty() && s.len() <= 4 && s.bytes().all(|b| b.is_ascii_digit())).then_some(s)
+    }
+    let english = match parts.as_slice() {
+        [d, m] | [d, m, ""] => format!("{}/{}", num(m)?, num(d)?),
+        [d, m, y] => format!("{}/{}/{}", num(m)?, num(d)?, num(y)?),
+        _ => return None,
+    };
+    let (d, m) = (parts.first().and_then(|d| d.parse::<u32>().ok())?, parts.get(1).and_then(|m| m.parse::<u32>().ok())?);
+    if !(1..=31).contains(&d) || !(1..=12).contains(&m) {
+        return None;
+    }
+    Some(match time {
+        Some(tm) => format!("{english} {tm}"),
+        None => english,
+    })
+}
+
+/// Feder: the cell editor's starting text in German spelling: `1234.5` → `1234,5`,
+/// `TRUE` → `WAHR`. Formulas go through [`display`]; dates are already shown in German.
+pub(crate) fn local_edit_text(text: String, locale: FormulaLocale) -> String {
+    if locale != FormulaLocale::De {
+        return text;
+    }
+    match text.as_str() {
+        "TRUE" => return "WAHR".into(),
+        "FALSE" => return "FALSCH".into(),
+        _ => {}
+    }
+    let core = text.strip_suffix('%').unwrap_or(&text);
+    if !core.is_empty() && core.parse::<f64>().is_ok_and(f64::is_finite) && !core.contains(['E', 'e', ',']) {
+        return text.replace('.', ",");
+    }
+    text
 }
 
 pub(crate) fn display(text: &str, locale: FormulaLocale, wb: &Workbook, sheet: usize) -> String {
@@ -174,5 +291,39 @@ mod tests {
         assert!(sumifs.ends_with("(sum_range; criteria_range1; criteria1; ...)"), "{sumifs}");
         assert_eq!(description("SUMIFS", Es, Language::Es).as_deref(), Some("Adds the cells that meet every condition."));
         assert_eq!(sig("IF", En, Language::En), "IF(logical_test, [value_if_true], [value_if_false])");
+    }
+}
+
+#[cfg(test)]
+mod feder_german_tests {
+    use super::*;
+
+    #[test]
+    fn german_typing_reads_as_a_german_typist_means_it() {
+        let g = |t: &str| german_entry(t);
+        assert_eq!(g("1.500").as_deref(), Some("1500"));
+        assert_eq!(g("2,5").as_deref(), Some("2.5"));
+        assert_eq!(g("1.234,56").as_deref(), Some("1234.56"));
+        assert_eq!(g("-3,5 %").as_deref(), Some("-3.5%"));
+        assert_eq!(g("3,50 €").as_deref(), Some("€3.50"));
+        assert_eq!(g("05.04.2026").as_deref(), Some("04/05/2026"));
+        assert_eq!(g("5.4.").as_deref(), Some("4/5"));
+        assert_eq!(g("1.5").as_deref(), Some("5/1"));
+        assert_eq!(g("wahr").as_deref(), Some("TRUE"));
+        assert_eq!(g("Hallo."), None);
+        assert_eq!(g("12.34.56"), None);
+        assert_eq!(local_edit_text("1234.5".into(), FormulaLocale::De), "1234,5");
+        assert_eq!(local_edit_text("Text.".into(), FormulaLocale::De), "Text.");
+    }
+
+    #[test]
+    fn german_formulas_use_german_names_and_semicolons() {
+        let known = |_: &str| false;
+        let e = formula::parse_input("SUMME(A1;2,5)", FormulaLocale::De, known).unwrap();
+        assert_eq!(formula::print(&e), "SUM(A1,2.5)");
+        let e = formula::parse("IF(A1>1,\"ja\",VLOOKUP(B1,C:D,2,FALSE))").unwrap();
+        assert_eq!(formula::print_input(&e, FormulaLocale::De, known).unwrap(), "WENN(A1>1;\"ja\";SVERWEIS(B1;C:D;2;FALSCH))");
+        let e = formula::parse_input("ZÄHLENWENN(A:A;\">1\")", FormulaLocale::De, known).unwrap();
+        assert_eq!(formula::print(&e), "COUNTIF(A:A,\">1\")");
     }
 }

@@ -1,11 +1,12 @@
-; Gemeinsamer Windows-Installer (setup.exe) für alle drei Feder-Apps, gebaut mit NSIS.
-; Installiert für den aktuellen Benutzer (keine Admin-Rechte) Feder Text, Feder Tabelle und
-; Feder Folie nach %LOCALAPPDATA%\Programs\Feder\<App>, legt für jede App eine Startmenü- und
+; Gemeinsamer Windows-Installer (setup.exe) für alle Feder-Apps, gebaut mit NSIS.
+; Installiert für den aktuellen Benutzer (keine Admin-Rechte) Feder Text, Feder Tabelle,
+; Feder Folie und Feder Leser nach %LOCALAPPDATA%\Programs\Feder\<App>, legt für jede App eine Startmenü- und
 ; Desktop-Verknüpfung an und trägt „Feder Office“ unter „Apps & Features“ zum Deinstallieren ein.
 ;
 ; Aufruf (alle Werte Pflicht):
 ;   makensis /DAPP_VERSION=1.0.7 /DTEXT_DIR=<portabler Ordner> /DTABELLE_DIR=<…> /DFOLIE_DIR=<…> ^
-;            /DTEXT_ICON=<.ico> /DTABELLE_ICON=<.ico> /DFOLIE_ICON=<.ico> /DOUT_FILE=<setup.exe> ^
+;            /DLESER_DIR=<…> /DTEXT_ICON=<.ico> /DTABELLE_ICON=<.ico> /DFOLIE_ICON=<.ico> ^
+;            /DLESER_ICON=<.ico> /DOUT_FILE=<setup.exe> ^
 ;            feder-office-setup.nsi
 
 Unicode true
@@ -34,7 +35,7 @@ VIAddVersionKey "LegalCopyright" "MIT OR Apache-2.0"
 !define MUI_ICON "${TEXT_ICON}"
 !define MUI_UNICON "${TEXT_ICON}"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TEXT "Dieser Assistent installiert Feder Text, Feder Tabelle und Feder Folie.$\r$\n$\r$\nKlicken Sie auf Weiter, um fortzufahren."
+!define MUI_WELCOMEPAGE_TEXT "Dieser Assistent installiert Feder Text, Feder Tabelle, Feder Folie und Feder Leser.$\r$\n$\r$\nKlicken Sie auf Weiter, um fortzufahren."
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${TEXT_DIR}\LICENSE-MIT"
@@ -83,11 +84,14 @@ Section "Install"
   !insertmacro InstallApp "Feder Text" "${TEXT_DIR}" "wordcraft.exe" "${TEXT_ICON}"
   !insertmacro InstallApp "Feder Tabelle" "${TABELLE_DIR}" "gridcraft.exe" "${TABELLE_ICON}"
   !insertmacro InstallApp "Feder Folie" "${FOLIE_DIR}" "deckcraft.exe" "${FOLIE_ICON}"
+  !insertmacro InstallApp "Feder Leser" "${LESER_DIR}" "pdfcraft.exe" "${LESER_ICON}"
+  ; Installiert, nicht tragbar: Einstellungen gehören nach %APPDATA%, nicht neben das Programm.
+  Delete "$INSTDIR\Feder Leser\portable.txt"
   SetOutPath "$INSTDIR"
   WriteUninstaller "$INSTDIR\Feder deinstallieren.exe"
 
   WriteRegStr HKCU "Software\Feder\${SUITE}" "InstallDir" "$INSTDIR"
-  WriteRegStr HKCU "${UNINST_KEY}" "DisplayName" "${SUITE} (Text, Tabelle, Folie)"
+  WriteRegStr HKCU "${UNINST_KEY}" "DisplayName" "${SUITE} (Text, Tabelle, Folie, Leser)"
   WriteRegStr HKCU "${UNINST_KEY}" "DisplayVersion" "${APP_VERSION}"
   WriteRegStr HKCU "${UNINST_KEY}" "Publisher" "Feder"
   WriteRegStr HKCU "${UNINST_KEY}" "DisplayIcon" "$INSTDIR\Feder Text\wordcraft.exe,0"
@@ -100,15 +104,18 @@ Section "Install"
   StrCpy $0 "$INSTDIR\Feder Text\wordcraft.exe"
   StrCpy $1 "$INSTDIR\Feder Tabelle\gridcraft.exe"
   StrCpy $2 "$INSTDIR\Feder Folie\deckcraft.exe"
+  StrCpy $3 "$INSTDIR\Feder Leser\pdfcraft.exe"
   !insertmacro ProgId "FederText.Document" "Word-Dokument" "$0"
   !insertmacro ProgId "FederText.OpenDocumentText" "OpenDocument-Text" "$0"
   !insertmacro ProgId "FederText.RichText" "Rich-Text-Dokument" "$0"
   !insertmacro ProgId "FederTabelle.Workbook" "Excel-Arbeitsmappe" "$1"
   !insertmacro ProgId "FederTabelle.TextData" "Text mit Trennzeichen" "$1"
   !insertmacro ProgId "FederFolie.Presentation" "PowerPoint-Präsentation" "$2"
+  !insertmacro ProgId "FederLeser.Document" "PDF-Dokument" "$3"
   !insertmacro Capabilities "Feder Text" "Textverarbeitung für Word-, OpenDocument- und RTF-Dateien"
   !insertmacro Capabilities "Feder Tabelle" "Tabellenkalkulation für Excel-, CSV- und TSV-Dateien"
   !insertmacro Capabilities "Feder Folie" "Präsentationen für PowerPoint-Dateien"
+  !insertmacro Capabilities "Feder Leser" "PDFs lesen, markieren, ausfüllen und unterschreiben"
   !insertmacro OpenWith ".docx" "FederText.Document" "Feder Text"
   !insertmacro OpenWith ".docm" "FederText.Document" "Feder Text"
   !insertmacro OpenWith ".dotx" "FederText.Document" "Feder Text"
@@ -124,6 +131,13 @@ Section "Install"
   !insertmacro OpenWith ".potx" "FederFolie.Presentation" "Feder Folie"
   !insertmacro OpenWith ".ppsx" "FederFolie.Presentation" "Feder Folie"
   !insertmacro OpenWith ".deckcraft" "FederFolie.Presentation" "Feder Folie"
+  !insertmacro OpenWith ".pdf" "FederLeser.Document" "Feder Leser"
+  ; Feder Leser ist das Standardprogramm für PDFs (Lias Wunsch, ohne Nachfrage). Windows 10/11
+  ; lässt eine vom Benutzer bestätigte Wahl (UserChoice) gelten; ohne sie gilt dieser Eintrag.
+  ReadRegStr $4 HKCU "Software\Classes\.pdf" ""
+  StrCmp $4 "FederLeser.Document" +2 0
+  WriteRegStr HKCU "Software\Feder\${SUITE}" "PdfBefore" "$4"
+  WriteRegStr HKCU "Software\Classes\.pdf" "" "FederLeser.Document"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
 
@@ -131,10 +145,21 @@ Section "Uninstall"
   !insertmacro RemoveApp "Feder Text"
   !insertmacro RemoveApp "Feder Tabelle"
   !insertmacro RemoveApp "Feder Folie"
+  !insertmacro RemoveApp "Feder Leser"
   RMDir "$SMPROGRAMS\Feder"
   Delete "$INSTDIR\Feder deinstallieren.exe"
   RMDir "$INSTDIR"
   DeleteRegKey HKCU "${UNINST_KEY}"
+  ; PDFs wieder dem Programm von vorher geben.
+  ReadRegStr $4 HKCU "Software\Classes\.pdf" ""
+  ReadRegStr $5 HKCU "Software\Feder\${SUITE}" "PdfBefore"
+  StrCmp $4 "FederLeser.Document" 0 pdf_done
+  StrCmp $5 "" 0 pdf_restore
+  DeleteRegValue HKCU "Software\Classes\.pdf" ""
+  Goto pdf_done
+  pdf_restore:
+  WriteRegStr HKCU "Software\Classes\.pdf" "" "$5"
+  pdf_done:
   DeleteRegKey HKCU "Software\Feder\${SUITE}"
   !insertmacro ForgetType ".docx" "FederText.Document"
   !insertmacro ForgetType ".docm" "FederText.Document"
@@ -151,17 +176,21 @@ Section "Uninstall"
   !insertmacro ForgetType ".potx" "FederFolie.Presentation"
   !insertmacro ForgetType ".ppsx" "FederFolie.Presentation"
   !insertmacro ForgetType ".deckcraft" "FederFolie.Presentation"
+  !insertmacro ForgetType ".pdf" "FederLeser.Document"
   DeleteRegKey HKCU "Software\Classes\FederText.Document"
   DeleteRegKey HKCU "Software\Classes\FederText.OpenDocumentText"
   DeleteRegKey HKCU "Software\Classes\FederText.RichText"
   DeleteRegKey HKCU "Software\Classes\FederTabelle.Workbook"
   DeleteRegKey HKCU "Software\Classes\FederTabelle.TextData"
   DeleteRegKey HKCU "Software\Classes\FederFolie.Presentation"
+  DeleteRegKey HKCU "Software\Classes\FederLeser.Document"
   DeleteRegKey HKCU "Software\Feder Text\Capabilities"
   DeleteRegKey HKCU "Software\Feder Tabelle\Capabilities"
   DeleteRegKey HKCU "Software\Feder Folie\Capabilities"
+  DeleteRegKey HKCU "Software\Feder Leser\Capabilities"
   DeleteRegValue HKCU "Software\RegisteredApplications" "Feder Text"
   DeleteRegValue HKCU "Software\RegisteredApplications" "Feder Tabelle"
   DeleteRegValue HKCU "Software\RegisteredApplications" "Feder Folie"
+  DeleteRegValue HKCU "Software\RegisteredApplications" "Feder Leser"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd

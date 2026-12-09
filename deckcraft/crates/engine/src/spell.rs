@@ -254,7 +254,7 @@ impl Dictionary {
     /// on the root, `cross` means the suffix must allow a prefix.
     fn suffixed(&self, w: &[char], extra: &[Flag], cross: bool) -> bool {
         for s in &self.sfx {
-            if cross && !s.cross {
+            if (cross && !s.cross) || self.has(&s.cont, self.only_in_compound) {
                 continue;
             }
             let Some(stem) = strip_end(w, &s.add, &s.strip) else { continue };
@@ -289,7 +289,21 @@ impl Dictionary {
     fn compound_part(&self, part: &[char], flag: Flag, last: bool) -> bool {
         let word: String = part.iter().collect();
         let ok = self.words.get(&word).is_some_and(|hs| hs.iter().any(|f| !self.has(f, self.forbidden) && f.contains(&flag)));
-        ok || (last && self.suffixed_compound_end(part, flag))
+        ok || self.affixed_compound_part(part, flag) || (last && self.suffixed_compound_end(part, flag))
+    }
+
+    /// A part made by an affix whose continuation flags carry the compound `flag` (German
+    /// dictionaries mark `Haus` → compound start through such an affix).
+    fn affixed_compound_part(&self, part: &[char], flag: Flag) -> bool {
+        let found = |a: &Affix, stem: Vec<char>, prefix: bool| {
+            a.cond_ok(&stem, prefix)
+                && self
+                    .words
+                    .get(&stem.iter().collect::<String>())
+                    .is_some_and(|hs| hs.iter().any(|f| !self.has(f, self.forbidden) && f.contains(&a.flag)))
+        };
+        self.sfx.iter().filter(|s| s.cont.contains(&flag)).any(|s| strip_end(part, &s.add, &s.strip).is_some_and(|stem| found(s, stem, false)))
+            || self.pfx.iter().filter(|p| p.cont.contains(&flag)).any(|p| strip_start(part, &p.add, &p.strip).is_some_and(|stem| found(p, stem, true)))
     }
 
     /// The last part of a compound with a suffix: the root must carry the compound `flag`.
@@ -1036,6 +1050,18 @@ SFX D Y 1\nSFX D 0 ed/S .\n";
             assert!(d.check(w), "{w}");
         }
         for w in ["hausx", "fugs", "tuerhausz"] {
+            assert!(!d.check(w), "{w}");
+        }
+    }
+
+    #[test]
+    fn compound_flags_given_by_an_affix_count() {
+        let aff = "COMPOUNDBEGIN x\nCOMPOUNDEND z\nCOMPOUNDPERMITFLAG c\nONLYINCOMPOUND o\nNEEDAFFIX h\nCOMPOUNDMIN 2\nSFX j Y 1\nSFX j 0 0/xoc .\n";
+        let d = Dictionary::parse(aff.as_bytes(), b"3\nHaus/j\nTages/hj\ntuer/oz\n".as_slice());
+        for w in ["Haus", "Haustuer", "Tagestuer"] {
+            assert!(d.check(w), "{w}");
+        }
+        for w in ["Tages", "tuer", "Tuerhaus"] {
             assert!(!d.check(w), "{w}");
         }
     }

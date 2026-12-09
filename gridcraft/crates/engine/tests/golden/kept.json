@@ -169,7 +169,7 @@
         ],
         "orientation": "Portrait",
         "page_order": "downThenOver",
-        "paper": "Letter",
+        "paper": "A4",
         "print_area": null,
         "row_breaks": [],
         "scale": 100,
