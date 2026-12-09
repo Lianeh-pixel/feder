@@ -11,8 +11,8 @@ android {
         applicationId = "app.feder.office"
         minSdk = 26
         targetSdk = 34 // 35 würde Rand-zu-Rand erzwingen (Tastatur würde Text verdecken)
-        versionCode = 2
-        versionName = "0.2-test"
+        versionCode = 3
+        versionName = "0.3-test"
     }
 
     buildTypes {
