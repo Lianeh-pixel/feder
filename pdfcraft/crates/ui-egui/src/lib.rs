@@ -55,6 +55,7 @@ mod shown_boxes;
 pub use edit_text_ui::{CropMode, ImageSelection};
 mod editing;
 mod home;
+mod feder;
 mod hotbar;
 mod panels;
 pub mod panes;
@@ -340,6 +341,8 @@ pub struct PdfCraftApp {
     /// closed), given back when its tab is left.
     portfolio_panel: Option<Option<RightPanel>>,
     pub quick_tool: QuickTool,
+    /// Feder Leser's own state: AutoSpeichern, the contents panel, reading mode and the reader's bookmarks.
+    pub(crate) feder: feder::FederState,
     /// Add text or Edit text as last seen up, for [`Self::apply_text_of_put_down_tool`].
     text_tool_up: Option<QuickTool>,
     /// The tool before full screen, given back on leaving it (see [`Self::apply_full_screen`]).

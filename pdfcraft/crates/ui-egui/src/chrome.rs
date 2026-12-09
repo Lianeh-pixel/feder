@@ -42,23 +42,28 @@ pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         // macOS with a right-to-left system language puts the traffic lights at the right: the title bar mirrors
         // with them, Home beside the lights and the tabs reading from the right (production 4448ee940).
         .title_follows_lights(true)
-        .title_bar(|ui, _, app: &mut PdfCraftApp| title_bar(app, ui))
-        .top(Slot::new("modes").visible(modes_visible), |ui, _, app: &mut PdfCraftApp| mode_bar::show(app, ui))
-        .top(Slot::new("view-rail-top").visible(controls_bar), |ui, _, app: &mut PdfCraftApp| {
+        // Feder Leser: the ochre band with AutoSpeichern, the file name and the window buttons.
+        .title_bar(|ui, _, app: &mut PdfCraftApp| crate::feder::title_bar(app, ui))
+        .top(Slot::new("modes").visible(false && modes_visible), |ui, _, app: &mut PdfCraftApp| mode_bar::show(app, ui))
+        .top(Slot::new("view-rail-top").visible(false && controls_bar), |ui, _, app: &mut PdfCraftApp| {
             // A narrow window scrolls the row sideways, so every control stays reachable.
             egui::ScrollArea::horizontal().id_salt("view-rail-top").auto_shrink([false, true]).show(ui, |ui| {
                 ui.horizontal(|ui| view_rail::show_top(app, ui));
             });
         })
         .start(
-            Slot::new("view-rail-start").visible(fallback_rail && app.rail_side == craft::behavior::DockSide::Start),
+            Slot::new("view-rail-start").visible(false && fallback_rail && app.rail_side == craft::behavior::DockSide::Start),
             |ui, _, app: &mut PdfCraftApp| view_rail::show(app, ui),
         )
-        .end(Slot::new("view-rail").visible(fallback_rail && app.rail_side == craft::behavior::DockSide::End), |ui, _, app: &mut PdfCraftApp| {
+        .end(Slot::new("view-rail").visible(false && fallback_rail && app.rail_side == craft::behavior::DockSide::End), |ui, _, app: &mut PdfCraftApp| {
             view_rail::show(app, ui)
         })
         .body(|ui, _, app: &mut PdfCraftApp| window_body(app, ui))
         .show(ui, app);
+    // The floating tool strip and the page pill over the pages, once a pass.
+    let area = app.feder.area;
+    crate::feder::overlays(app, ui.ctx(), area);
+    crate::feder::autosave(app, ui.ctx());
     // PLAN: assumed `set_screen_mode(&mut self, ScreenMode)` (pdf-shell-w8)
     app.set_screen_mode(out.screen_mode);
 }
@@ -72,12 +77,26 @@ fn window_body(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     });
     let veil = DropVeil::new(tl!("Drop to open the files"));
     let veil = if organize { veil.positional() } else { veil };
-    let _ = veil.show_with_files(ui, |ui, files| {
-        if let Some(files) = files {
-            dropped = Some(files.files.clone());
-        }
-        side_panels::dock(app, ui);
+    // Feder Leser's contents list stands at the start of the pages, when there is one to show.
+    let full = ui.max_rect();
+    let mut pages = full;
+    app.feder.list = egui::Rect::NOTHING;
+    if crate::feder::left_visible(app, ui.ctx()) {
+        let (list, rest) = full.split_left_right_at_x(full.left() + crate::feder::LEFT_W);
+        pages = rest;
+        // Drawn once the shell is laid out (`feder::overlays`), so it shows once a pass.
+        app.feder.list = list;
+    }
+    ui.scope_builder(egui::UiBuilder::new().max_rect(pages).id_salt("feder-pages"), |ui| {
+        let _ = veil.show_with_files(ui, |ui, files| {
+            if let Some(files) = files {
+                dropped = Some(files.files.clone());
+            }
+            side_panels::dock(app, ui);
+        });
     });
+    // Where the pages are, for the floating tool strip and the page pill drawn after the shell.
+    app.feder.area = pages;
     if let Some(files) = dropped
         && !app.combine_showing()
     {
@@ -96,6 +115,7 @@ fn window_body(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
 
 /// The title bar: Home, the document tabs and Open, then the community, shortcuts, theme and
 /// Preferences buttons. The window's caption buttons are the bar's own.
+#[allow(dead_code)]
 fn title_bar(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     let (theme_icon, theme_label) = match app.theme_preference {

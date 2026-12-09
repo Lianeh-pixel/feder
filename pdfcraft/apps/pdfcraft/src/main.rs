@@ -86,7 +86,7 @@ fn app_id() -> &'static str {
 }
 
 fn app_title() -> &'static str {
-    if is_nightly() { "PdfCraft Nightly" } else { "PdfCraft" }
+    if is_nightly() { "Feder Leser Nightly" } else { "Feder Leser" }
 }
 
 fn app_icon_png() -> &'static [u8] {
@@ -541,6 +541,8 @@ fn native_options(integrated: bool, renderer: eframe::Renderer) -> eframe::Nativ
     let mut viewport = egui::ViewportBuilder::default()
         .with_title(app_title())
         .with_inner_size([1440.0, 920.0])
+        // Feder apps start maximized.
+        .with_maximized(true)
         .with_min_inner_size(pdfcraft_ui_egui::MIN_WINDOW_SIZE)
         .with_drag_and_drop(true)
         // Wayland app id: matches packaging/linux/ai.storyteller.pdfcraft.desktop (or .nightly).

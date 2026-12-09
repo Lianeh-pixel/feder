@@ -21,6 +21,30 @@ pub mod side_panels;
 mod tools;
 
 pub use bookmarks::BmAction;
+
+/// Feder Leser's contents list: the PDF's outline, and a click on an entry goes there.
+pub(crate) fn outline_body(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+    let ctx = ui.ctx().clone();
+    let Some((index, id)) = app.active_ids() else { return };
+    let result = bookmarks::body(app, ui);
+    if let Some(a) = result.bookmark {
+        app.bookmark_action(&ctx, a);
+    }
+    match result.nav {
+        Some(Nav::Page(p)) => app.views[index].go_to_page(p),
+        Some(Nav::Dest(p, dest)) => match app.session.get(id) {
+            Some(doc) => app.views[index].go_to_dest(p, dest, &doc.info),
+            None => app.views[index].go_to_page(p),
+        },
+        Some(Nav::Action(target)) => {
+            if let Some(open) = crate::canvas::follow_link(app, index, Some(target)) {
+                crate::canvas::open_link(app, &ctx, open);
+            }
+        }
+        Some(Nav::Flash(p, _)) => app.views[index].go_to_page(p),
+        None => {}
+    }
+}
 pub use tools::left_panel;
 
 // ───────────────────────────────────────────────────────────────────────────── right panels

@@ -410,8 +410,9 @@ pub fn system_lang() -> Lang {
     if cfg!(test) {
         return Lang::EN;
     }
+    // Feder Leser speaks German, whatever the system language is.
     static SYSTEM: OnceLock<Lang> = OnceLock::new();
-    *SYSTEM.get_or_init(detect_system_lang)
+    *SYSTEM.get_or_init(|| Lang::from_code("de").unwrap_or_else(detect_system_lang))
 }
 
 #[cfg(not(target_arch = "wasm32"))]

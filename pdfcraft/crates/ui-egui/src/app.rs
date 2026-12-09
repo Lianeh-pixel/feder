@@ -307,10 +307,12 @@ impl PdfCraftApp {
             typing_refused: false,
             mode: Mode::AllTools,
             default_mode: Mode::AllTools,
-            view_defaults: Default::default(),
+            // Feder Leser starts with the whole page in view.
+            view_defaults: crate::canvas::ViewDefaults::default().with_zoom("fit-page").unwrap_or_default(),
             show_form_field_reminder: true,
             highlight_fields: true,
-            units: Default::default(),
+            // Feder Leser measures in centimetres.
+            units: crate::persist::units::Unit::Centimetres,
             show_page_boxes: false,
             blank_paper: crate::paper::Paper::system(),
             mode_override: None,
@@ -326,6 +328,7 @@ impl PdfCraftApp {
             portfolio_seen: None,
             portfolio_panel: None,
             quick_tool: QuickTool::Select,
+            feder: Default::default(),
             text_tool_up: None,
             full_screen_tool: None,
             comment_prefs: Default::default(),
@@ -613,14 +616,20 @@ impl PdfCraftApp {
         let system = craft::ui::runtime::env::system_text_scale(ctx).unwrap_or(1.0);
         let native = ctx.native_pixels_per_point().unwrap_or(1.0);
         let mut root = RootEnv::new()
-            .mode(self.theme_preference)
+            // Feder Leser is light only, like every Feder app.
+            .mode(craft::theme::ModeChoice::Light)
             .density(craft::theme::Size::Comfortable)
             .direction(direction)
             .scale(Scale::new(crate::ui_scale::zoom(self.ui_scale, system, native)))
             // Wheel notches scale through the canvas's wheel line; touchpad points through this gain (#1904).
             .wheel_speed(WheelSpeed::new(1.0, self.scroll_speed.touchpad_gain()));
-        if let Ok(theme) = craft::theme::ThemeId::parse("craft.graphite") {
-            root.set_theme(theme);
+        match crate::feder::theme() {
+            Some(def) => root = root.library_theme(def),
+            None => {
+                if let Ok(theme) = craft::theme::ThemeId::parse("craft.graphite") {
+                    root.set_theme(theme);
+                }
+            }
         }
         root.sizes = Arc::clone(sizes);
         // Windows caption buttons and the free title band keep the normal arrow while remaining draggable.
@@ -845,6 +854,9 @@ impl PdfCraftApp {
         }
         #[cfg(not(target_arch = "wasm32"))]
         self.poll_script_dialog(ctx);
+        // Reading mode turns pages by arrow keys, the wheel and a click beside the pages, before the keymap and the
+        // pages see them.
+        crate::feder::reading_input(self, ctx);
         // Notices raised outside `ui` (opened files, the control channel) translate too.
         let lang = i18n::Lang::from_pref(&self.language);
         i18n::set_current(lang);

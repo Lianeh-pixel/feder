@@ -657,12 +657,14 @@ pub fn dock(app: &mut PdfCraftApp, ui: &mut Ui) {
     // Home and Combine have no side panel and no toolbar, and Read mode hides the tools and the quick toolbar, not the
     // navigation panels. A document that hides the window controls keeps the quick toolbar on its pages; full screen
     // hides it (`hotbar_hidden`), and so does the expanded All tools view, which takes the pages' place.
+    // Feder Leser shows the pages alone: its tools float over them and its contents list is the window's own
+    // start slot. Only the search results come in as a panel while a search shows them.
+    let _ = (toolbar, read, listed);
     let shown = |panel: &PanelId| match panel {
         PanelId::Document => true,
-        PanelId::Toolbar => toolbar,
         _ if bare => false,
-        PanelId::Tools => !read && !expanded,
-        _ => active && !expanded && listed(panel),
+        PanelId::Search => active && open == Some(*panel),
+        _ => false,
     };
     // The panels shown, as the set the dock keeps; its revision moves only when the set changes.
     let keep: BTreeSet<PanelKey> =
