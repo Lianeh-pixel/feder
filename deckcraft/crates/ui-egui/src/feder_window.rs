@@ -10,7 +10,7 @@ const RESIZE_BAND: f32 = 5.0;
 
 /// Whether this platform draws its own window frame (no system title bar).
 pub fn frameless() -> bool {
-    cfg!(not(target_os = "macos")) && std::env::var_os("FEDER_SYSTEM_TITLEBAR").is_none()
+    cfg!(not(any(target_os = "macos", target_arch = "wasm32"))) && std::env::var_os("FEDER_SYSTEM_TITLEBAR").is_none()
 }
 
 /// Draw Minimize, Maximize/Restore and Close, `h` high, in a right-to-left layout on the band,

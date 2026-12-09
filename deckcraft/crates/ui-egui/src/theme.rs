@@ -544,8 +544,22 @@ pub fn band_ui(ui: &mut egui::Ui) {
     v.widgets.noninteractive.fg_stroke.color = BAND_TEXT;
 }
 
+/// Feder: a scale the host sets instead of [`feder_scale`]'s default (the Android app, by the
+/// screen's size and turn); 0 = none.
+static FEDER_SCALE_OVERRIDE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+/// Feder: set the scale the interface is drawn at (`None`: back to the default).
+pub fn set_feder_scale(scale: Option<f32>) {
+    let bits = scale.filter(|v| v.is_finite()).map_or(0, |v| v.clamp(0.3, 3.0).to_bits());
+    FEDER_SCALE_OVERRIDE.store(bits, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// Feder: the interface is drawn this much larger than its size setting (default 115 %;
 /// `FEDER_UI_SCALE` overrides it, e.g. `1.3`).
 pub fn feder_scale() -> f32 {
+    let set = FEDER_SCALE_OVERRIDE.load(std::sync::atomic::Ordering::Relaxed);
+    if set != 0 {
+        return f32::from_bits(set);
+    }
     std::env::var("FEDER_UI_SCALE").ok().and_then(|v| v.parse::<f32>().ok()).filter(|v| v.is_finite()).map_or(1.15, |v| v.clamp(0.5, 3.0))
 }

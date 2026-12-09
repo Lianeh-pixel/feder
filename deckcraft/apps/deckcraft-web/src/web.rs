@@ -59,6 +59,9 @@ pub fn start() {
                         bridge.connect(&mut services, cc.egui_ctx.clone());
                     }
                     let mut app = SlideApp::new(Session::new(), services);
+                    if let Some(scale) = phone_scale() {
+                        deckcraft_ui_egui::theme::set_feder_scale(Some(scale));
+                    }
                     // In host mode the parent sends the presentation to edit; no sample meanwhile.
                     if app_bridge.is_some() {
                         if let Err(e) = app.start_for_host() {
@@ -102,6 +105,16 @@ pub fn start() {
 
 fn query() -> String {
     web_sys::window().and_then(|w| w.location().search().ok()).unwrap_or_default()
+}
+
+/// `?phone` (the Android app): the interface scale for this phone, from the screen's short side
+/// (about 480 points across), never below 80 % so buttons stay big enough for a finger.
+fn phone_scale() -> Option<f32> {
+    query_param("phone")?;
+    let window = web_sys::window()?;
+    let w = window.inner_width().ok()?.as_f64()?;
+    let h = window.inner_height().ok()?.as_f64()?;
+    Some(((w.min(h) / 480.0) as f32).clamp(0.8, 1.15))
 }
 
 fn query_param(key: &str) -> Option<String> {
