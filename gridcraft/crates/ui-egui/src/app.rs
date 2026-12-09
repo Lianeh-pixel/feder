@@ -83,6 +83,9 @@ impl SheetApp {
             started: now_ms(),
             allow_close: false,
             window_controls: false,
+            phone: false,
+            phone_sheet: false,
+            phone_back: None,
             viewport_commands: Vec::new(),
             bring_forward: false,
             open_switch_windows: false,
@@ -230,6 +233,19 @@ impl SheetApp {
         if self.backstage.is_none() || self.keytips.prefix().is_some() {
             self.ribbon_keys(&ctx);
         }
+        if self.phone && self.backstage.is_none() {
+            // Feder: the phone layout (Android app): slim bar on top, key buttons at the bottom.
+            ribbon::phone::top_bar(self, ui);
+            ribbon::phone::bottom_bar(self, ui);
+            ribbon::phone::sheet(self, ui);
+            if self.session.prefs.formula_bar || self.editor.as_ref().is_some_and(|e| e.python) {
+                formula_bar::show(self, ui);
+            }
+            tabs::sheet_tabs(self, ui);
+            egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.grid_bg)).show(ui, |ui| {
+                grid::show(self, ui);
+            });
+        } else {
         if self.chrome.title_bar {
             ribbon::title_bar(self, ui);
         }
@@ -255,6 +271,7 @@ impl SheetApp {
                 grid::show(self, ui);
                 self.perf.grid_ms = now_ms() - g0;
             });
+        }
         }
         dialogs::show(self, &ctx);
         macro_ui::forget_closed_editor(self);

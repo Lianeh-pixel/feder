@@ -297,6 +297,12 @@ pub struct SlideApp {
     pub palette: Option<(String, usize)>,
     /// Integrated title bar (macOS traffic lights over our chrome).
     pub integrated_titlebar: bool,
+    /// Feder: the Android app (`?phone`) draws the phone layout (`ribbon::phone`).
+    pub phone: bool,
+    /// Feder: the phone layout's sheet with all functions is open.
+    pub phone_sheet: bool,
+    /// Feder: what the phone layout's Back button does (the Android app's start page).
+    pub phone_back: Option<Box<dyn Fn()>>,
     /// The File tab's full-window view (Backstage). Over a presentation it replaces the ribbon,
     /// slides and status bar until Esc or Back; with nothing open it is the start screen. Opening,
     /// creating or closing a presentation leaves it.

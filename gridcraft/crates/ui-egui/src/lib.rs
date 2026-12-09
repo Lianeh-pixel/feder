@@ -342,6 +342,12 @@ pub struct SheetApp {
     /// Linux/BSD: the window has no system frame; the title bar draws minimize, maximize and
     /// close, and the window resizes from its edges (`ribbon::window_frame`).
     pub window_controls: bool,
+    /// Feder: the Android app (`?phone`) draws the phone layout (`ribbon::phone`).
+    pub phone: bool,
+    /// Feder: the phone layout's sheet with all functions is open.
+    pub phone_sheet: bool,
+    /// Feder: what the phone layout's Back button does (the Android app's start page).
+    pub phone_back: Option<Box<dyn Fn()>>,
     viewport_commands: Vec<egui::ViewportCommand>,
     /// A quit question is waiting in the active window: [`doc_windows`] brings its native window
     /// to the front, also when the app is hidden or the window minimized (a Dock quit).
@@ -412,9 +418,23 @@ pub fn removed_command(id: &str) -> bool {
     id.starts_with("draw.") || matches!(id, "view.darkMode" | "view.theme" | "view.newWindow" | "view.arrangeAll" | "view.switchWindows")
 }
 
+/// Feder: a scale the host sets instead of [`feder_scale`]'s default (the Android app, by the
+/// screen's size and turn); 0 = none.
+static FEDER_SCALE_OVERRIDE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+/// Feder: set the scale the interface is drawn at (`None`: back to the default).
+pub fn set_feder_scale(scale: Option<f32>) {
+    let bits = scale.filter(|v| v.is_finite()).map_or(0, |v| v.clamp(0.3, 3.0).to_bits());
+    FEDER_SCALE_OVERRIDE.store(bits, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// Feder: the interface is drawn this much larger than its size setting (default 115 %;
 /// `FEDER_UI_SCALE` overrides it, e.g. `1.3`).
 pub fn feder_scale() -> f32 {
+    let set = FEDER_SCALE_OVERRIDE.load(std::sync::atomic::Ordering::Relaxed);
+    if set != 0 {
+        return f32::from_bits(set);
+    }
     if cfg!(test) {
         return 1.0;
     }

@@ -1,0 +1,157 @@
+# Baut die Test-APK „Feder für Android“: eine App mit Feder Text, Tabelle, Folie und Leser. Die
+# Web-Fassungen der vier Programme (WASM) laufen in einer Android-App (android/feder).
+# Von Hand (Actions → „Feder Android (Test)“ → „Run workflow“) oder in einem Pull Request, der
+# die Android-App ändert. Die APK liegt danach auf der Seite
+#   https://github.com/Lianeh-pixel/feder/releases/tag/android-test
+# (Vorabversion, ändert „neueste“ nicht).
+name: Feder Android (Test)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["android/**", ".github/workflows/android.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  web:
+    name: Web-Fassung ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { app: wordcraft, fonts: b076417b5880bd4154bd22f00695b1d28c6bea83 }
+          - { app: gridcraft, fonts: b076417b5880bd4154bd22f00695b1d28c6bea83 }
+          - { app: deckcraft, fonts: 37827adc41fd165f9a9234ac40f94dbad353aa69 }
+          - { app: pdfcraft, fonts: b076417b5880bd4154bd22f00695b1d28c6bea83 }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Schriften (craft-fonts) auschecken
+        uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: ${{ matrix.fonts }}
+          path: craft-fonts
+          persist-credentials: false
+      - name: Übersetzungen (craft-i18n) einbinden
+        working-directory: ${{ matrix.app }}
+        run: |
+          if [ -f craft-i18n.rev ]; then
+            rev=$(tr -d '[:space:]' < craft-i18n.rev)
+            git clone -q https://github.com/storytold/craft-i18n "$GITHUB_WORKSPACE/craft-i18n"
+            git -C "$GITHUB_WORKSPACE/craft-i18n" checkout -q "$rev"
+            echo "CRAFT_I18N_DIR=$GITHUB_WORKSPACE/craft-i18n" >> "$GITHUB_ENV"
+            echo "CRAFT_I18N_REQUIRED=1" >> "$GITHUB_ENV"
+          fi
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ${{ matrix.app }}
+          key: android-web
+      - name: trunk und wasm-bindgen installieren
+        run: |
+          mkdir -p "$HOME/tools"
+          curl -sSL https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz | tar xz -C "$HOME/tools"
+          wb=$(grep -A1 '^name = "wasm-bindgen"$' ${{ matrix.app }}/Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')
+          curl -sSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$wb/wasm-bindgen-$wb-x86_64-unknown-linux-musl.tar.gz" | tar xz -C "$HOME/tools"
+          echo "$HOME/tools" >> "$GITHUB_PATH"
+          echo "$HOME/tools/wasm-bindgen-$wb-x86_64-unknown-linux-musl" >> "$GITHUB_PATH"
+      - name: Web-Fassung bauen
+        working-directory: ${{ matrix.app }}/apps/${{ matrix.app }}-web
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+        run: trunk build --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-${{ matrix.app }}
+          path: ${{ matrix.app }}/dist/web
+          retention-days: 1
+          if-no-files-found: error
+
+  apk:
+    name: Test-APK bauen
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-wordcraft
+          path: wordcraft/dist/web
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-gridcraft
+          path: gridcraft/dist/web
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-deckcraft
+          path: deckcraft/dist/web
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-pdfcraft
+          path: pdfcraft/dist/web
+      - name: Web-Fassungen in die Android-App übernehmen
+        run: android/feder/web/prepare.sh "$GITHUB_WORKSPACE"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      # Gleicher Testschlüssel bei jedem Lauf, damit sich neue Test-APKs über alte installieren lassen.
+      - name: Testschlüssel wiederverwenden
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: feder-android-debug-keystore
+      - name: APK bauen
+        working-directory: android/feder
+        run: |
+          gradle --no-daemon assembleDebug
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/out/Feder-Android-Test.apk"
+          ls -l "$GITHUB_WORKSPACE/out"
+      - name: Seite „android-test“ ersetzen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release delete android-test --yes --cleanup-tag 2>/dev/null || true
+          for i in 1 2 3 4 5; do
+            if gh api "repos/$GH_REPO/git/refs/tags/android-test" >/dev/null 2>&1; then sleep 3; else break; fi
+          done
+          stand=$(TZ=Europe/Berlin date '+%d.%m.%Y, %H:%M Uhr')
+          cat > notes.md <<NOTES
+          **Stand:** $stand
+
+          Testfassung von Feder für Android (Text, Tabelle, Folie, Leser in einer App). Auf dem Handy
+          \`Feder-Android-Test.apk\` antippen, herunterladen und öffnen. Android fragt einmal, ob der
+          Browser Apps installieren darf: erlauben.
+          NOTES
+          gh release create android-test out/*.apk \
+            --title "Feder für Android (Test)" \
+            --notes-file notes.md \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --latest=false

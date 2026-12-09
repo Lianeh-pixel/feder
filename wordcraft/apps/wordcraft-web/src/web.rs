@@ -80,6 +80,17 @@ pub fn start() {
                     // Android app): AutoSave works there as on the desktop.
                     let host_autosave = app_bridge.is_some() && query_param("autosave").is_some();
                     services.host_autosave = host_autosave;
+                    // `?phone`: the top bar's Back asks the page (the Android app) for its start page.
+                    let phone = query_param("phone").is_some();
+                    if phone {
+                        services.phone_back = Some(Box::new(|| {
+                            if let Some(window) = web_sys::window()
+                                && let Ok(event) = web_sys::Event::new("feder:back")
+                            {
+                                let _ = window.dispatch_event(&event);
+                            }
+                        }));
+                    }
                     let control = crate::api::install(cc.egui_ctx.clone());
                     let mut app = WordApp::new(session, services).with_control(control);
                     // Pasted pictures wait apart from dropped files: the app inserts one only when the page is the edit target (#1349).
@@ -96,11 +107,17 @@ pub fn start() {
                         app.session.set_document(doc);
                     }
                     app.autosave = host_autosave;
+                    app.phone = phone;
                     app.session.autosave = host_autosave;
                     let mut prefs = crate::prefs::PrefsSync::new(stored);
                     // No document to show: start on File › Home, as the desktop app does (#766).
-                    if !sample {
+                    // On the phone the Android start page already chose: an empty document.
+                    if !sample && !phone {
                         app.start_screen();
+                    }
+                    // Feder: `?vorlage=<id>` (the Android start page): a new document from that template.
+                    if phone && let Some(template) = query_param("vorlage") {
+                        let _ = app.run("file.new", serde_json::json!({"template": template}));
                     }
                     // The host's name for the user signs this visit's work, but isn't stored as the
                     // browser's own preference, which a visit outside the host would restore.
@@ -116,7 +133,7 @@ pub fn start() {
                         wordcraft_ui_egui::theme::set_feder_scale(Some(scale));
                     }
                     let phone = query_param("phone").is_some() && query_param("scale").is_none();
-                    Ok(Box::new(WebShell { app, inbox, messages, prefs, phone }))
+                    Ok(Box::new(WebShell { app, inbox, messages, prefs, phone, phone_doc: None }))
                 }),
             )
             .await;
@@ -153,12 +170,15 @@ struct WebShell {
     prefs: crate::prefs::PrefsSync,
     /// `?phone` (the Android app): the interface size follows the screen and its turn.
     phone: bool,
+    /// `?phone`: the document the phone view was last set for.
+    phone_doc: Option<u64>,
 }
 
-/// `?phone`: the interface scale for a screen of `w` x `h` CSS pixels, so the desktop layout
-/// (about 720 points wide and 560 high) fits a phone, up to the desktop's 115 %.
-fn phone_scale(w: f64, h: f64) -> f32 {
-    ((w / 720.0).min(h / 560.0) as f32).clamp(0.5, 1.15)
+/// `?phone`: how many CSS pixels one interface point takes on a screen of `w` x `h` CSS
+/// pixels: the screen holds about 340 points across and 330 down, never smaller than one CSS
+/// pixel per point (buttons stay big enough for a finger) and never larger than 1.5.
+fn phone_css_per_point(w: f64, h: f64) -> f32 {
+    ((w / 340.0).min(h / 330.0) as f32).clamp(1.0, 1.5)
 }
 
 fn local_storage() -> Option<web_sys::Storage> {
@@ -183,7 +203,19 @@ impl eframe::App for WebShell {
             && let Some(window) = web_sys::window()
             && let (Some(w), Some(h)) = (window.inner_width().ok().and_then(|v| v.as_f64()), window.inner_height().ok().and_then(|v| v.as_f64()))
         {
-            wordcraft_ui_egui::theme::set_feder_scale(Some(phone_scale(w, h)));
+            let css = phone_css_per_point(w, h);
+            wordcraft_ui_egui::theme::set_feder_scale(Some(css));
+            // Each document (opened, new or from a template) starts in the phone view: no ruler
+            // and, upright, the text flowing to the screen's width at the desktop's 100 % size.
+            let doc = self.app.session.document_id();
+            if self.phone_doc != Some(doc) && !self.app.ui.backstage {
+                self.phone_doc = Some(doc);
+                let _ = self.app.run("view.ruler", serde_json::json!({"value": false}));
+                if h > w {
+                    let _ = self.app.run("view.webLayout", serde_json::json!({}));
+                    let _ = self.app.run("view.zoom", serde_json::json!({"value": (110.0 / css).round()}));
+                }
+            }
         }
         self.app.logic(ctx);
         // Store changed preferences straight away: a reload or closed tab runs no exit code (#2132).

@@ -81,6 +81,9 @@ impl SlideApp {
             canvas_region: None,
             palette: None,
             integrated_titlebar: false,
+            phone: false,
+            phone_sheet: false,
+            phone_back: None,
             backstage: None,
             pending_urls: vec![],
             print_previews: files::PrintPreviews::default(),
@@ -321,9 +324,17 @@ impl SlideApp {
         self.sync_backstage();
         self.keyboard(&ctx);
         self.sync_backstage();
-        ribbon::title_bar(self, ui);
-        crate::feder_window::edge_resize(&ctx);
-        if self.backstage.is_none() && self.session.active().is_some() {
+        let phone = self.phone && self.backstage.is_none() && self.session.active().is_some();
+        if phone {
+            // Feder: the phone layout (Android app): slim bar on top, key buttons at the bottom.
+            ribbon::phone::top_bar(self, ui);
+            ribbon::phone::bottom_bar(self, ui);
+            ribbon::phone::sheet(self, ui);
+        } else {
+            ribbon::title_bar(self, ui);
+            crate::feder_window::edge_resize(&ctx);
+        }
+        if !phone && self.backstage.is_none() && self.session.active().is_some() {
             ribbon::show(self, ui);
             status::status_bar(self, ui);
         }
@@ -349,11 +360,11 @@ impl SlideApp {
                     }
                     if self.ui.view == ViewMode::Outline {
                         sorter::outline_pane(self, ui);
-                    } else {
+                    } else if !phone {
                         thumbs::show(self, ui);
                     }
                     egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.canvas)).show(ui, |ui| {
-                        if self.ui.notes {
+                        if self.ui.notes && !phone {
                             status::notes_pane(self, ui);
                         }
                         canvas::show(self, ui);

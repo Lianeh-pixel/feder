@@ -21,6 +21,7 @@ mod galleries;
 mod home;
 mod insert;
 mod masters;
+pub mod phone;
 mod picture_format;
 mod playback;
 mod review;

@@ -19,6 +19,7 @@ mod galleries;
 mod home;
 mod insert;
 mod page_layout;
+pub mod phone;
 mod review;
 mod shortcuts;
 mod title_bar;

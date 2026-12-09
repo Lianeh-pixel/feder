@@ -108,6 +108,8 @@ impl WordApp {
             print_feedback_seen: None,
             print_gen: 0,
             integrated_titlebar: false,
+            phone: false,
+            phone_sheet: false,
             mac_titlebar: chrome::MacTitleBar::default(),
             updates_rt: updates_ui::Runtime::default(),
             font_notice_seen: Vec::new(),
