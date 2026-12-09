@@ -1,0 +1,89 @@
+# Stellt die Installer des letzten erfolgreichen Builds auf main als
+# „Neueste Version“ bereit. Feste Adresse für Lia:
+#   https://github.com/Lianeh-pixel/feder/releases/latest
+# Die Veröffentlichung „neueste“ wird bei jedem erfolgreichen Build ersetzt.
+name: Neueste Installer bereitstellen
+
+on:
+  workflow_run:
+    workflows: ["Office bauen"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "ID des Build-Laufs (leer = letzter erfolgreicher auf main)"
+        required: false
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: neueste
+  cancel-in-progress: false
+
+jobs:
+  neueste:
+    name: Neueste Version aktualisieren
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Build-Lauf bestimmen
+        id: lauf
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_run" ]; then
+            id="${{ github.event.workflow_run.id }}"
+          elif [ -n "${{ inputs.run_id }}" ]; then
+            id="${{ inputs.run_id }}"
+          else
+            id=$(gh api "repos/$GH_REPO/actions/workflows/build.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id')
+          fi
+          sha=$(gh api "repos/$GH_REPO/actions/runs/$id" --jq '.head_sha')
+          num=$(gh api "repos/$GH_REPO/actions/runs/$id" --jq '.run_number')
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "num=$num" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ steps.lauf.outputs.id }}
+          github-token: ${{ github.token }}
+          pattern: "{windows,linux}-feder-office"
+          path: dist
+          merge-multiple: true
+      - name: Prüfsummen
+        working-directory: dist
+        run: |
+          ls -l
+          sha256sum * > SHA256SUMS.txt
+      - name: Veröffentlichung „neueste“ ersetzen
+        run: |
+          set -euo pipefail
+          gh release delete neueste --yes --cleanup-tag 2>/dev/null || true
+          for i in 1 2 3 4 5; do
+            if gh api "repos/$GH_REPO/git/refs/tags/neueste" >/dev/null 2>&1; then sleep 3; else break; fi
+          done
+          stand=$(TZ=Europe/Berlin date '+%d.%m.%Y, %H:%M Uhr')
+          cat > notes.md <<EOF
+          **Stand:** $stand (Build ${{ steps.lauf.outputs.num }})
+
+          **Windows:** \`Feder-Office-…-windows-x64-setup.exe\` herunterladen und starten. Installiert Feder Text, Tabelle, Folie und Leser.
+
+          **Fedora:** die \`.rpm\`-Datei herunterladen und mit \`sudo dnf install ./feder-office-….rpm\` installieren.
+
+          **Ubuntu/Debian:** die \`.deb\`-Datei.
+
+          Diese Seite wird bei jedem neuen Build automatisch ersetzt.
+          EOF
+          gh release create neueste dist/* \
+            --title "Feder – neueste Version" \
+            --notes-file notes.md \
+            --target "${{ steps.lauf.outputs.sha }}" \
+            --latest
