@@ -76,6 +76,10 @@ pub fn start() {
                     if let Some(bridge) = &app_bridge {
                         bridge.connect(&mut services, inbox.clone(), cc.egui_ctx.clone());
                     }
+                    // `?autosave` from a host that writes Save back to the device's own file (the
+                    // Android app): AutoSave works there as on the desktop.
+                    let host_autosave = app_bridge.is_some() && query_param("autosave").is_some();
+                    services.host_autosave = host_autosave;
                     let control = crate::api::install(cc.egui_ctx.clone());
                     let mut app = WordApp::new(session, services).with_control(control);
                     // Pasted pictures wait apart from dropped files: the app inserts one only when the page is the edit target (#1349).
@@ -91,6 +95,8 @@ pub fn start() {
                         let doc = app.session.blank_document();
                         app.session.set_document(doc);
                     }
+                    app.autosave = host_autosave;
+                    app.session.autosave = host_autosave;
                     let mut prefs = crate::prefs::PrefsSync::new(stored);
                     // No document to show: start on File › Home, as the desktop app does (#766).
                     if !sample {
@@ -105,7 +111,12 @@ pub fn start() {
                         crate::host::Bridge::set_author(&mut app, &author);
                         prefs.keep_own_author(&app.session.author, &own);
                     }
-                    Ok(Box::new(WebShell { app, inbox, messages, prefs }))
+                    // `?scale=0.8` sets the interface scale; `?phone` fits it to the screen.
+                    if let Some(scale) = query_param("scale").and_then(|v| v.parse::<f32>().ok()) {
+                        wordcraft_ui_egui::theme::set_feder_scale(Some(scale));
+                    }
+                    let phone = query_param("phone").is_some() && query_param("scale").is_none();
+                    Ok(Box::new(WebShell { app, inbox, messages, prefs, phone }))
                 }),
             )
             .await;
@@ -140,6 +151,14 @@ struct WebShell {
     inbox: Inbox,
     messages: Rc<RefCell<Vec<String>>>,
     prefs: crate::prefs::PrefsSync,
+    /// `?phone` (the Android app): the interface size follows the screen and its turn.
+    phone: bool,
+}
+
+/// `?phone`: the interface scale for a screen of `w` x `h` CSS pixels, so the desktop layout
+/// (about 720 points wide and 560 high) fits a phone, up to the desktop's 115 %.
+fn phone_scale(w: f64, h: f64) -> f32 {
+    ((w / 720.0).min(h / 560.0) as f32).clamp(0.5, 1.15)
 }
 
 fn local_storage() -> Option<web_sys::Storage> {
@@ -159,6 +178,12 @@ impl eframe::App for WebShell {
         let msgs = std::mem::take(&mut *self.messages.borrow_mut());
         for msg in msgs {
             self.app.status(msg);
+        }
+        if self.phone
+            && let Some(window) = web_sys::window()
+            && let (Some(w), Some(h)) = (window.inner_width().ok().and_then(|v| v.as_f64()), window.inner_height().ok().and_then(|v| v.as_f64()))
+        {
+            wordcraft_ui_egui::theme::set_feder_scale(Some(phone_scale(w, h)));
         }
         self.app.logic(ctx);
         // Store changed preferences straight away: a reload or closed tab runs no exit code (#2132).

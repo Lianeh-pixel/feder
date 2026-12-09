@@ -8,9 +8,10 @@ pub const BUTTON_W: f32 = 46.0;
 /// The band around the window's edge that resizes it.
 const RESIZE_BAND: f32 = 5.0;
 
-/// Whether this platform draws its own window frame (no system title bar).
+/// Whether this platform draws its own window frame (no system title bar). Not in a browser
+/// or the Android app: the page has no window to minimize, maximize or close.
 pub fn frameless() -> bool {
-    cfg!(not(target_os = "macos")) && std::env::var_os("FEDER_SYSTEM_TITLEBAR").is_none()
+    cfg!(not(any(target_os = "macos", target_arch = "wasm32"))) && std::env::var_os("FEDER_SYSTEM_TITLEBAR").is_none()
 }
 
 /// Draw Minimize, Maximize/Restore and Close, `h` high, in a right-to-left layout on the band,
