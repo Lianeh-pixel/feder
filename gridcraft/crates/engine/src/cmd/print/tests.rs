@@ -3,9 +3,11 @@ use serde_json::json;
 
 use super::*;
 
+/// These tests measure Letter pages; Feder's own default paper is A4.
 fn s() -> Session {
     let mut s = Session::new();
     s.new_workbook();
+    s.execute("pageLayout.size", json!({"paper": "Letter"})).unwrap();
     s
 }
 fn pdf_of(s: &mut Session, p: Json) -> (Vec<u8>, u64) {
@@ -262,8 +264,8 @@ fn rtl_sheet_sparkline_reflects_with_cell_geometry() {
     let (left0, left1) = points(&ltr);
     let (right0, right1) = points(&rtl);
     assert!(left0 < left1 && right0 > right1);
-    assert!((left0 + right0 - 612.0).abs() < 0.001);
-    assert!((left1 + right1 - 612.0).abs() < 0.001);
+    assert!((left0 + right0 - 595.28).abs() < 0.001);
+    assert!((left1 + right1 - 595.28).abs() < 0.001);
 }
 
 #[test]

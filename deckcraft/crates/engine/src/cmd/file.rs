@@ -165,6 +165,12 @@ fn open_other(name: &str, bytes: &[u8]) -> Result<(Presentation, Vec<String>, Ve
         probe_clips(&mut p);
         return Ok((p, lost_slides, warnings));
     }
+    if crate::odp::sniff(bytes) {
+        // What a LibreOffice file loses (drawings, effects) is not damage: no repaired copy.
+        let (mut p, _lost) = crate::odp::import(bytes)?;
+        deckcraft_format::repair(&mut p);
+        return Ok((p, vec![], vec![]));
+    }
     if deckcraft_pptx::is_encrypted(bytes) {
         return Err(EngineError::Other(format!("{name} is password-protected. Feder Folie can't open password-protected presentations yet.")));
     }

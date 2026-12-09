@@ -40,7 +40,7 @@ fn ods_namespace_declaration_bomb_is_rejected() {
 }
 
 #[test]
-fn ods_typed_values_and_formula_caches_are_constants_and_survive_xlsx() {
+fn ods_typed_values_and_formulas_keep_their_results_and_survive_xlsx() {
     let bytes = row(r#"
         <table:table-cell office:value-type="float" office:value="42.5"/>
         <table:table-cell office:value-type="boolean" office:boolean-value="true"/>
@@ -54,7 +54,6 @@ fn ods_typed_values_and_formula_caches_are_constants_and_survive_xlsx() {
         <table:table-cell office:value-type="boolean" office:boolean-value="0"/>
     "#);
     let (wb, report) = read_ods(&bytes).unwrap();
-    assert!(report.warnings.iter().any(|w| w.contains("data-only") && w.contains("will not recalculate")));
     assert!(report.warnings.iter().any(|w| w.contains("unsupported or missing")));
     let expected = [
         Value::Number(42.5),
@@ -70,7 +69,14 @@ fn ods_typed_values_and_formula_caches_are_constants_and_survive_xlsx() {
     ];
     for (c, value) in expected.iter().enumerate() {
         assert_eq!(&wb.sheets[0].value(CellRef::new(0, c as u32)), value);
-        assert!(wb.sheets[0].cell(CellRef::new(0, c as u32)).unwrap().formula.is_none());
+        let formula = wb.sheets[0].cell(CellRef::new(0, c as u32)).unwrap().formula.as_ref().map(|f| f.text.clone());
+        let expected = match c {
+            5 => Some("A1*2".to_string()),
+            6 => Some("1/0".to_string()),
+            7 => Some("UNKNOWN()".to_string()),
+            _ => None,
+        };
+        assert_eq!(formula, expected, "column {c}");
     }
     let (reopened, _) = read_xlsx(&write_xlsx(&wb).unwrap()).unwrap();
     for (c, value) in expected.iter().enumerate() {
@@ -147,7 +153,7 @@ fn ods_dates_and_durations_use_formats_and_unsupported_values_stay_text() {
     }
     assert_eq!(wb.styles.get(s.cell(CellRef::new(0, 0)).unwrap().style).num_fmt.0.as_ref(), "yyyy-mm-dd");
     assert_eq!(wb.styles.get(s.cell(CellRef::new(0, 2)).unwrap().style).num_fmt.0.as_ref(), "[h]:mm:ss.000");
-    assert_eq!(report.warnings.len(), 2);
+    assert_eq!(report.warnings.len(), 1);
 }
 
 #[test]
@@ -276,4 +282,50 @@ fn ods_blank_repeats_past_the_sheet_edge_are_clipped() {
         r#"<table:table table:name="Data"><table:table-row table:number-rows-repeated="1048576"><table:table-cell/></table:table-row><table:table-row><table:table-cell office:value-type="float" office:value="1"/></table:table-row></table:table>"#,
     );
     assert!(matches!(read_ods(&late), Err(IoError::TooLarge(_))));
+}
+
+/// Feder: formulas, formatting, widths and merges survive an ODS round trip.
+#[test]
+fn ods_round_trip_keeps_formulas_formats_and_layout() {
+    use gridcraft_model::{Cell, Color, Formula, NumFmt, PatternType, StyleId, Workbook};
+    use std::sync::Arc;
+    let mut wb = Workbook::new();
+    let bold = wb.styles.derive(StyleId::DEFAULT, |s| {
+        s.font.bold = true;
+        s.fill.pattern = PatternType::Solid;
+        s.fill.fg = Color::Rgb(0xFFEE00);
+    });
+    let euro = wb.styles.derive(StyleId::DEFAULT, |s| s.num_fmt = NumFmt::new("#,##0.00 \"€\""));
+    let date = wb.styles.derive(StyleId::DEFAULT, |s| s.num_fmt = NumFmt::new("dd.mm.yyyy"));
+    {
+        let sh = Arc::make_mut(&mut wb.sheets[0]);
+        sh.set_cell(CellRef::new(0, 0), Cell::styled(Value::Text("Posten".into()), bold));
+        sh.set_cell(CellRef::new(1, 0), Cell::styled(Value::Number(12.5), euro));
+        sh.set_cell(CellRef::new(2, 0), Cell::styled(Value::Number(7.5), euro));
+        let mut sum = Cell::formula(Formula::new("SUM(A2:A3)"));
+        sum.value = Value::Number(20.0);
+        sum.style = euro;
+        sh.set_cell(CellRef::new(3, 0), sum);
+        sh.set_cell(CellRef::new(4, 0), Cell::styled(Value::Number(45_000.0), date));
+        sh.cols.entry(0).or_default().size = Some(150.0);
+        sh.merges.push(RangeRef::new(CellRef::new(0, 2), CellRef::new(1, 3)));
+        sh.set_cell(CellRef::new(0, 2), Cell::value(Value::Text("Mitte".into())));
+    }
+    let bytes = crate::write_ods(&wb).unwrap();
+    assert_eq!(sniff(&bytes), Format::Ods);
+    let (back, _) = read_ods(&bytes).unwrap();
+    let sh = &back.sheets[0];
+    let a1 = sh.cell(CellRef::new(0, 0)).unwrap();
+    assert!(back.styles.get(a1.style).font.bold);
+    assert_eq!(back.styles.get(a1.style).fill.fg, Color::Rgb(0xFFEE00));
+    let a4 = sh.cell(CellRef::new(3, 0)).unwrap();
+    assert_eq!(a4.formula.as_ref().map(|f| f.text.as_str()), Some("SUM(A2:A3)"));
+    assert_eq!(a4.value, Value::Number(20.0));
+    assert!(back.styles.get(a4.style).num_fmt.0.contains('€'), "{}", back.styles.get(a4.style).num_fmt.0);
+    let a5 = sh.cell(CellRef::new(4, 0)).unwrap();
+    assert_eq!(a5.value, Value::Number(45_000.0));
+    assert_eq!(back.styles.get(a5.style).num_fmt.0.replace('"', ""), "dd.mm.yyyy");
+    assert!((sh.col_width(0) - 150.0).abs() < 0.5, "{}", sh.col_width(0));
+    assert_eq!(sh.merges, vec![RangeRef::new(CellRef::new(0, 2), CellRef::new(1, 3))]);
+    assert_eq!(sh.value(CellRef::new(0, 2)), Value::Text("Mitte".into()));
 }

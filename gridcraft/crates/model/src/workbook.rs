@@ -365,7 +365,7 @@ impl Workbook {
     /// A new workbook with one sheet, "Sheet1".
     pub fn new() -> Workbook {
         Workbook {
-            sheets: vec![Arc::new(Sheet::new(&format!("{}1", sheet_base())))],
+            sheets: vec![Arc::new(Sheet::new(format!("{}1", sheet_base())))],
             names: vec![],
             styles: StyleTable::default(),
             theme: Theme::default(),

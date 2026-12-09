@@ -1,11 +1,12 @@
-//! Data-only OpenDocument Spreadsheet import backed by `craft-ods`.
-//! Formula caches become constants; styles and other ODF features are deliberately not translated.
+//! OpenDocument Spreadsheet import backed by `craft-ods`: values, formulas (translated from
+//! OpenFormula), cell formatting, number formats, column widths, row heights and merges.
+//! Charts, pictures, comments and other ODF features are not translated.
 
 use std::io::{Cursor, Read};
 use std::sync::Arc;
 
 use gridcraft_core::{CellError, CellRef, RangeRef, Value};
-use gridcraft_model::{Cell, NumFmt, Sheet, StyleId, Workbook};
+use gridcraft_model::{Cell, Formula, NumFmt, Sheet, StyleId, Workbook};
 
 use crate::package::MAX_ENTRIES;
 use crate::read::SheetNames;
@@ -29,9 +30,20 @@ pub(crate) fn has_mimetype(bytes: &[u8]) -> bool {
     (&mut file).take(MIME.len() as u64 + 1).read_to_end(&mut value).is_ok() && value == MIME
 }
 
-/// Imports ODS sheets, typed values, displayed text and merges. Cached formula results are
-/// imported as constants, so editing their inputs does not recalculate the original formula.
-/// Always inspect the returned warnings. Saving to ODS is not supported.
+/// Reads the named part of a package, within the package limit.
+fn part(bytes: &[u8], name: &str) -> Option<Vec<u8>> {
+    let mut zip = zip::ZipArchive::new(Cursor::new(bytes)).ok()?;
+    if zip.len() > MAX_ENTRIES {
+        return None;
+    }
+    let file = zip.by_name(name).ok()?;
+    let mut out = Vec::new();
+    file.take(crate::package::MAX_PART).read_to_end(&mut out).ok()?;
+    Some(out)
+}
+
+/// Imports ODS sheets: typed values, formulas with their cached results, cell formatting,
+/// number formats, column widths, row heights and merges. Always inspect the returned warnings.
 pub fn read_ods(bytes: &[u8]) -> Result<(Workbook, ReadReport), IoError> {
     // The exact mimetype, as `sniff` requires: craft-ods alone accepts some near misses.
     if !has_mimetype(bytes) {
@@ -50,12 +62,17 @@ pub fn read_ods(bytes: &[u8]) -> Result<(Workbook, ReadReport), IoError> {
     wb.sheets.clear();
     let mut names = SheetNames::default();
     let mut report = ReadReport::default();
-    report.warn("ODS data-only import: formulas become their saved results and will not recalculate. Source formatting, charts, images and other features are not imported. Save a new .xlsx file; ODS saving is not supported.");
+    let mut styles = match part(bytes, "content.xml") {
+        Some(content) => crate::ods_style::OdsStyles::read(&content, part(bytes, "styles.xml").as_deref()),
+        None => crate::ods_style::OdsStyles::default(),
+    };
+    let mut warned_formula = false;
 
     let mut warned_rename = false;
     let mut warned_unavailable = false;
 
-    for src_sheet in book.sheets {
+    for (table_index, src_sheet) in book.sheets.into_iter().enumerate() {
+        let layout = styles.tables.get(table_index).cloned().unwrap_or_default();
         let mut name = names.unique(src_sheet.name.trim_matches('\''), wb.sheets.len());
         if wb.check_sheet_name(&name, None).is_err() {
             name = wb.next_sheet_name();
@@ -67,7 +84,42 @@ pub fn read_ods(bytes: &[u8]) -> Result<(Workbook, ReadReport), IoError> {
             report.warn("Some ODS sheet names were shortened or renamed to valid, unique XLSX sheet names.");
         }
 
+        for run in &layout.columns {
+            if let Some(w) = run.style.as_deref().and_then(|s| styles.col_width(s)) {
+                // The run to the sheet's last column is its default width, not 16 000 columns.
+                if run.count > 1024 && run.start.saturating_add(run.count) >= gridcraft_core::MAX_COLS {
+                    sheet.default_col_width = w;
+                    continue;
+                }
+                for c in run.start..run.start.saturating_add(run.count).min(gridcraft_core::MAX_COLS) {
+                    sheet.cols.entry(c).or_default().size = Some(w);
+                }
+            }
+        }
+        for (first, count, style) in &layout.rows {
+            if let Some(h) = styles.row_height(style)
+                && *count <= 10_000
+            {
+                for r in *first..first.saturating_add(*count) {
+                    let info = sheet.rows.entry(r).or_default();
+                    info.size = Some(h);
+                    info.custom = true;
+                }
+            }
+        }
+        let column_style =
+            |col: u32| layout.columns.iter().find(|r| col >= r.start && col < r.start.saturating_add(r.count)).and_then(|r| r.default_cell.clone());
+
         for (coord, src_cell) in src_sheet.cells {
+            let style_name = src_cell.style.clone().or_else(|| column_style(coord.col));
+            let file_style = style_name.as_deref().and_then(|n| styles.style_id(&mut wb, n));
+            let file_format = style_name.as_deref().is_some_and(|n| styles.has_format(n));
+            let formula = src_cell.formula.as_deref().and_then(crate::ods_formula::from_ods).map(|text| Formula::new(&text));
+            if src_cell.formula.is_some() && formula.as_ref().is_none_or(|f| f.expr.is_none()) && !warned_formula {
+                warned_formula = true;
+                report.warn("Einige Formeln aus der ODS-Datei konnten nicht übernommen werden; ihr gespeichertes Ergebnis bleibt erhalten.");
+            }
+            let formula = formula.filter(|f| f.expr.is_some());
             // A typed value that cannot be read (an unparsable number or date, an error cache,
             // a formula without a result) keeps what the cell showed, else its raw value.
             let Some(value) = src_cell.value().map(map_value) else {
@@ -84,7 +136,11 @@ pub fn read_ods(bytes: &[u8]) -> Result<(Workbook, ReadReport), IoError> {
                 } else {
                     "[Unsupported ODS value]"
                 };
-                sheet.set_cell(CellRef::new(coord.row, coord.col), Cell::styled(Value::Text(Arc::from(text)), StyleId::DEFAULT));
+                let mut cell = Cell::styled(Value::Text(Arc::from(text)), file_style.unwrap_or(StyleId::DEFAULT));
+                if let Some(f) = formula {
+                    cell.formula = Some(Arc::new(f));
+                }
+                sheet.set_cell(CellRef::new(coord.row, coord.col), cell);
                 continue;
             };
 
@@ -98,10 +154,18 @@ pub fn read_ods(bytes: &[u8]) -> Result<(Workbook, ReadReport), IoError> {
                 Some(craft_ods::ValueType::Currency) => Some("#,##0.00"),
                 _ => None,
             };
-            let style_id = format.map_or(StyleId::DEFAULT, |code| wb.styles.derive(StyleId::DEFAULT, |s| s.num_fmt = NumFmt::new(code)));
+            let base = file_style.unwrap_or(StyleId::DEFAULT);
+            let style_id = match format {
+                Some(code) if !file_format => wb.styles.derive(base, |s| s.num_fmt = NumFmt::new(code)),
+                _ => base,
+            };
 
             let target_coord = CellRef::new(coord.row, coord.col);
-            sheet.set_cell(target_coord, Cell::styled(value, style_id));
+            let mut cell = Cell::styled(value, style_id);
+            if let Some(f) = formula {
+                cell.formula = Some(Arc::new(f));
+            }
+            sheet.set_cell(target_coord, cell);
         }
 
         for m in src_sheet.merges {
