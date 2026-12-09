@@ -53,6 +53,9 @@ pub struct Services {
     /// Android app): AutoSave may hand Save to `host_save`, as the desktop app writes the file
     /// itself, instead of being unavailable in the browser.
     pub host_autosave: bool,
+    /// Feder auf dem Handy: der Zurück-Knopf der Leiste oben (die Android-App zeigt dann ihre
+    /// Startseite).
+    pub phone_back: Option<Box<dyn Fn()>>,
     /// Web: told whether the document has unsaved changes after each pass, for the browser's
     /// leave-page guard (`beforeunload` runs between frames and can't ask the app).
     pub on_dirty: Option<Box<dyn Fn(bool)>>,

@@ -184,11 +184,12 @@ class MainActivity : Activity() {
     }
 
     /** Ein Programm zeigen (Ordner in assets: text, tabelle, folie, leser). */
-    private fun showApp(folder: String) {
+    private fun showApp(folder: String, template: String? = null) {
         window.statusBarColor = APP_COLORS[folder] ?: 0xFF146F74.toInt()
         current = folder
         currentName = null
-        web.loadUrl("https://$HOST/$folder/index.html?autosave&phone")
+        val extra = template?.let { "&vorlage=" + Uri.encode(it) } ?: ""
+        web.loadUrl("https://$HOST/$folder/index.html?autosave&phone$extra")
     }
 
     /** „Öffnen mit Feder“ aus einer anderen App. Gibt zurück, ob eine Datei kam. */
@@ -209,11 +210,15 @@ class MainActivity : Activity() {
         return true
     }
 
+    /** Startseite: für welches Programm der nächste Dateiauswahl-Dialog filtert. */
+    private var pickFor: String? = null
+
     private fun openDocumentPicker() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
-            val mimes = APP_MIMES[current] ?: ALL_MIMES
+            val mimes = APP_MIMES[pickFor ?: current] ?: ALL_MIMES
+            pickFor = null
             putExtra(Intent.EXTRA_MIME_TYPES, mimes)
             addFlags(
                 Intent.FLAG_GRANT_READ_URI_PERMISSION or
@@ -431,6 +436,15 @@ class MainActivity : Activity() {
             main.post { toast("Das Programm konnte nicht starten: $error") }
         }
 
+        /** Zurück-Knopf in der Leiste des Programms: wie die Zurück-Taste. */
+        @JavascriptInterface
+        fun back() {
+            main.post {
+                @Suppress("DEPRECATION")
+                onBackPressed()
+            }
+        }
+
         /** Startseite: ein Programm öffnen. */
         @JavascriptInterface
         fun openApp(folder: String) {
@@ -441,6 +455,21 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun openFile() {
             main.post { openDocumentPicker() }
+        }
+
+        /** Startseite: eine Datei für ein bestimmtes Programm auswählen. */
+        @JavascriptInterface
+        fun openFileFor(folder: String) {
+            main.post {
+                pickFor = folder.takeIf { it in APP_MIMES.keys }
+                openDocumentPicker()
+            }
+        }
+
+        /** Startseite: ein neues Dokument aus einer Vorlage. */
+        @JavascriptInterface
+        fun openTemplate(folder: String, template: String) {
+            main.post { if (folder in APP_MIMES.keys) showApp(folder, template) }
         }
     }
 

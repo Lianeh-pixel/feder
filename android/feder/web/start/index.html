@@ -5,67 +5,125 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Feder</title>
 <style>
-  :root { --ink: #1f2a2c; --muted: #5d6b6e; --bg: #f3f6f6; }
+  :root { --ink: #1f2a2c; --muted: #5d6b6e; --bg: #eef2f2; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink);
     font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   header { background: linear-gradient(90deg, #1d8f94, #23946f 40%, #c2425f 75%, #a8821f);
-    color: #fff; padding: 22px 22px 20px; }
-  header h1 { margin: 0; font-size: 28px; font-weight: 650; letter-spacing: .2px; }
-  header p { margin: 4px 0 0; font-size: 15px; opacity: .92; }
-  main { padding: 18px 16px 24px; max-width: 760px; margin: 0 auto; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  @media (min-width: 640px) { .grid { grid-template-columns: repeat(4, 1fr); } }
-  .tile { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; border: 0; text-align: left;
-    background: #fff; border-radius: 18px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08);
-    font: inherit; color: inherit; border-top: 5px solid var(--c); }
-  .tile:active { background: var(--l); }
-  .tile svg { width: 56px; height: 56px; }
-  .tile b { font-size: 18px; font-weight: 620; }
-  .tile span { font-size: 13.5px; color: var(--muted); margin-top: -8px; }
-  .open { margin-top: 18px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
-    border: 1.5px solid #c9d4d6; background: #fff; border-radius: 14px; padding: 15px; font: inherit; font-size: 17px; color: var(--ink); }
-  .open:active { background: #e8eeef; }
-  .open svg { width: 24px; height: 24px; }
-  .hint { margin: 16px 4px 0; font-size: 13.5px; color: var(--muted); }
+    color: #fff; padding: 18px 20px 16px; }
+  header h1 { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: .2px; }
+  main { padding: 12px 12px 24px; max-width: 760px; margin: 0 auto; display: grid; gap: 12px; }
+  @media (min-width: 700px) { main { grid-template-columns: 1fr 1fr; } }
+  .card { background: #fff; border-radius: 18px; padding: 14px 14px 12px; box-shadow: 0 1px 3px rgba(0,0,0,.07); }
+  .card h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 17px; font-weight: 620; }
+  .card h2 svg { width: 28px; height: 28px; flex: none; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .act { border: 0; background: none; padding: 0; font: inherit; color: var(--ink); display: flex; flex-direction: column;
+    align-items: center; gap: 6px; font-size: 13px; text-align: center; }
+  .act i { display: flex; align-items: center; justify-content: center; width: 100%; height: 58px; border-radius: 14px; background: var(--l); }
+  .act:active i { filter: brightness(.94); }
+  .act svg { width: 24px; height: 24px; }
+  .hint { margin: 2px 6px 0; font-size: 13px; color: var(--muted); }
+  /* Vorlagen: ein Fenster von unten */
+  .shade { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 20px 20px 0 0;
+    padding: 10px 16px 22px; transform: translateY(100%); transition: transform .2s ease; max-height: 75%; overflow: auto; }
+  .open-sheet .shade { display: block; }
+  .open-sheet .sheet { transform: none; }
+  .grab { width: 40px; height: 4px; border-radius: 2px; background: #c9d4d6; margin: 0 auto 12px; }
+  .sheet h3 { margin: 0 0 10px; font-size: 17px; font-weight: 620; }
+  .tpl { width: 100%; display: flex; align-items: center; gap: 12px; border: 0; background: none; font: inherit; color: var(--ink);
+    padding: 12px 6px; border-bottom: 1px solid #e6ecec; text-align: left; font-size: 16px; }
+  .tpl:last-child { border-bottom: 0; }
+  .tpl:active { background: #f1f5f5; }
+  .tpl i { width: 34px; height: 34px; border-radius: 10px; background: var(--l); display: flex; align-items: center; justify-content: center; flex: none; }
+  .tpl svg { width: 20px; height: 20px; }
 </style>
 </head>
 <body>
-<header>
-  <h1>Feder</h1>
-  <p>Schreiben, rechnen, präsentieren, lesen</p>
-</header>
-<main>
-  <div class="grid">
-    <button class="tile" style="--c:#1d8f94; --l:#e3f1f1" data-app="text">
-      <svg viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#1d8f94"/><g fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M150 150h212M150 214h212M150 278h212M150 342h140"/></g></svg>
-      <b>Feder Text</b><span>Briefe und Dokumente</span>
-    </button>
-    <button class="tile" style="--c:#23946f; --l:#e2f2ec" data-app="tabelle">
-      <svg viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#23946f"/><g fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><rect x="132" y="132" width="248" height="248" rx="28"/><path d="M132 215h248M132 298h248M215 132v248"/></g></svg>
-      <b>Feder Tabelle</b><span>Listen und Rechnungen</span>
-    </button>
-    <button class="tile" style="--c:#c2425f; --l:#f7e4e8" data-app="folie">
-      <svg viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#c2425f"/><g fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><rect x="116" y="140" width="280" height="190" rx="26"/><path d="M256 330v52M196 382h120"/><path d="M170 280l52-52 36 36 70-70"/></g></svg>
-      <b>Feder Folie</b><span>Präsentationen</span>
-    </button>
-    <button class="tile" style="--c:#a8821f; --l:#f4eedd" data-app="leser">
-      <svg viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#a8821f"/><g fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M256 172c-38-28-86-36-136-30v214c50-6 98 2 136 30 38-28 86-36 136-30V142c-50-6-98 2-136 30z"/><path d="M256 172v214"/></g></svg>
-      <b>Feder Leser</b><span>PDF lesen und ausfüllen</span>
-    </button>
-  </div>
-  <button class="open" id="open">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2h9A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg>
-    Datei öffnen
-  </button>
-  <p class="hint">Dokumente speichern sich beim Bearbeiten automatisch. Die Zurück-Taste bringt dich hierher zurück.</p>
-</main>
+<header><h1>Feder</h1></header>
+<main id="main"></main>
+<p class="hint" style="padding: 0 12px 20px; max-width: 760px; margin: 0 auto;">Dokumente speichern sich beim Bearbeiten automatisch. Die Zurück-Taste bringt dich hierher zurück.</p>
+<div class="shade" id="shade"></div>
+<div class="sheet" id="sheet"><div class="grab"></div><h3 id="sheet-title"></h3><div id="sheet-list"></div></div>
 <script>
   var A = window.FederAndroid;
-  document.querySelectorAll('.tile').forEach(function (b) {
-    b.addEventListener('click', function () { if (A) A.openApp(b.dataset.app); else location.href = '../' + b.dataset.app + '/index.html?autosave&phone'; });
+  var ICON = {
+    text: '<path d="M7 8h10M7 12h10M7 16h6"/><rect x="3.5" y="3.5" width="17" height="17" rx="4"/>',
+    tabelle: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M3.5 9.5h17M3.5 15h17M9.5 3.5v17"/>',
+    folie: '<rect x="3.5" y="4.5" width="17" height="12" rx="2.5"/><path d="M12 16.5v3M8.5 19.5h7"/>',
+    leser: '<path d="M12 6.5c-2.2-1.6-5-2.1-8-1.8v12.6c3-.3 5.8.2 8 1.8 2.2-1.6 5-2.1 8-1.8V4.7c-3-.3-5.8.2-8 1.8zM12 6.5v12.6"/>',
+    neu: '<path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5M12 11.5v5M9.5 14h5"/>',
+    vorlage: '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+    oeffnen: '<path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4l2 2h9A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>'
+  };
+  function svg(name, color, width) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="' + (width || 1.8) +
+      '" stroke-linecap="round" stroke-linejoin="round">' + ICON[name] + '</svg>';
+  }
+  // Die Vorlagen-Namen sind die der Programme (Feder Text: file.new template, Tabelle: sample,
+  // Folie: Starter-Präsentation).
+  var APPS = [
+    { id: 'text', name: 'Text', c: '#1d8f94', l: '#e1f0f0', leer: 'Leeres Dokument',
+      vorlagen: [['letter', 'Brief (DIN 5008)'], ['resume', 'Lebenslauf'], ['invoice', 'Rechnung'], ['report', 'Bericht']] },
+    { id: 'tabelle', name: 'Tabelle', c: '#23946f', l: '#e0f1ea', leer: 'Leere Tabelle',
+      vorlagen: [['haushalt', 'Haushaltsbuch'], ['rechnung', 'Rechnung'], ['umsatz', 'Umsatzübersicht']] },
+    { id: 'folie', name: 'Präsentation', c: '#c2425f', l: '#f6e3e7', leer: 'Leere Präsentation',
+      vorlagen: [['Besprechung', 'Besprechung'], ['Unterricht', 'Unterricht'], ['Projektvorstellung', 'Projektvorstellung'],
+        ['Ausflugsbericht', 'Ausflugsbericht'], ['Quartalsbericht', 'Quartalsbericht'], ['Vortrag', 'Vortrag']] },
+    { id: 'leser', name: 'PDF', c: '#a8821f', l: '#f3ecd9' }
+  ];
+  function act(icon, label, app, fn) {
+    var b = document.createElement('button');
+    b.className = 'act';
+    b.style.setProperty('--l', app.l);
+    b.innerHTML = '<i>' + svg(icon, app.c) + '</i><span>' + label + '</span>';
+    b.addEventListener('click', fn);
+    return b;
+  }
+  function go(app, template) {
+    if (A) {
+      if (template) A.openTemplate(app, template); else A.openApp(app);
+    } else {
+      location.href = '../' + app + '/index.html?autosave&phone' + (template ? '&vorlage=' + encodeURIComponent(template) : '');
+    }
+  }
+  function pick(app) { if (A) A.openFileFor(app); }
+  function showTemplates(app) {
+    document.getElementById('sheet-title').textContent = app.name + ' aus Vorlage';
+    var list = document.getElementById('sheet-list');
+    list.innerHTML = '';
+    app.vorlagen.forEach(function (v) {
+      var b = document.createElement('button');
+      b.className = 'tpl';
+      b.style.setProperty('--l', app.l);
+      b.innerHTML = '<i>' + svg('vorlage', app.c) + '</i>' + v[1];
+      b.addEventListener('click', function () { closeSheet(); go(app.id, v[0]); });
+      list.appendChild(b);
+    });
+    document.body.classList.add('open-sheet');
+  }
+  function closeSheet() { document.body.classList.remove('open-sheet'); }
+  document.getElementById('shade').addEventListener('click', closeSheet);
+  var main = document.getElementById('main');
+  APPS.forEach(function (app) {
+    var card = document.createElement('section');
+    card.className = 'card';
+    card.innerHTML = '<h2><svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="' + app.c + '"/>' +
+      '<g transform="translate(3.6 3.6) scale(.7)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
+      ICON[app.id] + '</g></svg>' + app.name + '</h2>';
+    var row = document.createElement('div');
+    row.className = 'row';
+    if (app.leer) {
+      row.appendChild(act('neu', app.leer, app, function () { go(app.id); }));
+      row.appendChild(act('vorlage', 'Aus Vorlage', app, function () { showTemplates(app); }));
+      row.appendChild(act('oeffnen', 'Öffnen', app, function () { pick(app.id); }));
+    } else {
+      row.appendChild(act('oeffnen', 'PDF öffnen', app, function () { pick(app.id); }));
+    }
+    card.appendChild(row);
+    main.appendChild(card);
   });
-  document.getElementById('open').addEventListener('click', function () { if (A) A.openFile(); });
 </script>
 </body>
 </html>

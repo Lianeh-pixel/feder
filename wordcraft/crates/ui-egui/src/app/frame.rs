@@ -98,6 +98,17 @@ impl WordApp {
             self.focus_ribbon &= screen == chrome::Screen::Focus;
             if screen != chrome::Screen::Normal {
                 chrome::screen_bar(self, ui, screen);
+            } else if self.phone {
+                crate::phone::top_bar(self, ui);
+                if moved(self) {
+                    return;
+                }
+                crate::phone::bottom_bar(self, ui);
+                crate::phone::sheet(self, ui);
+                if moved(self) {
+                    return;
+                }
+                panes::show(self, ui);
             } else {
                 chrome::title_bar(self, ui);
                 if moved(self) {

@@ -172,6 +172,8 @@ impl WordApp {
             print_gen: _,
             font_generation: _,
             integrated_titlebar: _,
+            phone: _,
+            phone_sheet: _,
             mac_titlebar: _,
             control_rx: _,
             updates_rt: _,

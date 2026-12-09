@@ -144,14 +144,15 @@ fn install_runtime(cc: &eframe::CreationContext<'_>, lang: pdfcraft_ui_egui::i18
 }
 
 #[cfg(target_arch = "wasm32")]
-/// `?phone` (the Android app): the interface scale for this phone, from the screen's short side
-/// (about 480 points across), never below 80 % so buttons stay big enough for a finger.
+/// `?phone` (the Android app): the interface scale for this phone, in CSS pixels per point: the
+/// screen holds about 340 points across and 330 down, never less than one CSS pixel per point so
+/// buttons stay big enough for a finger.
 fn phone_scale() -> Option<f32> {
     query_param("phone")?;
     let window = web_sys::window()?;
     let w = window.inner_width().ok()?.as_f64()?;
     let h = window.inner_height().ok()?.as_f64()?;
-    Some(((w.min(h) / 480.0) as f32).clamp(0.8, 1.15))
+    Some(((w / 340.0).min(h / 330.0) as f32).clamp(1.0, 1.5))
 }
 
 fn query_param(key: &str) -> Option<String> {

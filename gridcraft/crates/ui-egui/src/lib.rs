@@ -342,6 +342,12 @@ pub struct SheetApp {
     /// Linux/BSD: the window has no system frame; the title bar draws minimize, maximize and
     /// close, and the window resizes from its edges (`ribbon::window_frame`).
     pub window_controls: bool,
+    /// Feder: the Android app (`?phone`) draws the phone layout (`ribbon::phone`).
+    pub phone: bool,
+    /// Feder: the phone layout's sheet with all functions is open.
+    pub phone_sheet: bool,
+    /// Feder: what the phone layout's Back button does (the Android app's start page).
+    pub phone_back: Option<Box<dyn Fn()>>,
     viewport_commands: Vec<egui::ViewportCommand>,
     /// A quit question is waiting in the active window: [`doc_windows`] brings its native window
     /// to the front, also when the app is hidden or the window minimized (a Dock quit).

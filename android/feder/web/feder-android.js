@@ -41,6 +41,8 @@
     dirty = !!(e.detail && e.detail.dirty);
     A.dirty(dirty);
   });
+  // Zurück-Knopf der Handy-Leiste: zur Startseite der App.
+  window.addEventListener('feder:back', function () { if (A.back) A.back(); });
   canvas.addEventListener(app + ':failed', function (e) { A.failed(String((e.detail && e.detail.error) || '')); });
 
   // Die App öffnet eine Datei vom Gerät.

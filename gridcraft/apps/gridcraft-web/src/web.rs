@@ -65,6 +65,19 @@ pub fn start() {
                     let mut app = SheetApp::new(session, services);
                     if let Some(scale) = phone_scale() {
                         gridcraft_ui_egui::set_feder_scale(Some(scale));
+                        // Feder: the phone layout; Back asks the Android app for its start page.
+                        app.phone = true;
+                        // `?vorlage=<id>` (the Android start page): a new workbook from that sample.
+                        if let Some(sample) = query_param("vorlage") {
+                            app.run_or_alert("file.new", serde_json::json!({"sample": sample}));
+                        }
+                        app.phone_back = Some(Box::new(|| {
+                            if let Some(w) = web_sys::window()
+                                && let Ok(ev) = web_sys::Event::new("feder:back")
+                            {
+                                let _ = w.dispatch_event(&ev);
+                            }
+                        }));
                     }
                     app.ui.system_theme = true;
                     // `?chrome=none|notitlebar|nofiletab`: a host that embeds the sheet in its own window and owns the files
@@ -123,14 +136,16 @@ fn query() -> String {
     web_sys::window().and_then(|w| w.location().search().ok()).unwrap_or_default()
 }
 
-/// `?phone` (the Android app): the interface scale for this phone, from the screen's short side
-/// (about 480 points across), never below 80 % so buttons stay big enough for a finger.
+/// `?phone` (the Android app): the interface scale for this phone, in CSS pixels per point: the
+/// screen holds about 340 points across and 330 down, never less than one CSS pixel per point so
+/// buttons stay big enough for a finger.
 fn phone_scale() -> Option<f32> {
     query_param("phone")?;
     let window = web_sys::window()?;
     let w = window.inner_width().ok()?.as_f64()?;
     let h = window.inner_height().ok()?.as_f64()?;
-    Some(((w.min(h) / 480.0) as f32).clamp(0.8, 1.15))
+    let css = ((w / 340.0).min(h / 330.0) as f32).clamp(1.0, 1.5);
+    Some(css)
 }
 
 fn query_param(key: &str) -> Option<String> {
@@ -169,6 +184,12 @@ impl eframe::App for WebShell {
                     Err(e) => log::error!("couldn't read dropped file {name}: {e}"),
                 }
             });
+        }
+        // Feder: the phone's size follows its turn.
+        if self.app.phone
+            && let Some(scale) = phone_scale()
+        {
+            gridcraft_ui_egui::set_feder_scale(Some(scale));
         }
         self.app.logic(ctx);
         // Store changed preferences straight away: a reload or closed tab runs no exit code (#1562).

@@ -52,6 +52,7 @@ pub mod guides;
 pub mod i18n;
 pub mod ibeam;
 pub mod icons;
+pub mod phone;
 pub mod ink;
 pub mod keys;
 pub mod keytips;
@@ -692,6 +693,10 @@ pub struct WordApp {
     pub(crate) dialog_pick: Option<String>,
     /// macOS: the window has no title bar; leave room for the traffic lights.
     pub integrated_titlebar: bool,
+    /// Feder auf dem Handy (`?phone`): schmale Leiste oben, Knöpfe unten ([`phone`]).
+    pub phone: bool,
+    /// Feder auf dem Handy: das Fenster mit allen Funktionen ist offen.
+    pub phone_sheet: bool,
     /// macOS: the title bar's height and where its content starts, around the traffic lights.
     pub mac_titlebar: chrome::MacTitleBar,
     /// Focus (#1678): the ribbon is dropped down from the Focus bar, over the page.

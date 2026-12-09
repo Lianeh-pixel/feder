@@ -61,6 +61,15 @@ pub fn start() {
                     let mut app = SlideApp::new(Session::new(), services);
                     if let Some(scale) = phone_scale() {
                         deckcraft_ui_egui::theme::set_feder_scale(Some(scale));
+                        // Feder: the phone layout; Back asks the Android app for its start page.
+                        app.phone = true;
+                        app.phone_back = Some(Box::new(|| {
+                            if let Some(w) = web_sys::window()
+                                && let Ok(ev) = web_sys::Event::new("feder:back")
+                            {
+                                let _ = w.dispatch_event(&ev);
+                            }
+                        }));
                     }
                     // In host mode the parent sends the presentation to edit; no sample meanwhile.
                     if app_bridge.is_some() {
@@ -73,6 +82,13 @@ pub fn start() {
                         }
                     } else if let Err(e) = app.run("file.new", serde_json::json!({})) {
                         log::error!("new presentation: {e}");
+                    }
+                    // Feder: `?vorlage=<name>` (the Android start page): a new deck from that starter.
+                    if app.phone
+                        && let Some(template) = query_param("vorlage")
+                        && let Err(e) = app.run("file.new", serde_json::json!({"template": template}))
+                    {
+                        log::error!("template: {e}");
                     }
                     if query_has("show") {
                         app.start_show(0, false);
@@ -107,15 +123,16 @@ fn query() -> String {
     web_sys::window().and_then(|w| w.location().search().ok()).unwrap_or_default()
 }
 
-/// `?phone` (the Android app): the interface scale for this phone, from the screen's short side
-/// (about 640 points across: the slide, its thumbnails and the ribbon need more room than a
-/// document), never below 60 %.
+/// `?phone` (the Android app): the interface scale for this phone, in CSS pixels per point: the
+/// screen holds about 340 points across and 330 down, never less than one CSS pixel per point so
+/// buttons stay big enough for a finger.
 fn phone_scale() -> Option<f32> {
     query_param("phone")?;
     let window = web_sys::window()?;
     let w = window.inner_width().ok()?.as_f64()?;
     let h = window.inner_height().ok()?.as_f64()?;
-    Some(((w.min(h) / 640.0) as f32).clamp(0.6, 1.15))
+    let css = ((w / 340.0).min(h / 330.0) as f32).clamp(1.0, 1.5);
+    Some(css)
 }
 
 fn query_param(key: &str) -> Option<String> {
@@ -143,6 +160,12 @@ impl eframe::App for WebShell {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         if let Some(bridge) = &self.bridge {
             bridge.open_files(&mut self.app);
+        }
+        // Feder: the phone's size follows its turn.
+        if self.app.phone
+            && let Some(scale) = phone_scale()
+        {
+            deckcraft_ui_egui::theme::set_feder_scale(Some(scale));
         }
         self.app.logic(ctx);
         if let Some(bridge) = &self.bridge {
