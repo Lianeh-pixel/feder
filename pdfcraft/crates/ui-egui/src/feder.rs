@@ -372,6 +372,8 @@ fn phone_title_bar(app: &mut PdfCraftApp, ui: &mut Ui) {
     const PHONE_BAND_H: f32 = 54.0;
     let rect = Rect::from_min_max(pos2(full.left(), top), pos2(full.right(), top + PHONE_BAND_H));
     ui.allocate_rect(Rect::from_min_max(ui.max_rect().left_top(), pos2(ui.max_rect().right(), top + PHONE_BAND_H)), Sense::hover());
+    // The shell may give the title row less height than asked: centre on what is shown.
+    let rect = if ui.clip_rect().bottom() > rect.top() + 24.0 { Rect::from_min_max(rect.min, pos2(rect.right(), rect.bottom().min(ui.clip_rect().bottom()))) } else { rect };
     vertical_gradient(ui, rect, BAND_TOP, BAND_BOTTOM);
     let cy = rect.center().y;
     let active = app.active_ids();
@@ -408,13 +410,13 @@ fn phone_title_bar(app: &mut PdfCraftApp, ui: &mut Ui) {
         job.wrap = egui::text::TextWrapping::truncate_at_width(width);
         p.layout_job(job)
     };
-    let title = fit(name, 16.0);
-    let sub = fit(state.to_string(), 11.5);
-    let h = title.size().y + 1.0 + sub.size().y;
+    let title = fit(name, 14.5);
+    let sub = fit(state.to_string(), 10.5);
+    let h = title.size().y + sub.size().y;
     let y = cy - h / 2.0;
     let th = title.size().y;
     p.galley(pos2(left, y), title, Color32::WHITE);
-    p.galley(pos2(left, y + th + 1.0), sub, Color32::from_white_alpha(0xD8));
+    p.galley(pos2(left, y + th), sub, Color32::from_white_alpha(0xD8));
     // Antippen des Namens öffnet die Datei-Seite.
     let name_rect = Rect::from_min_max(pos2(left, rect.top()), pos2(left + width, rect.bottom()));
     if active.is_some() && ui.interact(name_rect, Id::unique("feder-phone-title"), Sense::click()).clicked() {
