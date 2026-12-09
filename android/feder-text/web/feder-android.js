@@ -21,23 +21,8 @@
     return bytes.buffer;
   }
 
-  // Handy: kein Lineal; hochkant der Fließtext („Weblayout“), der sich der Bildschirmbreite anpasst.
-  function phoneView() {
-    var api = window.wordcraft;
-    if (!api || !api.execute) return;
-    api.execute('view.ruler', { value: false }).catch(function () {});
-    if (window.innerHeight > window.innerWidth) {
-      api.execute('view.webLayout', {}).catch(function () {});
-      // Die Oberfläche ist hochkant verkleinert (wie ?phone in Feder Text); der Text soll trotzdem
-      // so groß sein wie am PC bei 100 %.
-      var scale = Math.min(Math.max(Math.min(window.innerWidth / 720, window.innerHeight / 560), 0.5), 1.15);
-      api.execute('view.zoom', { value: Math.round(100 / scale) }).catch(function () {});
-    }
-  }
-
   canvas.addEventListener('wordcraft:ready', function () {
     A.ready();
-    setTimeout(phoneView, 300);
   });
   canvas.addEventListener('wordcraft:save', function (e) {
     var d = e.detail || {};
@@ -49,6 +34,5 @@
   // Die App öffnet eine Datei vom Gerät.
   window.federOpen = function (name, base64) {
     canvas.dispatchEvent(new CustomEvent('wordcraft:open', { detail: { name: name, bytes: fromBase64(base64) } }));
-    setTimeout(phoneView, 800);
   };
 })();
