@@ -1,0 +1,120 @@
+# Baut die Test-APK „Feder Text für Android“: die Web-Fassung von Feder Text (WASM) in einer
+# Android-App (android/feder-text). Von Hand (Actions → „Feder Text Android (Test)“ → „Run workflow“)
+# oder in einem Pull Request, der die Android-App ändert.
+# Die APK liegt danach als Artefakt am Lauf und auf der Seite
+#   https://github.com/Lianeh-pixel/feder/releases/tag/android-test
+# (Vorabversion, ändert „neueste“ nicht).
+name: Feder Text Android (Test)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["android/**", ".github/workflows/android-text.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-text
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  apk:
+    name: Test-APK bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Schriften (craft-fonts) auschecken
+        uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+          path: craft-fonts
+          persist-credentials: false
+      - name: Übersetzungen (craft-i18n) einbinden
+        run: |
+          rev=$(tr -d '[:space:]' < wordcraft/craft-i18n.rev)
+          git clone -q https://github.com/storytold/craft-i18n "$GITHUB_WORKSPACE/craft-i18n"
+          git -C "$GITHUB_WORKSPACE/craft-i18n" checkout -q "$rev"
+          echo "CRAFT_I18N_DIR=$GITHUB_WORKSPACE/craft-i18n" >> "$GITHUB_ENV"
+          echo "CRAFT_I18N_REQUIRED=1" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: wordcraft
+          key: android-web
+      - name: trunk und wasm-bindgen installieren
+        run: |
+          mkdir -p "$HOME/tools"
+          curl -sSL https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz | tar xz -C "$HOME/tools"
+          wb=$(grep -A1 '^name = "wasm-bindgen"$' wordcraft/Cargo.lock | sed -n 's/^version = "\(.*\)"/\1/p')
+          curl -sSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$wb/wasm-bindgen-$wb-x86_64-unknown-linux-musl.tar.gz" | tar xz -C "$HOME/tools"
+          echo "$HOME/tools" >> "$GITHUB_PATH"
+          echo "$HOME/tools/wasm-bindgen-$wb-x86_64-unknown-linux-musl" >> "$GITHUB_PATH"
+      - name: Web-Fassung von Feder Text bauen
+        working-directory: wordcraft/apps/wordcraft-web
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+        run: trunk build --release
+      - name: Web-Fassung in die Android-App übernehmen
+        run: android/feder-text/web/prepare.sh wordcraft/dist/web
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      # Gleicher Testschlüssel bei jedem Lauf, damit sich neue Test-APKs über alte installieren lassen.
+      - name: Testschlüssel wiederverwenden
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: feder-android-debug-keystore
+      - name: APK bauen
+        working-directory: android/feder-text
+        run: |
+          gradle --no-daemon assembleDebug
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/out/Feder-Text-Android-Test.apk"
+          ls -l "$GITHUB_WORKSPACE/out"
+      # Der Artefakt-Speicher des Kontos kann voll sein; die APK steht dann nur auf der Seite unten.
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: feder-text-android-test
+          path: out/*.apk
+          if-no-files-found: error
+      - name: Seite „android-test“ ersetzen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release delete android-test --yes --cleanup-tag 2>/dev/null || true
+          for i in 1 2 3 4 5; do
+            if gh api "repos/$GH_REPO/git/refs/tags/android-test" >/dev/null 2>&1; then sleep 3; else break; fi
+          done
+          stand=$(TZ=Europe/Berlin date '+%d.%m.%Y, %H:%M Uhr')
+          cat > notes.md <<NOTES
+          **Stand:** $stand
+
+          Testfassung von Feder Text für Android. Auf dem Handy \`Feder-Text-Android-Test.apk\` antippen,
+          herunterladen und öffnen. Android fragt einmal, ob der Browser Apps installieren darf: erlauben.
+          NOTES
+          gh release create android-test out/*.apk \
+            --title "Feder Text für Android (Test)" \
+            --notes-file notes.md \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --latest=false

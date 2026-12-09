@@ -49,6 +49,10 @@ pub struct Services {
     /// under its own name and format, as on the desktop, and a Save or Save As that keeps
     /// everything makes that name the document's file, so the next Save goes to it.
     pub host_save: Option<HostSaveFn>,
+    /// Web, hosted by a page that writes Save straight back to the device's own file (the
+    /// Android app): AutoSave may hand Save to `host_save`, as the desktop app writes the file
+    /// itself, instead of being unavailable in the browser.
+    pub host_autosave: bool,
     /// Web: told whether the document has unsaved changes after each pass, for the browser's
     /// leave-page guard (`beforeunload` runs between frames and can't ask the app).
     pub on_dirty: Option<Box<dyn Fn(bool)>>,

@@ -398,7 +398,8 @@ impl WordApp {
     /// user saved to in this session, in a format that keeps everything, and never in the browser
     /// (a page can't write to the user's files; saving there is a download, #176).
     pub fn autosave_block(&self) -> Option<AutoSaveBlock> {
-        if self.services.download.is_some() {
+        let host_autosave = self.services.host_autosave && self.services.host_save.is_some();
+        if self.services.download.is_some() && !host_autosave {
             return Some(AutoSaveBlock::Browser);
         }
         let Some(path) = &self.session.path else { return Some(AutoSaveBlock::Unsaved) };
@@ -406,7 +407,8 @@ impl WordApp {
             let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
             return Some(AutoSaveBlock::Format { name });
         }
-        if !self.saved_here() {
+        // The hosting app keeps the file the document came from and writes Save back to it.
+        if !self.saved_here() && !host_autosave {
             return Some(AutoSaveBlock::NotSavedHere);
         }
         None
@@ -435,7 +437,13 @@ impl WordApp {
     pub(crate) fn autosave_tick(&mut self, now: f64) {
         if self.autosaves() && self.session.dirty && now - self.last_autosave > 2500.0 && now - self.canvas.caret_visible_since > 1500.0 {
             self.last_autosave = now;
-            if let Err(e) = self.session.run("file.save", &json!({})) {
+            // A hosting app gets the bytes through the app's own Save, as the Save button does.
+            let r = if self.services.host_autosave && self.services.host_save.is_some() {
+                self.run("file.save", json!({})).map(|_| ())
+            } else {
+                self.session.run("file.save", &json!({})).map(|_| ()).map_err(|e| e.to_string())
+            };
+            if let Err(e) = r {
                 log::warn!("AutoSave failed: {e}");
                 self.autosave_path = None;
                 self.status(i18n::fmt(tl!("AutoSave failed: {error}. Save the document to turn AutoSave back on."), &[("error", &e.to_string())]));
