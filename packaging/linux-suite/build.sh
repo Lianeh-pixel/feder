@@ -49,6 +49,9 @@ for t in "${TARS[@]}"; do
   rm -rf "$WORK/x"
 done
 
+# Die Kommandozeilen-Werkzeuge (*-cli) braucht das Büropaket nicht; sie machen es nur doppelt so groß.
+rm -f "$STAGE"/usr/bin/*-cli
+
 # Das Wörterbuch einmal, die Programme verweisen darauf.
 DICT=/usr/share/feder/woerterbuch
 mkdir -p "$STAGE$DICT"

@@ -256,6 +256,9 @@ fn load_prefs_from(app: &mut WordApp, prefs: Option<&std::path::Path>, dict: Opt
         && let Some(ui) = UiState::from_json(&bytes)
     {
         app.apply_prefs(ui);
+    } else if let Some(f) = wordcraft_ui_egui::feder_window::dictionary_dir() {
+        // Feder: the first start (no saved settings yet) checks German with the bundled dictionary.
+        wordcraft_engine::cmd::options::use_dictionaries_folder(f.to_str());
     }
     if let Some(p) = dict {
         wordcraft_proof::load_user_dictionary(&p);
@@ -774,6 +777,8 @@ fn main() -> eframe::Result {
             if files.is_empty() && other_files.is_empty() && !sample && control_port.is_none() {
                 app.start_screen();
             }
+            // Files given here open in the interface's language (the first frame sets it too late).
+            app.apply_editing_language();
             // A Word template named here starts a new document based on it (#3433).
             for f in files {
                 if let Err(e) = app.open_from_platform(&f, None) {

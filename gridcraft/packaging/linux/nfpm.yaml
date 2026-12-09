@@ -31,6 +31,7 @@ overrides:
       - libc6 (>= 2.35)
       - libgcc-s1
       - libxkbcommon0
+      - libxkbcommon-x11-0
       - libvulkan1 | libegl1
     recommends:
       - libwayland-client0
@@ -44,6 +45,7 @@ overrides:
   rpm:
     depends:
       - libxkbcommon
+      - libxkbcommon-x11
       - (vulkan-loader or libglvnd-egl)
     recommends:
       - libwayland-client

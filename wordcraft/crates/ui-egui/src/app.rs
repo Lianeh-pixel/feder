@@ -242,6 +242,23 @@ impl WordApp {
         self.print_feedback();
     }
 
+    /// Writes new documents, and plain text opened, in the interface's language. Called every
+    /// frame, and by the desktop app before it opens the files it was started with (Feder: a
+    /// double-clicked .txt is German from the start).
+    pub fn apply_editing_language(&mut self) {
+        let lang = i18n::Lang::from_pref(&self.ui.language);
+        let editing = match lang.editing_lang() {
+            Some(t) => Some(t.to_string()),
+            None if lang.code() == "en" => self.session.region_english(),
+            None if lang.code() == "es" => Some(self.session.region_spanish()),
+            None => None,
+        };
+        if self.applied_editing.as_ref().is_none_or(|(l, e)| *l != lang || *e != editing) {
+            self.session.set_editing_language(editing.as_deref());
+            self.applied_editing = Some((lang, editing));
+        }
+    }
+
     /// Per-frame logic before layout: control requests, screenshots, shortcuts, file drops.
     pub fn logic(&mut self, ctx: &egui::Context) {
         // #2726: egui's AccessKit update must carry the focused node in its node list; a frame
@@ -264,16 +281,7 @@ impl WordApp {
         // An English interface writes the region's English (English (UK) on a British system,
         // #1045), a Spanish one the region's Spanish (Spanish (Uruguay) on a Uruguayan system,
         // Spain's elsewhere, #3360).
-        let editing = match lang.editing_lang() {
-            Some(t) => Some(t.to_string()),
-            None if lang.code() == "en" => self.session.region_english(),
-            None if lang.code() == "es" => Some(self.session.region_spanish()),
-            None => None,
-        };
-        if self.applied_editing.as_ref().is_none_or(|(l, e)| *l != lang || *e != editing) {
-            self.session.set_editing_language(editing.as_deref());
-            self.applied_editing = Some((lang, editing));
-        }
+        self.apply_editing_language();
         options::sync(self);
         self.settle_async_saves();
         // Chinese text wants the Chinese face before the Japanese one (one glyph style per line).
