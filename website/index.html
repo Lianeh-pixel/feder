@@ -146,13 +146,13 @@ document.getElementById('feder').innerHTML = FEDER.map(([k, n, d]) =>
 // Android-Apps: Knopf erscheint automatisch, sobald die APK veröffentlicht ist (Dateiname passt zu "apk").
 // Fehlt sie, steht dort "Bald".
 const ANDROID = [
-  { k: 'files', n: 'Files',      d: 'Dateien und HiDrive',    apk: /^files.*\.apk$/i,      pri: true },
+  { k: 'files', n: 'Files',      d: 'Dateien und HiDrive',    apk: /^files.*\.apk$/i,      pri: true, page: 'https://github.com/Lianeh-pixel/files/releases/tag/neueste' },
   { k: 'text',  n: 'Feder Text', d: 'Testversion fürs Handy', apk: /^feder-text.*\.apk$/i, tag: 'Test' },
   { k: 'med',   n: 'MedTimer',   d: 'Tabletten-Erinnerung', apk: /^medtimer.*\.apk$/i, web: 'https://lianeh-pixel.github.io/pillen/' },
 ];
 function renderAndroid(assets) {
   document.getElementById('android').innerHTML = ANDROID.map(a => {
-    const f = a.apk && assets.find(x => a.apk.test(x.name));
+    const f = (a.apk && assets.find(x => a.apk.test(x.name))) || (a.page && { browser_download_url: a.page });
     const btn = f
       ? `<a class="btn${a.pri ? ' pri' : ''}" href="${f.browser_download_url}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>APK</a>`
       : a.web ? `<a class="btn" href="${a.web}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Öffnen</a>`
