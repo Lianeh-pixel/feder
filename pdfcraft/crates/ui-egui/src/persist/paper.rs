@@ -18,10 +18,8 @@ impl Paper {
     }
 
     /// The system region's paper (craft-i18n reads it once per process).
+    /// Feder Leser prints on A4 unless the user picks another paper.
     pub fn system() -> Paper {
-        match craft::i18n::Region::system().paper {
-            craft::i18n::Paper::A4 => Paper::A4,
-            craft::i18n::Paper::Letter => Paper::Letter,
-        }
+        Paper::A4
     }
 }

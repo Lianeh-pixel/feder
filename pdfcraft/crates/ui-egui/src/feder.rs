@@ -725,7 +725,6 @@ pub(crate) fn reading_input(app: &mut PdfCraftApp, ctx: &egui::Context) {
                 step -= 1;
             }
         }
-        let leave = i.key_pressed(Key::Escape);
         // The wheel turns pages instead of scrolling; a pinch or Ctrl+wheel still zooms.
         if !i.modifiers.command {
             let dy: f32 = i.events.iter().map(|e| if let egui::Event::MouseWheel { delta, .. } = e { delta.y } else { 0.0 }).sum();
@@ -735,7 +734,7 @@ pub(crate) fn reading_input(app: &mut PdfCraftApp, ctx: &egui::Context) {
             i.smooth_scroll_delta = egui::Vec2::ZERO;
             i.events.retain(|e| !matches!(e, egui::Event::MouseWheel { .. }));
         }
-        (step, leave)
+        (step, false)
     });
     // A wheel sends many notches for one flick: one turn per quarter second.
     if step.abs() == 1 && !ctx.input(|i| i.pointer.any_click()) {

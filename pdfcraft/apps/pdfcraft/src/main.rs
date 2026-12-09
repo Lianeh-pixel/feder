@@ -719,8 +719,8 @@ fn app_creator<'a>(
         {
             app.os_events = Some(apple_events_poll);
         }
-        // First start (or settings from before Units existed): the region's unit.
-        app.units = pdfcraft_ui_egui::units::Unit::system();
+        // First start (or settings from before Units existed): Feder Leser measures in centimetres.
+        app.units = pdfcraft_ui_egui::units::Unit::Centimetres;
         // The system's reopen-windows choice (macOS) starts the preference; a saved choice replaces it.
         app.reopen_last_session = reopen::system_default();
         startup_stage(startup_time, "applying preferences");
