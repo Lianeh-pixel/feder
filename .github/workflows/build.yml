@@ -1,5 +1,6 @@
 # Baut WordCraft, GridCraft und DeckCraft für Windows (MSI, setup.exe + portable ZIP) und Linux
-# (AppImage, deb, rpm, tar.gz) mit den Paket-Skripten aus <app>/packaging/.
+# (AppImage, deb, rpm, tar.gz) mit den Paket-Skripten aus <app>/packaging/, dazu je ein
+# gemeinsames Paket für alle drei Apps (Windows setup.exe, Linux rpm/deb).
 #
 # Auslöser:
 #   - manuell: Actions → "Office bauen" → "Run workflow"
@@ -235,10 +236,40 @@ jobs:
           path: out/*
           if-no-files-found: error
 
+  linux-suite:
+    name: Linux Feder Office (alle drei Apps, rpm und deb)
+    needs: [linux]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: linux-*craft
+          path: einzeln
+          merge-multiple: true
+      - name: nfpm installieren
+        run: |
+          echo 'deb [trusted=yes] https://repo.goreleaser.com/apt/ /' | sudo tee /etc/apt/sources.list.d/goreleaser.list
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nfpm
+      - name: Gemeinsames Paket bauen
+        run: |
+          packaging/linux-suite/build.sh \
+            einzeln/feder-text-*-linux-x86_64.tar.gz \
+            einzeln/feder-tabelle-*-linux-x86_64.tar.gz \
+            einzeln/feder-folie-*-linux-x86_64.tar.gz --out out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-feder-office
+          path: out/*
+          if-no-files-found: error
+
   release:
     name: GitHub-Release anlegen
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, windows, windows-suite]
+    needs: [linux, linux-suite, windows, windows-suite]
     runs-on: ubuntu-latest
     permissions:
       contents: write

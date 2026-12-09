@@ -1,0 +1,73 @@
+# Gemeinsames Paket für Feder Text, Feder Tabelle und Feder Folie. build.sh setzt die
+# Dateiliste unter `contents:` ein und exportiert VERSION und NFPM_ARCH.
+name: feder-office
+arch: ${NFPM_ARCH}
+platform: linux
+version: ${VERSION}
+version_schema: semver
+release: 1
+section: editors
+priority: optional
+maintainer: Feder <feder@users.noreply.github.com>
+vendor: Feder
+homepage: https://github.com/Lianeh-pixel/feder
+license: MIT OR Apache-2.0
+description: |-
+  Feder Office: Feder Text (Textverarbeitung), Feder Tabelle (Tabellenkalkulation)
+  und Feder Folie (Präsentationen) in einem Paket. Öffnet und speichert Word-, Excel-
+  und PowerPoint-Dateien sowie LibreOffice-Tabellen; enthält ein deutsches Wörterbuch.
+
+# Die Einzelpakete enthalten dieselben Dateien.
+conflicts:
+  - feder-text
+  - feder-tabelle
+  - feder-folie
+replaces:
+  - feder-text
+  - feder-tabelle
+  - feder-folie
+provides:
+  - feder-text
+  - feder-tabelle
+  - feder-folie
+
+overrides:
+  deb:
+    depends:
+      - libc6 (>= 2.35)
+      - libgcc-s1
+      - libxkbcommon0
+      - libvulkan1 | libegl1
+    recommends:
+      - libwayland-client0
+      - libx11-6
+      - libx11-xcb1
+      - libxkbcommon-x11-0
+      - libxcursor1
+      - libxi6
+      - libxrandr2
+      - mesa-vulkan-drivers
+      - xdg-desktop-portal
+  rpm:
+    depends:
+      - libc.so.6()(64bit)
+      - libm.so.6(GLIBC_2.35)(64bit)
+      - libgcc_s.so.1()(64bit)
+      - libxkbcommon.so.0()(64bit)
+      - (libvulkan.so.1()(64bit) or libEGL.so.1()(64bit))
+    recommends:
+      - libwayland-client
+      - libX11
+      - libX11-xcb
+      - libxkbcommon-x11
+      - libXcursor
+      - libXi
+      - libXrandr
+      - mesa-vulkan-drivers
+      - xdg-desktop-portal
+
+contents:
+
+scripts:
+  postinstall: ../../wordcraft/packaging/linux/postinst.sh
+  postremove: ../../wordcraft/packaging/linux/postinst.sh
