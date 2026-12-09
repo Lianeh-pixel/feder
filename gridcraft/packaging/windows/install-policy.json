@@ -23,7 +23,7 @@
       "-1",
       "Software\\Classes\\FederTabelle.Workbook",
       "",
-      "Feder Tabelle Workbook"
+      "Feder Tabelle Arbeitsmappe"
     ],
     [
       "-1",
@@ -41,7 +41,7 @@
       "-1",
       "Software\\Classes\\FederTabelle.TextData",
       "",
-      "Feder Tabelle Text Data"
+      "Feder Tabelle Textdaten"
     ],
     [
       "-1",
@@ -101,7 +101,7 @@
       "-1",
       "Software\\Feder Tabelle\\Capabilities",
       "ApplicationDescription",
-      "Open-source spreadsheet for .xlsx, CSV and TSV files"
+      "Tabellenkalkulation f\u00fcr Excel-, CSV- und TSV-Dateien"
     ],
     [
       "-1",
