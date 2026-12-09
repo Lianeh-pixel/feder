@@ -22,6 +22,7 @@ macro_rules! tl {
     };
 }
 
+pub mod feder_name;
 pub mod a11y;
 pub mod a11y_pane;
 pub mod async_saves;

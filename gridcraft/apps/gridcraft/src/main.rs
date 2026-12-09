@@ -187,7 +187,7 @@ fn services() -> Services {
                 .add_filter("Excel Workbook", &["xlsx", "xlsm"])
                 .add_filter("Excel 97-2003 Workbook (import)", &["xls"])
                 .add_filter("Excel Binary Workbook (data import)", &["xlsb"])
-                .add_filter("OpenDocument Spreadsheet (data import)", &["ods"])
+                .add_filter("LibreOffice-Tabelle", &["ods"])
                 .add_filter("CSV", &["csv"])
                 .pick_file()
                 .and_then(|p| p.to_str().map(str::to_string))
@@ -202,8 +202,13 @@ fn services() -> Services {
             let path = std::path::Path::new(suggested);
             let stem = path.file_stem().and_then(std::ffi::OsStr::to_str).unwrap_or("Book1").to_string();
             // The suggested name's type (an export asks for .pdf, .csv or .html) comes first.
-            const TYPES: [(&str, &str); 4] =
-                [("Excel Workbook (.xlsx)", "xlsx"), ("CSV UTF-8 (.csv)", "csv"), ("Web Page (.html)", "html"), ("PDF (.pdf)", "pdf")];
+            const TYPES: [(&str, &str); 5] = [
+                ("Excel-Arbeitsmappe (.xlsx)", "xlsx"),
+                ("LibreOffice-Tabelle (.ods)", "ods"),
+                ("CSV UTF-8 (.csv)", "csv"),
+                ("Webseite (.html)", "html"),
+                ("PDF (.pdf)", "pdf"),
+            ];
             let ext = path.extension().and_then(std::ffi::OsStr::to_str).map(str::to_ascii_lowercase).filter(|e| TYPES.iter().any(|(_, x)| x == e));
             let ext = ext.unwrap_or_else(|| "xlsx".to_string());
             let mut dialog = rfd::FileDialog::new().set_file_name(format!("{stem}.{ext}"));
@@ -327,6 +332,7 @@ fn main() -> eframe::Result<()> {
             None => logger.no_file(),
         }
     }
+    gridcraft_ui_egui::feder_german();
     let mut session = Session::new();
     if let Some(s) = &sample
         && let Err(e) = session.execute("file.new", json!({"sample": s}))
@@ -338,6 +344,10 @@ fn main() -> eframe::Result<()> {
     app.start_update_check();
     let control_port = control_port;
     load_prefs(&mut app);
+    // Feder: the user name all three apps share (asked once on first start).
+    if let Some(name) = gridcraft_ui_egui::feder_name::start() {
+        app.session.prefs.user_name = name;
+    }
     // Stamp the startup workbook's author from the persisted user name.
     if app.session.documents().is_empty() {
         app.session.new_workbook();
@@ -348,6 +358,11 @@ fn main() -> eframe::Result<()> {
     // only logged. Each replaces the untouched blank Book1, as a file opened from Finder does.
     for f in &files {
         app.open_path(f);
+    }
+    // Feder: like Feder Text, start on the File tab's Home page (recent files and templates)
+    // when no file or sample was asked for. Esc or the back arrow shows the blank workbook.
+    if files.is_empty() && sample.is_none() {
+        app.open_backstage(gridcraft_ui_egui::backstage::Page::Home);
     }
     // Feder: crash recovery in the settings folder, also on Linux.
     if prefs_enabled() {

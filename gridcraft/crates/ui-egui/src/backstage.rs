@@ -729,6 +729,7 @@ fn save_as(app: &mut SheetApp, ui: &mut Ui, bs: &mut Backstage, out: &mut Outcom
         ui.spacing_mut().item_spacing = vec2(12.0, 12.0);
         for (fmt, icon, color, title, note) in [
             ("pdf", Icon::Paper, Color32::from_rgb(0xD6, 0x45, 0x45), "PDF", "Zum Weitergeben und Drucken"),
+            ("ods", Icon::Table, Color32::from_rgb(0x1E, 0x8C, 0x6E), "LibreOffice", ".ods, mit Formeln und Formaten"),
             ("csv", Icon::TextColumns, Color32::from_rgb(0x2E, 0x9A, 0x5A), "CSV", "Aktives Blatt als Text mit Trennzeichen"),
             ("html", Icon::Link, Color32::from_rgb(0x2F, 0x6F, 0xD0), "Webseite", ".html, für den Browser"),
         ] {
@@ -738,7 +739,7 @@ fn save_as(app: &mut SheetApp, ui: &mut Ui, bs: &mut Backstage, out: &mut Outcom
         }
     });
     ui.add_space(14.0);
-    dim(ui, lang.tr("Eine CSV-Datei, Webseite oder ein PDF ist eine Kopie: die Arbeitsmappe behält ihre eigene Datei."));
+    dim(ui, lang.tr("Eine CSV-Datei, Webseite oder ein PDF ist eine Kopie: die Arbeitsmappe behält ihre eigene Datei. Als .ods gespeichert, arbeiten Sie danach in der .ods-Datei weiter."));
 }
 
 /// A large Save As tile: a coloured icon, a title and a short note, as the ribbon's big buttons.
@@ -793,6 +794,7 @@ pub fn export_as(app: &mut SheetApp, fmt: &str) -> bool {
         "pdf" => "file.exportPdf",
         "csv" => "file.exportCsv",
         "html" => "file.exportHtml",
+        "ods" => "file.saveAs",
         _ => return false,
     };
     let title = app.session.active().map(|d| d.display_title()).unwrap_or_else(|| "Book1".into());

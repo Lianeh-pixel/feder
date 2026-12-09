@@ -191,6 +191,11 @@ impl NumberFormat {
         self.inner.general
     }
 
+    /// Whether the section that shows `n` is a date or time section.
+    fn number_section_is_date(&self, n: f64) -> bool {
+        !self.is_general() && self.select(n).is_some_and(|(sec, _)| matches!(sec.kind, SecKind::Date))
+    }
+
     fn num_sections(&self) -> &[Section] {
         self.inner.sections.get(..self.inner.num_sections).unwrap_or(&[])
     }
@@ -404,7 +409,48 @@ impl NumberFormat {
 
 /// Formats a cell value for display.
 pub fn format_value(v: &Value, fmt: &NumberFormat, sys: DateSystem) -> Formatted {
-    format_value_with(v, fmt, sys, false)
+    let region = gridcraft_core::region::active();
+    if region.tag == "en-US" {
+        return format_value_with(v, fmt, sys, false);
+    }
+    // Feder: the built-in system short date and date-time show in the region's spelling, as
+    // Excel's built-in formats 14 and 22 follow the system's regional settings.
+    let swapped = match fmt.code() {
+        "m/d/yyyy" | "m/d/yy" | "mm/dd/yyyy" => Some(parse_cache::get(region.short_date)),
+        "m/d/yyyy h:mm" => Some(parse_cache::get(region.datetime)),
+        _ => None,
+    };
+    let fmt = swapped.as_ref().unwrap_or(fmt);
+    let mut out = format_value_with(v, fmt, sys, false);
+    match v {
+        Value::Bool(b) if region.tag.starts_with("de") => out.text = if *b { "WAHR" } else { "FALSCH" }.into(),
+        Value::Number(n) if n.is_finite() && !fmt.number_section_is_date(*n) => out.text = localize_separators(&out.text, region),
+        _ => {}
+    }
+    out
+}
+
+/// A General number's text (`1234.5`) in the active region's separators (`1234,5`).
+pub fn localize_number_text(text: &str) -> String {
+    localize_separators(text, gridcraft_core::region::active())
+}
+
+/// Swaps the en-US decimal point and thousands comma next to digits for the region's.
+fn localize_separators(text: &str, region: &gridcraft_core::Region) -> String {
+    if region.decimal == '.' && region.group == ',' {
+        return text.to_string();
+    }
+    let chars: Vec<char> = text.chars().collect();
+    let digit = |i: Option<usize>| i.and_then(|i| chars.get(i)).is_some_and(char::is_ascii_digit);
+    chars
+        .iter()
+        .enumerate()
+        .map(|(i, c)| match c {
+            '.' if digit(i.checked_sub(1)) || digit(Some(i + 1)) => region.decimal,
+            ',' if digit(i.checked_sub(1)) && digit(Some(i + 1)) => region.group,
+            c => *c,
+        })
+        .collect()
 }
 
 /// Formats a cell value as Save As CSV/Text writes it: like [`format_value`], except that a number

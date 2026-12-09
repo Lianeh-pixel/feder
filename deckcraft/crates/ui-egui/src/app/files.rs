@@ -456,6 +456,8 @@ impl SlideApp {
             if let Some(path) = pick(&suggested) {
                 match self.session.execute("file.saveAs", &json!({"path": path})) {
                     Ok(_) => {
+                        // Feder: once saved to a file, AutoSave keeps it saved.
+                        self.ui.autosave = true;
                         self.set_status(format!("Gespeichert: {path}"));
                         self.ui.recent.retain(|p| *p != path);
                         self.ui.recent.insert(0, path);

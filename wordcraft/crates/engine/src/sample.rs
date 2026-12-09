@@ -138,74 +138,185 @@ pub fn sample_document() -> Document {
     d
 }
 
-/// A block-style letter.
-pub fn letter() -> Document {
-    let mut d = Document::new();
-    let lines: Vec<Paragraph> = vec![
-        styled("Your Name", "Title"),
-        para("123 Your Street · City, ST 00000 · you@example.com"),
-        para(""),
-        para(&crate::cmd::insert::format_date("MMMM d, yyyy")),
-        para(""),
-        para("Recipient Name"),
-        para("Title, Company"),
-        para("Street Address"),
-        para(""),
-        para("Dear Recipient,"),
-        para(
-            "Start with a sentence that says why you are writing. Keep paragraphs short and specific, and close with what you would like to happen next.",
-        ),
-        para("Thank you for your time."),
-        para("Sincerely,"),
-        para(""),
-        para("Your Name"),
-    ];
-    d.body = lines.into_iter().map(para_block).collect();
+/// Feder: German templates on A4 (DIN 5008 margins: 2.5 cm left, 2 cm right), written in German.
+fn german_a4(mut d: Document) -> Document {
+    const CM: f32 = 72.0 / 2.54;
+    d.last_section.page_w = 595.28;
+    d.last_section.page_h = 841.89;
+    d.last_section.margin_left = 2.5 * CM;
+    d.last_section.margin_right = 2.0 * CM;
+    Arc::make_mut(&mut d.styles).default_chr.lang = Some("de-DE".into());
     d
 }
 
-/// A one-page résumé.
+/// Today as `8. Dezember 2026`.
+fn german_date() -> String {
+    const MONTHS: [&str; 12] =
+        ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+    let numeric = crate::cmd::insert::format_date("d.M.yyyy");
+    let mut parts = numeric.split('.');
+    match (parts.next(), parts.next().and_then(|m| m.parse::<usize>().ok()), parts.next()) {
+        (Some(d), Some(m), Some(y)) => format!("{d}. {} {y}", MONTHS.get(m.saturating_sub(1)).copied().unwrap_or("")),
+        _ => numeric,
+    }
+}
+
+fn small(text: &str) -> Paragraph {
+    let mut p = Paragraph::new();
+    add(&mut p, text, CharProps { size: Some(8.0), ..Default::default() });
+    p
+}
+
+fn spaced(mut p: Paragraph, after: f32) -> Paragraph {
+    p.props.space_after = Some(after);
+    p
+}
+
+/// Text width of the German A4 templates (21 cm minus 4.5 cm margins), in points.
+const A4_TEXT_W: f32 = 467.7;
+
+/// A business letter after DIN 5008 (Form B): return address, address field, date on the right,
+/// subject in bold, salutation and closing.
+pub fn letter() -> Document {
+    let mut d = Document::new();
+    let mut date = para(&format!("Musterstadt, {}", german_date()));
+    date.props.align = Some(Align::Right);
+    let mut subject = Paragraph::new();
+    add(&mut subject, "Betreff: Ihr Anliegen in wenigen Worten", bold());
+    let lines: Vec<Paragraph> = vec![
+        spaced(para("Vorname Nachname"), 0.0),
+        spaced(para("Musterstraße 1 · 12345 Musterstadt · Telefon 0123 456789 · name@beispiel.de"), 36.0),
+        spaced(small("Vorname Nachname · Musterstraße 1 · 12345 Musterstadt"), 6.0),
+        spaced(para("Firma Beispiel GmbH"), 0.0),
+        spaced(para("Frau Erika Mustermann"), 0.0),
+        spaced(para("Beispielweg 5"), 0.0),
+        spaced(para("54321 Beispielstadt"), 36.0),
+        spaced(date, 24.0),
+        spaced(subject, 18.0),
+        para("Sehr geehrte Frau Mustermann,"),
+        para(
+            "mit dem ersten Satz sagen Sie, worum es geht. Halten Sie die Absätze kurz und konkret, und schließen Sie mit dem, was als Nächstes geschehen soll.",
+        ),
+        para("Für Rückfragen stehe ich Ihnen gern zur Verfügung."),
+        spaced(para("Mit freundlichen Grüßen"), 36.0),
+        para("Vorname Nachname"),
+    ];
+    d.body = lines.into_iter().map(para_block).collect();
+    german_a4(d)
+}
+
+/// A one-page German CV (Lebenslauf) in table-free tab layout.
 pub fn resume() -> Document {
     let mut d = Document::new();
-    let mut b: Vec<Block> =
-        vec![Block::Para(styled("Alex Rivera", "Title")), Block::Para(para("Illustrator · alex@example.com · portfolio.example.com"))];
+    let mut b: Vec<Block> = vec![
+        Block::Para(styled("Lebenslauf", "Title")),
+        Block::Para(para("Vorname Nachname · Musterstraße 1 · 12345 Musterstadt · 0123 456789 · name@beispiel.de")),
+    ];
     for (head, items) in [
-        ("Experience", vec![("Lead Illustrator, Harbor Books", "2021 – present"), ("Freelance Illustrator", "2016 – 2021")]),
-        ("Education", vec![("BFA Illustration, Coastal College of Art", "2016")]),
-        ("Skills", vec![("Ink, gouache, digital painting, book layout, lettering", "")]),
+        ("Persönliche Daten", vec![("Geburtsdatum", "1. Januar 1990"), ("Geburtsort", "Musterstadt")]),
+        ("Berufserfahrung", vec![("seit 03/2021", "Projektleitung, Beispiel GmbH, Musterstadt"), ("08/2016 – 02/2021", "Sachbearbeitung, Muster AG, Beispielstadt")]),
+        ("Ausbildung", vec![("10/2012 – 07/2016", "Bachelor of Arts, Hochschule Musterstadt"), ("2012", "Abitur, Gymnasium Beispielstadt")]),
+        ("Kenntnisse", vec![("Sprachen", "Deutsch (Muttersprache), Englisch (fließend)"), ("Software", "Feder Text, Feder Tabelle, Feder Folie")]),
     ] {
         b.push(Block::Para(styled(head, "Heading1")));
-        for (what, when) in items {
-            let mut p = para(what);
-            p.props.tabs = Some(vec![TabStop { pos: 468.0, align: TabAlign::Right, leader: TabLeader::None }]);
-            if !when.is_empty() {
-                add(&mut p, &format!("\t{when}"), italic());
-            }
+        for (when, what) in items {
+            let mut p = para(when);
+            p.props.tabs = Some(vec![TabStop { pos: 150.0, align: TabAlign::Left, leader: TabLeader::None }]);
+            add(&mut p, &format!("\t{what}"), CharProps::default());
             b.push(Block::Para(p));
         }
     }
+    b.push(Block::Para(spaced(para(""), 24.0)));
+    b.push(Block::Para(para(&format!("Musterstadt, {}", german_date()))));
     d.body = b.into_iter().map(std::sync::Arc::new).collect();
-    d
+    german_a4(d)
 }
 
-/// A report with a cover heading and sections.
+/// A report with a title and sections.
 pub fn report() -> Document {
     let mut d = Document::new();
     let b: Vec<Block> = vec![
-        Block::Para(styled("Report Title", "Title")),
-        Block::Para(styled("Subtitle or date", "Subtitle")),
-        Block::Para(styled("Summary", "Heading1")),
-        Block::Para(para("Summarise the findings in two or three sentences.")),
-        Block::Para(styled("Background", "Heading1")),
-        Block::Para(para("Describe the context and the question the report answers.")),
-        Block::Para(styled("Findings", "Heading1")),
-        Block::Para(styled("First finding", "Heading2")),
-        Block::Para(para("Explain the evidence.")),
-        Block::Para(styled("Recommendations", "Heading1")),
-        Block::Para(para("List what should happen next.")),
+        Block::Para(styled("Titel des Berichts", "Title")),
+        Block::Para(styled(&german_date(), "Subtitle")),
+        Block::Para(styled("Zusammenfassung", "Heading1")),
+        Block::Para(para("Fassen Sie die Ergebnisse in zwei oder drei Sätzen zusammen.")),
+        Block::Para(styled("Ausgangslage", "Heading1")),
+        Block::Para(para("Beschreiben Sie den Hintergrund und die Frage, die der Bericht beantwortet.")),
+        Block::Para(styled("Ergebnisse", "Heading1")),
+        Block::Para(styled("Erstes Ergebnis", "Heading2")),
+        Block::Para(para("Erläutern Sie die Belege.")),
+        Block::Para(styled("Empfehlungen", "Heading1")),
+        Block::Para(para("Nennen Sie, was als Nächstes geschehen soll.")),
     ];
     d.body = b.into_iter().map(std::sync::Arc::new).collect();
-    d
+    german_a4(d)
+}
+
+/// An invoice (Rechnung) with positions, net amount, 19 % VAT and the total.
+pub fn invoice() -> Document {
+    let mut d = Document::new();
+    let mut b: Vec<Block> = Vec::new();
+    let mut date = para(&format!("Rechnungsdatum: {}", german_date()));
+    date.props.align = Some(Align::Right);
+    for p in [
+        spaced(para("Vorname Nachname · Musterstraße 1 · 12345 Musterstadt"), 0.0),
+        spaced(para("Steuernummer 123/456/78901 · name@beispiel.de"), 36.0),
+        spaced(para("Firma Beispiel GmbH"), 0.0),
+        spaced(para("Beispielweg 5"), 0.0),
+        spaced(para("54321 Beispielstadt"), 30.0),
+        spaced(date, 0.0),
+    ] {
+        b.push(Block::Para(p));
+    }
+    let mut no = para("Rechnungsnummer: 2026-001");
+    no.props.align = Some(Align::Right);
+    b.push(Block::Para(spaced(no, 24.0)));
+    b.push(Block::Para(styled("Rechnung", "Title")));
+    b.push(Block::Para(para("Für meine Leistungen erlaube ich mir, Ihnen Folgendes zu berechnen:")));
+    let rows = [
+        ["Pos.", "Beschreibung", "Menge", "Einzelpreis", "Gesamt"],
+        ["1", "Beratung (Stunden)", "4", "80,00 €", "320,00 €"],
+        ["2", "Konzept und Ausarbeitung", "1", "450,00 €", "450,00 €"],
+        ["", "Nettobetrag", "", "", "770,00 €"],
+        ["", "zzgl. 19 % USt.", "", "", "146,30 €"],
+        ["", "Rechnungsbetrag", "", "", "916,30 €"],
+    ];
+    let mut t = Table::new(rows.len(), 5, A4_TEXT_W);
+    t.props.style = Some("GridTable4AccentBlue".into());
+    for (r, row) in rows.iter().enumerate() {
+        for (c, txt) in row.iter().enumerate() {
+            if let Some(cell) = t.rows.get_mut(r).and_then(|x| x.cells.get_mut(c)) {
+                let mut p = para(txt);
+                if c >= 2 {
+                    p.props.align = Some(Align::Right);
+                }
+                if r + 1 == rows.len() && !txt.is_empty() {
+                    p = Paragraph::new();
+                    add(&mut p, txt, bold());
+                    if c >= 2 {
+                        p.props.align = Some(Align::Right);
+                    }
+                }
+                cell.blocks = vec![para_block(p)];
+            }
+        }
+    }
+    if let Some(r) = t.rows.first_mut() {
+        r.props.header = true;
+    }
+    b.push(Block::Table(t));
+    for p in [
+        para(""),
+        para("Bitte überweisen Sie den Rechnungsbetrag innerhalb von 14 Tagen auf das unten genannte Konto."),
+        para("Bank: Musterbank · IBAN: DE00 0000 0000 0000 0000 00 · BIC: MUSTDEXXX"),
+        para(""),
+        para("Mit freundlichen Grüßen"),
+        para("Vorname Nachname"),
+    ] {
+        b.push(Block::Para(p));
+    }
+    d.body = b.into_iter().map(std::sync::Arc::new).collect();
+    german_a4(d)
 }
 
 #[cfg(test)]
@@ -215,7 +326,7 @@ mod tests {
     #[test]
     fn samples_are_valid() {
         assert_eq!(sample_document().word_count(), 361);
-        for d in [sample_document(), letter(), resume(), report()] {
+        for d in [sample_document(), letter(), resume(), report(), invoice()] {
             assert!(d.word_count() > 5);
             let l = wordcraft_layout::layout(&d, &mut wordcraft_layout::LayoutCache::new(), &Default::default());
             assert!(!l.pages.is_empty());

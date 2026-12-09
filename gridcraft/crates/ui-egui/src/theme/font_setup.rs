@@ -522,6 +522,9 @@ pub(super) fn font_definitions_impl(
     // script faces: whatever a cell can draw, the formula bar can draw too, even where no script
     // fallback face was found (#349: macOS UI font without Hebrew, cells in Arial with it).
     bind_cell_fallback(&mut fonts, &fallback);
+    // Feder: the interface uses Inter, like Feder Text and Feder Folie (OFL-1.1, the files
+    // Feder Text ships in wordcraft/assets/fonts with their licence).
+    use_feder_inter(&mut fonts);
     // Default proportional text in widgets uses the UI font.
     if let Some(ui) = fonts.families.get(&FontFamily::Name(UI.into())).cloned() {
         fonts.families.insert(FontFamily::Proportional, ui);
@@ -542,6 +545,22 @@ pub(super) fn font_definitions_impl(
     bound.retain(|f| fonts.families.get(&FontFamily::Name(f.as_str().into())).is_some_and(|c| !c.is_empty()));
     crate::fonts::set_bound(bound);
     fonts
+}
+
+/// Puts Inter first in the interface chains (regular and bold), keeping the rest as fallback.
+fn use_feder_inter(fonts: &mut FontDefinitions) {
+    const INTER: &str = "feder-inter";
+    const INTER_SEMIBOLD: &str = "feder-inter-semibold";
+    fonts.font_data.insert(INTER.into(), Arc::new(FontData::from_static(include_bytes!("../../../../../wordcraft/assets/fonts/Inter-Regular.ttf"))));
+    fonts
+        .font_data
+        .insert(INTER_SEMIBOLD.into(), Arc::new(FontData::from_static(include_bytes!("../../../../../wordcraft/assets/fonts/Inter-SemiBold.ttf"))));
+    for (role, key) in [(UI, INTER), (UI_BOLD, INTER_SEMIBOLD)] {
+        if let Some(chain) = fonts.families.get_mut(&FontFamily::Name(role.into())) {
+            chain.retain(|k| k != key);
+            chain.insert(0, key.to_string());
+        }
+    }
 }
 
 /// Builds one role family's chain: the loaded system face (or its role fallback), egui's bundled

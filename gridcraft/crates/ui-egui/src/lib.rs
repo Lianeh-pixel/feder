@@ -15,6 +15,14 @@ pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
     ..craft_update::suite::GRIDCRAFT
 };
 
+pub mod feder_name;
+
+/// Feder: cells show German numbers and dates, and new workbooks and sheets are called Mappe1 and
+/// Tabelle1. Call it before the first workbook is made (the app's `new` calls it too).
+pub fn feder_german() {
+    gridcraft_engine::core::region::set_active(gridcraft_engine::core::region::lookup("de-DE"));
+    gridcraft_engine::model::workbook::use_german_sheet_names(true);
+}
 pub mod backstage;
 mod border_preview;
 mod cell_pictures;

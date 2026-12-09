@@ -21,6 +21,7 @@ pub mod io;
 pub mod keys;
 pub mod links;
 pub mod media_refs;
+pub mod odp;
 pub mod recovery;
 pub mod sample;
 pub mod sounds;
@@ -384,7 +385,7 @@ impl Default for Prefs {
             author: "Presenter".into(),
             undo_limit: 500,
             recovery_minutes: 1.0,
-            units: deckcraft_geom::Unit::Inches,
+            units: deckcraft_geom::Unit::Centimeters,
         }
     }
 }

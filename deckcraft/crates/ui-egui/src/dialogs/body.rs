@@ -1398,7 +1398,9 @@ fn dlg_preferences(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
         let label = ui.label("Ihr Name (Kommentare):");
         // Name the field for assistive technology; a bare text edit next to a label is an
         // unnamed input in egui 0.37's accessibility tree.
-        let _ = ui.add(egui::TextEdit::singleline(&mut app.session.prefs.author)).labelled_by(label.id);
+        if ui.add(egui::TextEdit::singleline(&mut app.session.prefs.author)).labelled_by(label.id).changed() {
+            crate::feder_name::store(&app.session.prefs.author);
+        }
     });
     let (ok, cancel) = buttons(ui, "Fertig");
     if cancel {

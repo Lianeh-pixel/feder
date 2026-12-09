@@ -13,6 +13,7 @@ pub(super) fn design(app: &mut SlideApp, ui: &mut Ui) {
     crate::widgets::group_t(ui, "Designs", |ui| {
         let sel = themes.iter().position(|th| th.name == cur);
         let names: Vec<String> = themes.iter().map(|t| t.name.clone()).collect();
+        let labels: Vec<String> = names.iter().map(|n| theme_label(n)).collect();
         if let Some(i) = widgets::gallery(
             ui,
             themes.len(),
@@ -23,7 +24,7 @@ pub(super) fn design(app: &mut SlideApp, ui: &mut Ui) {
                     paint_theme_tile(p, r, th);
                 }
             },
-            |i| names.get(i).cloned().unwrap_or_default(),
+            |i| labels.get(i).cloned().unwrap_or_default(),
         ) && let Some(n) = names.get(i)
         {
             run(app, "design.theme", json!({"name": n}));
@@ -36,7 +37,7 @@ pub(super) fn design(app: &mut SlideApp, ui: &mut Ui) {
     if let Some(th) = app.session.active().and_then(|d| d.doc.masters.first().map(|m| m.theme.clone())) {
         let variants = deckcraft_model::theme::theme_variants(&th);
         let tiles: Vec<deckcraft_model::Theme> = variants.iter().map(|c| deckcraft_model::Theme { colors: c.clone(), ..th.clone() }).collect();
-        let names: Vec<String> = variants.iter().map(|c| c.name.clone()).collect();
+        let names: Vec<String> = variants.iter().map(|c| theme_label(&c.name)).collect();
         let sel = variants.iter().position(|c| c.colors == th.colors.colors);
         crate::widgets::group_t(ui, "Varianten", |ui| {
             if let Some(i) = widgets::gallery(
@@ -70,7 +71,7 @@ pub(super) fn design(app: &mut SlideApp, ui: &mut Ui) {
                             theme::to_color32(*c),
                         );
                     }
-                    p.text(rect.min + vec2(104.0, 10.0), Align2::LEFT_CENTER, &cs.name, theme::font(12.0), Tokens::of(ui).text);
+                    p.text(rect.min + vec2(104.0, 10.0), Align2::LEFT_CENTER, theme_label(&cs.name), theme::font(12.0), Tokens::of(ui).text);
                     if resp.clicked() {
                         run(app, "design.colors", json!({"name": cs.name}));
                         ui.close();
@@ -168,4 +169,34 @@ pub fn paint_theme_tile(p: &egui::Painter, r: Rect, th: &deckcraft_model::Theme)
         let c = theme::to_color32(th.colors.colors.get(4 + k).copied().unwrap_or(deckcraft_color::Rgba::BLACK));
         p.rect_filled(Rect::from_min_size(pos2(r.min.x + 8.0 + k as f32 * w, r.max.y - 11.0), vec2(w - 1.5, 5.0)), CornerRadius::ZERO, c);
     }
+}
+
+/// German display name for a built-in theme or colour scheme. The stored name stays the same.
+pub fn theme_label(name: &str) -> String {
+    const DE: &[(&str, &str)] = &[
+        ("Harbor", "Hafen"),
+        ("Ember", "Glut"),
+        ("Meadow", "Wiese"),
+        ("Nocturne", "Nachtblau"),
+        ("Paper", "Papier"),
+        ("Coral Reef", "Korallenriff"),
+        ("Slate", "Schiefer"),
+        ("Grayscale", "Graustufen"),
+        ("Sunset", "Sonnenuntergang"),
+        ("Forest", "Wald"),
+        ("Ocean", "Ozean"),
+        ("Berry", "Beere"),
+    ];
+    for (en, de) in DE {
+        if name == *en {
+            return (*de).to_string();
+        }
+        if let Some(rest) = name.strip_prefix(en)
+            && rest.starts_with(' ')
+            && rest.trim().chars().all(|c| c.is_ascii_digit())
+        {
+            return format!("{de}{rest}");
+        }
+    }
+    name.to_string()
 }

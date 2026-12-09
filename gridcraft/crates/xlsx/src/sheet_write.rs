@@ -387,9 +387,8 @@ fn write_sheet_printing<'a>(s: &mut String, sheet: &'a Sheet, rels: &mut Rels, o
     let _ =
         write!(s, "<pageMargins left=\"{}\" right=\"{}\" top=\"{}\" bottom=\"{}\" header=\"{}\" footer=\"{}\"/>", m(0), m(1), m(2), m(3), m(4), m(5));
     s.push_str("<pageSetup");
-    if let Some(id) = paper_id(&p.paper)
-        && id != 1
-    {
+    // Always written: an absent paperSize reads back as the default paper (A4).
+    if let Some(id) = paper_id(&p.paper) {
         let _ = write!(s, " paperSize=\"{id}\"");
     }
     if p.scale != 100 && (10..=400).contains(&p.scale) {

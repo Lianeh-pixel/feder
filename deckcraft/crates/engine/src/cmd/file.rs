@@ -165,6 +165,12 @@ fn open_other(name: &str, bytes: &[u8]) -> Result<(Presentation, Vec<String>, Ve
         probe_clips(&mut p);
         return Ok((p, lost_slides, warnings));
     }
+    if crate::odp::sniff(bytes) {
+        // What a LibreOffice file loses (drawings, effects) is not damage: no repaired copy.
+        let (mut p, _lost) = crate::odp::import(bytes)?;
+        deckcraft_format::repair(&mut p);
+        return Ok((p, vec![], vec![]));
+    }
     if deckcraft_pptx::is_encrypted(bytes) {
         return Err(EngineError::Other(format!("{name} is password-protected. Feder Folie can't open password-protected presentations yet.")));
     }
@@ -398,7 +404,7 @@ pub fn pdf_options(p: &Value, count: usize) -> Result<deckcraft_pdf::PdfOptions>
         "landscape" => true,
         other => return Err(bad("file.export", format!("orientation “{other}” isn't portrait or landscape"))),
     };
-    let paper = str_param(p, "paper").unwrap_or("letter");
+    let paper = str_param(p, "paper").unwrap_or("a4");
     o.paper = deckcraft_pdf::paper_size(paper, landscape).ok_or_else(|| {
         let ids: Vec<&str> = deckcraft_pdf::PAPERS.iter().map(|p| p.0).collect();
         bad("file.export", format!("paper “{paper}” isn't one of {}", ids.join(", ")))
