@@ -5,15 +5,15 @@
   <id>ai.storyteller.pdfcraft</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT OR Apache-2.0</project_license>
-  <name>PdfCraft</name>
-  <summary>Read, organize, combine, split and secure PDFs</summary>
+  <name>Feder Leser</name>
+  <summary>Read, highlight, fill in and sign PDFs</summary>
   <developer id="ai.storyteller">
-    <name>Learning Machines LLC</name>
+    <name>Feder</name>
   </developer>
   <description>
     <p>
-      PdfCraft is an open-source PDF workbench. Read, comment on, fill in and sign PDFs;
-      organize, combine and split pages; edit, redact, protect and export documents.
+      Feder Leser is a calm, open-source PDF reader: read, highlight, add notes, fill in forms and sign,
+      with the table of contents, your own bookmarks and a two-page reading mode.
     </p>
   </description>
   <launchable type="desktop-id">ai.storyteller.pdfcraft.desktop</launchable>

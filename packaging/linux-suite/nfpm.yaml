@@ -1,4 +1,4 @@
-# Gemeinsames Paket für Feder Text, Feder Tabelle und Feder Folie. build.sh setzt die
+# Gemeinsames Paket für Feder Text, Feder Tabelle, Feder Folie und Feder Leser. build.sh setzt die
 # Dateiliste unter `contents:` ein und exportiert VERSION und NFPM_ARCH.
 name: feder-office
 arch: ${NFPM_ARCH}
@@ -13,23 +13,27 @@ vendor: Feder
 homepage: https://github.com/Lianeh-pixel/feder
 license: MIT OR Apache-2.0
 description: |-
-  Feder Office: Feder Text (Textverarbeitung), Feder Tabelle (Tabellenkalkulation)
-  und Feder Folie (Präsentationen) in einem Paket. Öffnet und speichert Word-, Excel-
-  und PowerPoint-Dateien sowie LibreOffice-Tabellen; enthält ein deutsches Wörterbuch.
+  Feder Office: Feder Text (Textverarbeitung), Feder Tabelle (Tabellenkalkulation),
+  Feder Folie (Präsentationen) und Feder Leser (PDF-Leser, Standardprogramm für PDFs)
+  in einem Paket. Öffnet und speichert Word-, Excel- und PowerPoint-Dateien sowie
+  LibreOffice-Tabellen; enthält ein deutsches Wörterbuch.
 
 # Die Einzelpakete enthalten dieselben Dateien.
 conflicts:
   - feder-text
   - feder-tabelle
   - feder-folie
+  - feder-leser
 replaces:
   - feder-text
   - feder-tabelle
   - feder-folie
+  - feder-leser
 provides:
   - feder-text
   - feder-tabelle
   - feder-folie
+  - feder-leser
 
 overrides:
   deb:
@@ -71,5 +75,5 @@ overrides:
 contents:
 
 scripts:
-  postinstall: ../../wordcraft/packaging/linux/postinst.sh
-  postremove: ../../wordcraft/packaging/linux/postinst.sh
+  postinstall: postinst.sh
+  postremove: postrm.sh

@@ -7,16 +7,16 @@ use craft::behavior::IconId;
 use craft::behavior::{DisplayOrder, ItemSource, SizeHint};
 use craft::keymap::CommandRef;
 use craft::theme::TypeRole;
-use craft::theme::variant::{Tone, Variant};
+
 use craft::ui::buttons::{Button, IconButton};
-use craft::ui::contract::Gap;
+
 use craft::ui::contract::{ActivateOn, CollectionEvent, Pad, Props as _, RowAlign, Show as _, ShowCollection as _, ShowContainer as _, clicked};
 use craft::ui::display::{PictureSize, Text};
 use craft::ui::layout_components::{Row, Stack};
 use craft::ui::list::ThumbSize;
-use craft::ui::notices::Notice;
+
 use craft::ui::runtime::env::Env;
-use craft::ui::sections::{HeaderStrength, Section};
+
 use craft::ui::shell::{RecentFile, StartAction, StartPlace, StartScreen};
 use craft::ui::style::{DataColor, SurfaceKind};
 use craft::ui::tile_grid::{CaptionPlace, GridZoom, Tile, TileGrid, TilePartEvent};
@@ -142,25 +142,29 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     let pinned_tools: Vec<&'static ToolGroup> = app.pinned_tools.iter().filter_map(|id| catalog::group(id)).collect();
     let recommended: Vec<&'static ToolGroup> = RECOMMENDED.iter().filter(|id| !app.is_tool_pinned(id)).filter_map(|id| catalog::group(id)).collect();
     // Embedded mode (#2490) leaves the community card out, as closing it does.
-    let community_card = !app.community_card_closed && !app.embedded;
+    // Feder Leser: no community card, no tool tiles; open a PDF or pick a recent one.
+    let community_card = false;
+    let _ = (&pinned_tools, &recommended);
     let asked = RefCell::new(Vec::new());
 
     // PLAN: assumed fields `recent_view: RecentView` and `recent_sort: RecentSort` on PdfCraftApp (pdf-hub-w1).
     let (mut view, mut sort) = (app.recent_view, app.recent_sort);
-    let mut screen = StartScreen::new(craft::ui::contract::Bind::bound(&mut view), craft::ui::contract::Bind::bound(&mut sort), &files)
+    let screen = StartScreen::new(craft::ui::contract::Bind::bound(&mut view), craft::ui::contract::Bind::bound(&mut sort), &files)
         .max_recent(app.recent_limit)
         // Production's start screen: heading-strength section titles (Clear recent beside Recent) and the pinned
         // folders above the recent files.
         .heading_sections()
         .pinned_first()
         .offers_new(false)
-        // Open is in the title bar, as in production.
         .offers_open(false)
         .pinned_title(tl!("Folders").to_string())
-        .drop_hint(tl!("Files you open in PdfCraft appear here. Drop a PDF anywhere to open it.").to_string())
+        .drop_hint("PDFs, die du öffnest, erscheinen hier. Zieh ein PDF in das Fenster, um es zu öffnen.".to_string())
         .section(StartPlace::BeforeRecent, |ui, _| {
-            let _ = Text::new(tl!("Welcome to PdfCraft").to_string()).role(TypeRole::Display).show(ui);
-            let _ = Text::new(tl!("An open-source PDF workbench — local, private, and scriptable.").to_string()).show(ui);
+            let _ = Text::new("Willkommen bei Feder Leser".to_string()).role(TypeRole::Display).show(ui);
+            let _ = Text::new("PDFs lesen, markieren, ausfüllen und unterschreiben.".to_string()).show(ui);
+            if clicked(&Button::new("PDF öffnen …".to_string()).variant(craft::theme::Variant::PRIMARY).icon(IconId::new("folder_open")).show(ui)) {
+                asked.borrow_mut().push(Asked::Open);
+            }
             if community_card {
                 Stack::new().label(tl!("Join the ArtCraft community")).fill_width().surface(SurfaceKind::Raised).pad(Pad::Regular).show(
                     ui,
@@ -187,45 +191,14 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
                     },
                 );
             }
-            Stack::new().label(tl!("Recommended tools")).fill_width().surface(SurfaceKind::Raised).pad(Pad::Regular).show(ui, |ui, _| {
-                let _ = Text::new(tl!("Recommended tools").to_string()).role(TypeRole::Heading).show(ui);
-                recommended_grid(ui, &recommended, &asked);
-            });
-            // The heading is the page's, with "Pin a tool…" at its end, as the framework's own sections show theirs.
-            let _ = Section::fixed(tl!("Pinned Tools").to_string())
-                .strength(HeaderStrength::Heading)
-                .quiet_header()
-                .header_gap(Gap::Section)
-                .controls(|ui, _| {
-                    if Button::new(tl!("Pin a tool…").to_string())
-                        .id_salt("pin-a-tool")
-                        .variant(Variant::GHOST)
-                        .icon(IconId::new("pin"))
-                        .show(ui)
-                        .clicks
-                        > 0
-                    {
-                        asked.borrow_mut().push(Asked::PinTools);
-                    }
-                })
-                .show(ui, |ui, _| {
-                    if pinned_tools.is_empty() {
-                        let _ = Notice::new(Tone::Neutral, tl!("Pin your favorite tools here for quick access.").to_string()).show(ui);
-                    } else {
-                        tool_grid(ui, tl!("Pinned Tools"), &pinned_tools, true, &asked);
-                    }
-                });
         })
         .section(StartPlace::AfterSections, |ui, _| {
-            let _ = Text::new(tl!("Privacy").to_uppercase()).role(TypeRole::Label).show(ui);
-            let _ =
-                Text::new(tl!("PdfCraft works offline. No telemetry, no account, and no cloud processing unless you add a provider.").to_string())
-                    .show(ui);
+            let _ = Text::new("DATENSCHUTZ".to_string()).role(TypeRole::Label).show(ui);
+            let _ = Text::new("Feder Leser arbeitet ohne Internet: keine Datenübertragung, kein Konto.".to_string()).show(ui);
         });
+    // Feder Leser keeps the start page to the recent files.
     #[cfg(not(target_arch = "wasm32"))]
-    {
-        screen = screen.pinned(&pinned_folders);
-    }
+    let _ = &pinned_folders;
     let actions = screen.show(ui).actions;
     app.recent_view = view;
     app.recent_sort = sort;

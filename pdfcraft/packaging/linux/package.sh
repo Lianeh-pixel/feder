@@ -29,7 +29,8 @@ HERE="$ROOT/packaging/linux"
 APP_ID=ai.storyteller.pdfcraft
 
 SKIP_BUILD=0
-FORMATS="appimage deb rpm tar cli"
+# Feder Leser: deb, rpm and the .tar.gz the shared Feder Office package is built from.
+FORMATS="deb rpm tar"
 ARCH_TAR_DIR=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -48,14 +49,14 @@ case "$ARCH" in
   aarch64 | arm64) ARCH=aarch64; DEB_ARCH=arm64 ;;
   *) echo "unsupported architecture $ARCH" >&2; exit 2 ;;
 esac
-export PDFCRAFT_MAINTAINER="${PDFCRAFT_MAINTAINER:-PdfCraft maintainers <pdfcraft@storyteller.ai>}"
+export PDFCRAFT_MAINTAINER="${PDFCRAFT_MAINTAINER:-Feder <feder@users.noreply.github.com>}"
 IS_NIGHTLY=0
 if [[ "${PDFCRAFT_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]; then
   IS_NIGHTLY=1
   export PDFCRAFT_BUILD_CHANNEL=nightly-v1
 fi
 LABEL_SUFFIX="${PDFCRAFT_BUILD_LABEL:+-$PDFCRAFT_BUILD_LABEL}"
-BASENAME="pdfcraft-$VERSION$LABEL_SUFFIX-linux-$ARCH"
+BASENAME="feder-leser-$VERSION$LABEL_SUFFIX-linux-$ARCH"
 
 if [[ -n "$ARCH_TAR_DIR" && "$IS_NIGHTLY" != 1 ]]; then
   echo "error: --arch-tar-dir is only for Nightly builds" >&2
@@ -94,8 +95,7 @@ mkdir -p "$STAGE/usr/share/icons"
 cp -R "$ROOT/assets/app-icon/hicolor" "$STAGE/usr/share/icons/"
 mkdir -p "$STAGE/usr/share/doc/pdfcraft"
 copy_docs "$STAGE/usr/share/doc/pdfcraft"
-# OCR models: the app finds them at <bin>/../share/pdfcraft/models, so in every format below.
-stage_models "$STAGE/usr/share/pdfcraft/models"
+# Feder Leser has no text recognition, so it ships without the OCR models.
 
 if command -v desktop-file-validate >/dev/null; then
   desktop-file-validate "$STAGE/usr/share/applications/$APP_ID.desktop"
@@ -154,7 +154,7 @@ if has deb || has rpm; then
   export RELEASE="1${PDFCRAFT_BUILD_LABEL:+.$PDFCRAFT_BUILD_LABEL}"
   export NFPM_ARCH="$DEB_ARCH"
   NFPM_STAGE="$STAGE"
-  export NFPM_NAME="pdfcraft"
+  export NFPM_NAME="feder-leser"
   export NFPM_BIN="pdfcraft"
   export NFPM_CLI="pdfcraft-cli"
   if [[ "$IS_NIGHTLY" = 1 ]]; then

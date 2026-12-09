@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Ein gemeinsames Linux-Paket "feder-office" für Feder Text, Feder Tabelle und Feder Folie
-# (.rpm für Fedora, dazu .deb), aus den drei .tar.gz, die <app>/packaging/linux/package.sh baut.
+# Ein gemeinsames Linux-Paket "feder-office" für Feder Text, Feder Tabelle, Feder Folie und
+# Feder Leser (.rpm für Fedora, dazu .deb), aus den .tar.gz, die <app>/packaging/linux/package.sh baut.
 #
-#   packaging/linux-suite/build.sh <feder-text…tar.gz> <feder-tabelle…tar.gz> <feder-folie…tar.gz> [--out DIR]
+#   packaging/linux-suite/build.sh <feder-text…tar.gz> <feder-tabelle…tar.gz> <feder-folie…tar.gz> [<feder-leser…tar.gz>] [--out DIR]
 #
 # Das deutsche Wörterbuch liegt nur einmal im Paket (/usr/share/feder/woerterbuch); jedes
 # Programm findet es über einen Verweis an seinem gewohnten Ort (/usr/share/<programm>/woerterbuch).
@@ -19,8 +19,8 @@ while [[ $# -gt 0 ]]; do
     *) TARS+=("$1"); shift ;;
   esac
 done
-if [[ ${#TARS[@]} -ne 3 ]]; then
-  echo "drei .tar.gz erwartet (Text, Tabelle, Folie)" >&2
+if [[ ${#TARS[@]} -lt 3 || ${#TARS[@]} -gt 4 ]]; then
+  echo "drei oder vier .tar.gz erwartet (Text, Tabelle, Folie, optional Leser)" >&2
   exit 2
 fi
 command -v "${NFPM:-nfpm}" >/dev/null || { echo "nfpm fehlt (https://nfpm.goreleaser.com/install/)" >&2; exit 1; }

@@ -19,7 +19,9 @@ impl PdfCraftApp {
     /// Whether the app asks for a newer release on its first frame (off until the desktop app turns it on).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn set_startup_update_check(&mut self, on: bool) {
-        self.startup_check = on;
+        // Feder Leser asks nobody for updates: its releases come with the Feder installer.
+        let _ = on;
+        self.startup_check = false;
     }
 
     /// Help ▸ Check for updates: ask for the latest release. The result dialog opens while the

@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=PdfCraft
-GenericName=PDF Editor
-Comment=Read, organize, combine, split and secure PDFs
+Name=Feder Leser
+GenericName=PDF-Leser
+Comment=PDFs lesen, markieren, ausfüllen und unterschreiben
 Exec=pdfcraft %U
 TryExec=pdfcraft
 Icon=ai.storyteller.pdfcraft
@@ -10,5 +10,5 @@ Terminal=false
 StartupNotify=true
 StartupWMClass=ai.storyteller.pdfcraft
 Categories=Office;Viewer;
-Keywords=pdf;viewer;editor;annotate;sign;forms;merge;split;
+Keywords=pdf;leser;lesen;markieren;formular;unterschreiben;viewer;
 MimeType=application/pdf;

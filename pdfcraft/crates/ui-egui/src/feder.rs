@@ -408,7 +408,7 @@ pub(crate) fn left_panel(app: &mut PdfCraftApp, ui: &mut Ui) {
     ui.painter().rect_filled(seg, CornerRadius::same(9), Color32::from_rgb(0xee, 0xf2, 0xf2));
     for (i, (tab, label)) in [(LeftTab::Contents, "Inhalt"), (LeftTab::Bookmarks, "Lesezeichen")].into_iter().enumerate() {
         let half = Rect::from_min_size(pos2(seg.left() + 3.0 + i as f32 * (seg.width() - 6.0) / 2.0, seg.top() + 3.0), vec2((seg.width() - 6.0) / 2.0, 28.0));
-        let resp = ui.interact(half, ui.id().with(("feder-left-tab", i)), Sense::click());
+        let resp = ui.interact(half, ui.scope_id().with(("feder-left-tab", i)), Sense::click());
         let on = app.feder.left_tab == tab;
         if on {
             ui.painter().rect_filled(half, CornerRadius::same(7), Color32::WHITE);
@@ -461,7 +461,7 @@ fn bookmarks(app: &mut PdfCraftApp, ui: &mut Ui) {
             ui.painter().text(row.left_center() + vec2(12.0, 0.0), Align2::LEFT_CENTER, format!("Seite {}", mark.page + 1), FontId::proportional(13.0), MUTED);
             ui.painter().text(row.left_center() + vec2(78.0, 0.0), Align2::LEFT_CENTER, &mark.title, FontId::proportional(14.0), TEXT);
             let x = Rect::from_center_size(row.right_center() - vec2(16.0, 0.0), vec2(22.0, 22.0));
-            let xr = ui.interact(x, ui.id().with(("feder-mark-x", mark.page)), Sense::click());
+            let xr = ui.interact(x, ui.scope_id().with(("feder-mark-x", mark.page)), Sense::click());
             if resp.hovered() || xr.hovered() {
                 ui.painter().text(x.center(), Align2::CENTER_CENTER, "×", FontId::proportional(16.0), MUTED);
             }
