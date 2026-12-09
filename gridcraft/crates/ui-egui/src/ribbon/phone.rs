@@ -49,7 +49,12 @@ enum Face {
 /// Was unter dem Namen steht: ob die Mappe gespeichert ist.
 fn save_state(app: &SheetApp) -> &'static str {
     let dirty = app.session.active().is_some_and(|d| d.is_dirty());
-    if app.ui.autosave {
+    // Auf dem Handy speichert die App von selbst, sobald das Dokument einen Ort hat.
+    if app.session.active().is_some_and(|d| d.path.is_none()) {
+        "Noch nicht gespeichert"
+    } else if app.phone {
+        if dirty { "Wird gespeichert …" } else { "Automatisch gespeichert" }
+    } else if app.ui.autosave {
         if dirty { "Wird gespeichert …" } else { "Automatisch gespeichert" }
     } else if dirty {
         "Nicht gespeicherte Änderungen"
@@ -80,11 +85,23 @@ pub fn top_bar(app: &mut SheetApp, ui: &mut Ui) {
             let title = app.session.active().map(|d| d.display_title()).unwrap_or_default();
             let title = title.rsplit_once('.').map_or(title.as_str(), |(stem, _)| stem).to_string();
             let state = save_state(app);
-            ui.allocate_ui_with_layout(vec2(title_w, TOP_H), egui::Layout::top_down(egui::Align::Min).with_main_align(egui::Align::Center), |ui| {
+            // Name und Speicherstand; Antippen öffnet die Datei-Seite.
+            let name_area = ui.allocate_ui_with_layout(vec2(title_w, TOP_H), egui::Layout::top_down(egui::Align::Min).with_main_align(egui::Align::Center), |ui| {
                 ui.spacing_mut().item_spacing = vec2(0.0, 1.0);
-                ui.add(egui::Label::new(RichText::new(title).font(theme::ui_bold(16.5)).color(white)).truncate());
-                ui.add(egui::Label::new(RichText::new(state).font(theme::ui_font(11.5)).color(dim)).truncate());
+                ui.add(egui::Label::new(RichText::new(title).font(theme::ui_bold(16.5)).color(white)).truncate().selectable(false));
+                ui.add(egui::Label::new(RichText::new(state).font(theme::ui_font(11.5)).color(dim)).truncate().selectable(false));
             });
+            if ui.interact(name_area.response.rect, egui::Id::new("phone_title"), Sense::click()).clicked() {
+                app.phone_file = true;
+                app.phone_sheet = false;
+            }
+            // Speichern: eine neue Mappe fragt einmal nach dem Ort, danach speichert sie von selbst.
+            if button(ui, Face::Icon(Icon::Save), "Speichern", true, false, white, pressed, pressed) && app.commit_edit(0, 0, false, false) {
+                if let Some(hint) = &app.phone_save {
+                    hint();
+                }
+                app.run_or_alert("file.save", json!({}));
+            }
             let can_undo = gridcraft_engine::cmd::can_undo(&app.session).is_ok();
             let can_redo = gridcraft_engine::cmd::can_redo(&app.session).is_ok();
             let undo_ink = if can_undo { white } else { off };
@@ -95,9 +112,6 @@ pub fn top_bar(app: &mut SheetApp, ui: &mut Ui) {
             let redo_ink = if can_redo { white } else { off };
             if button(ui, Face::Icon(Icon::Redo), "Wiederholen", can_redo, false, redo_ink, pressed, pressed) && app.commit_edit(0, 0, false, false) {
                 app.run_or_alert("edit.redo", json!({}));
-            }
-            if button(ui, Face::Icon(Icon::More), "Alle Funktionen", true, app.phone_sheet, white, pressed, pressed) {
-                app.phone_sheet = !app.phone_sheet;
             }
         });
     });
@@ -165,26 +179,231 @@ pub fn bottom_bar(app: &mut SheetApp, ui: &mut Ui) {
         });
 }
 
-/// Das Fenster von unten mit allen Funktionen: das Menüband mit seinen Reitern.
+/// Das Fenster von unten (▲) mit den Funktionen fürs Handy: Reiter Schrift, Zellen, Einfügen, Daten, darunter
+/// wenige große Knöpfe (Lias Auswahl, Entwurf „Funktionen auf dem Handy“).
 pub fn sheet(app: &mut SheetApp, ui: &mut Ui) {
+    use crate::phone_kit::{self as kit, Btn};
+    use super::controls::{act, theme_colors};
     if !app.phone_sheet {
         return;
     }
-    let t = Tokens::get(ui.ctx());
-    // So hoch wie das Menüband mit Griff: der Rest bleibt für die Tabelle.
-    let h = 18.0 + 34.0 + 108.0 + 8.0;
-    egui::Panel::bottom("phone_sheet").exact_size(h).frame(egui::Frame::NONE.fill(t.window).stroke(egui::Stroke::new(1.0, t.separator))).show(
-        ui,
-        |ui| {
-            // Griff zum Schließen.
-            let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::click());
-            ui.painter().rect_filled(Rect::from_center_size(r.center(), vec2(40.0, 4.0)), 2.0, t.separator);
-            if resp.clicked() {
-                app.phone_sheet = false;
+    let k = kit::Kit::new(Color32::from_rgb(0x1d, 0x7a, 0x5f), Color32::from_rgb(0xdc, 0xee, 0xe8));
+    let h = (ui.ctx().content_rect().height() * 0.46).clamp(250.0, 340.0);
+    egui::Panel::bottom("phone_sheet").exact_size(h).frame(egui::Frame::NONE.fill(Color32::WHITE).stroke(egui::Stroke::new(1.0, k.line))).show(ui, |ui| {
+        if kit::grab(ui, &k) {
+            app.phone_sheet = false;
+        }
+        let tab = kit::chips(ui, &k, "grid", &["Schrift", "Zellen", "Einfügen", "Daten"]);
+        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+            let ic = |icon: Icon| move |p: &egui::Painter, r: Rect, c: Color32| icons::paint(p, r, icon, c);
+            let st = active_style(app);
+            match tab {
+                0 => {
+                    kit::label(ui, &k, "Schrift");
+                    let size = if st.font.size.fract() == 0.0 { format!("{}", st.font.size as i32) } else { format!("{}", st.font.size) };
+                    if let Some((i, resp)) = kit::fields(ui, &k, "font", &[(st.font.name.as_str(), 3.0), (size.as_str(), 1.0)]) {
+                        kit::remember(ui, if i == 0 { "font" } else { "fontsize" }, Some(resp.rect));
+                    }
+                    kit::popup(ui, "font", |ui| {
+                        for f in super::home::FONTS {
+                            if ui.button(*f).clicked() {
+                                act(app, "home.fontName", json!({"name": f}));
+                                ui.close();
+                            }
+                        }
+                    });
+                    kit::popup(ui, "fontsize", |ui| {
+                        for s in [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36, 48, 72] {
+                            if ui.button(s.to_string()).clicked() {
+                                act(app, "home.fontSize", json!({"size": s}));
+                                ui.close();
+                            }
+                        }
+                    });
+                    let (fill, color, border) = (ic(Icon::Fill), ic(Icon::FontColor), ic(Icon::Borders));
+                    let hit = kit::buttons(
+                        ui,
+                        &k,
+                        "font",
+                        3,
+                        &[Btn::text("F", 20.0, "Fett", st.font.bold), Btn::text("K", 20.0, "Kursiv", st.font.italic), Btn::text("U", 20.0, "Unterstrichen", st.font.underline != gridcraft_engine::model::Underline::None)],
+                    );
+                    if let Some((i, _)) = hit {
+                        act(app, ["home.bold", "home.italic", "home.underline"][i], json!({}));
+                    }
+                    let hit = kit::buttons(ui, &k, "colors", 3, &[Btn::icon(&fill, "Füllfarbe", false), Btn::icon(&color, "Schriftfarbe", false), Btn::icon(&border, "Rahmen", false)]);
+                    if let Some((i, resp)) = hit {
+                        kit::remember(ui, ["fill", "fontcolor", "borders"][i], Some(resp.rect));
+                    }
+                    let colors = theme_colors(app);
+                    kit::popup(ui, "fill", |ui| {
+                        if let Some(c) = crate::widgets::color_palette(ui, &colors, "Keine Füllung") {
+                            if c != "none" {
+                                app.grid.last_fill = c.clone();
+                            }
+                            act(app, "home.fillColor", json!({"color": c}));
+                            ui.close();
+                        }
+                    });
+                    kit::popup(ui, "fontcolor", |ui| {
+                        if let Some(c) = crate::widgets::color_palette(ui, &colors, "Automatisch") {
+                            if c != "none" {
+                                app.grid.last_font_color = c.clone();
+                            }
+                            act(app, "home.fontColor", json!({"color": if c == "none" { "auto".to_string() } else { c }}));
+                            ui.close();
+                        }
+                    });
+                    kit::popup(ui, "borders", |ui| {
+                        for (label, preset) in [
+                            ("Alle Rahmenlinien", "all"),
+                            ("Außenrahmen", "outside"),
+                            ("Dicke Rahmenlinie außen", "thickOutside"),
+                            ("Untere Rahmenlinie", "bottom"),
+                            ("Rahmenlinie unten doppelt", "doubleBottom"),
+                            ("Keine Rahmenlinie", "none"),
+                        ] {
+                            if ui.button(label).clicked() {
+                                app.grid.last_border = preset.to_string();
+                                act(app, "home.borders", json!({"preset": preset}));
+                                ui.close();
+                            }
+                        }
+                    });
+                }
+                1 => {
+                    kit::label(ui, &k, "Ausrichtung");
+                    let (l, c, r, w, m) = (ic(Icon::AlignLeft), ic(Icon::AlignCenter), ic(Icon::AlignRight), ic(Icon::Wrap), ic(Icon::Merge));
+                    let hit = kit::buttons(
+                        ui,
+                        &k,
+                        "align",
+                        5,
+                        &[
+                            Btn::icon(&l, "Linksbündig", st.align.h == HAlign::Left),
+                            Btn::icon(&c, "Zentriert", st.align.h == HAlign::Center),
+                            Btn::icon(&r, "Rechtsbündig", st.align.h == HAlign::Right),
+                            Btn::icon(&w, "Zeilenumbruch", st.align.wrap),
+                            Btn::icon(&m, "Verbinden und zentrieren", false),
+                        ],
+                    );
+                    if let Some((i, _)) = hit {
+                        act(app, ["home.alignLeft", "home.alignCenter", "home.alignRight", "home.wrapText", "home.mergeCenter"][i], json!({}));
+                    }
+                    kit::label(ui, &k, "Zahlenformat");
+                    let hit = kit::buttons(
+                        ui,
+                        &k,
+                        "number",
+                        4,
+                        &[Btn::text("Standard", 14.0, "Standard", false), Btn::text("€", 19.0, "Euro", false), Btn::text("%", 19.0, "Prozent", false), Btn::text("Datum", 14.0, "Datum", false)],
+                    );
+                    if let Some((i, _)) = hit {
+                        match i {
+                            0 => act(app, "home.numberFormat", json!({"format": "General"})),
+                            1 => act(app, "home.numberFormat", json!({"code": "#,##0.00 \"€\""})),
+                            2 => act(app, "home.numberFormat", json!({"format": "Percentage"})),
+                            _ => act(app, "home.numberFormat", json!({"format": "Short Date"})),
+                        }
+                    }
+                    kit::label(ui, &k, "Zeilen und Spalten");
+                    let (row, col, del, width) = (ic(Icon::Insert), ic(Icon::Plus), ic(Icon::Delete), ic(Icon::TextColumns));
+                    let hit = kit::tiles(ui, &k, "rows", &[(&row, "Zeile +", true), (&col, "Spalte +", true), (&del, "Löschen", true), (&width, "Breite", true)]);
+                    if let Some((i, resp)) = hit {
+                        match i {
+                            0 => act(app, "home.insertRows", json!({})),
+                            1 => act(app, "home.insertColumns", json!({})),
+                            2 => kit::remember(ui, "delete", Some(resp.rect)),
+                            _ => {
+                                app.phone_sheet = false;
+                                app.open_dialog("columnWidth", json!({}));
+                            }
+                        }
+                    }
+                    kit::popup(ui, "delete", |ui| {
+                        for (label, id) in [("Zeilen löschen", "home.deleteRows"), ("Spalten löschen", "home.deleteColumns")] {
+                            if ui.button(label).clicked() {
+                                act(app, id, json!({}));
+                                ui.close();
+                            }
+                        }
+                    });
+                }
+                2 => {
+                    let (chart, pic) = (ic(Icon::Chart), ic(Icon::Picture));
+                    let hit = kit::tiles(ui, &k, "insert", &[(&chart, "Diagramm", true), (&pic, "Bild", true)]);
+                    if let Some((i, resp)) = hit {
+                        if i == 0 {
+                            kit::remember(ui, "chart", Some(resp.rect));
+                        } else {
+                            app.phone_sheet = false;
+                            app.open_dialog("insertPicture", json!({"placement": "overCells"}));
+                        }
+                    }
+                    kit::popup(ui, "chart", |ui| {
+                        for (label, kind) in [("Säulen", "column"), ("Balken", "bar"), ("Linie", "line"), ("Kreis", "pie")] {
+                            if ui.button(label).clicked() {
+                                act(app, "insert.chart", json!({"type": kind, "subtype": ""}));
+                                ui.close();
+                            }
+                        }
+                    });
+                }
+                _ => {
+                    let (asc, desc, filter, sum) = (ic(Icon::SortAsc), ic(Icon::SortDesc), ic(Icon::Filter), ic(Icon::Sum));
+                    let hit = kit::tiles(ui, &k, "data", &[(&asc, "A bis Z", true), (&desc, "Z bis A", true), (&filter, "Filter", true), (&sum, "Summe", true)]);
+                    if let Some((i, _)) = hit {
+                        act(app, ["data.sortAscending", "data.sortDescending", "data.filter", "formulas.autoSum"][i], json!({}));
+                    }
+                }
             }
-            egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
-                super::show(app, ui);
-            });
-        },
-    );
+        });
+    });
+}
+
+/// Die Datei-Seite (Tippen auf den Namen oben): Speichern unter, Umbenennen, Als PDF, Teilen, Drucken, Schließen.
+pub fn file_page(app: &mut SheetApp, ui: &mut Ui) {
+    use crate::phone_kit::{self as kit, FileAction};
+    let k = kit::Kit::new(Color32::from_rgb(0x1d, 0x7a, 0x5f), Color32::from_rgb(0xdc, 0xee, 0xe8));
+    let host = |app: &SheetApp, m: &str| app.phone_host.as_ref().map(|h| h(m)).unwrap_or_default();
+    let place = host(app, "fileInfo");
+    let (name, saved) = match app.session.active() {
+        Some(d) => (d.display_title(), if d.path.is_none() { None } else { Some(!d.is_dirty()) }),
+        None => (String::new(), None),
+    };
+    let dirty = saved != Some(true);
+    let mut action = None;
+    egui::CentralPanel::default().frame(egui::Frame::NONE).show(ui, |ui| {
+        let band = |p: &egui::Painter, r: Rect| theme::paint_band(p, r, 0.0, 1.0);
+        action = kit::file_page(ui, &k, &band, TOP_H, &name, &place, saved, true);
+    });
+    let Some(action) = action else { return };
+    match action {
+        FileAction::Back => app.phone_file = false,
+        FileAction::SaveAs => {
+            host(app, "saveAsNext");
+            app.run_or_alert("file.save", json!({}));
+            app.phone_file = false;
+        }
+        FileAction::Rename => {
+            if dirty {
+                app.run_or_alert("file.save", json!({}));
+            }
+            host(app, "rename");
+        }
+        FileAction::Pdf => app.run_or_alert("file.exportPdf", json!({})),
+        FileAction::Share => {
+            if dirty {
+                app.run_or_alert("file.save", json!({}));
+            }
+            host(app, "share");
+        }
+        FileAction::Print => app.run_or_alert("file.print", json!({})),
+        FileAction::Close => {
+            app.phone_file = false;
+            if let Some(back) = &app.phone_back {
+                back();
+            }
+        }
+    }
 }

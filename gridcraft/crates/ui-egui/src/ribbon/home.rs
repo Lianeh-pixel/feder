@@ -34,101 +34,107 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
     // Feder: "Home" is split: Schrift (clipboard, font, alignment) and Zellen (the rest).
     let cells = app.ui.ribbon_tab == "Cells";
     if !cells {
-        // Clipboard
-        let paste = big_button(ui, Icon::Paste, "Einfügen", "Einfügen", true);
-        paste.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), "Einfügen"));
-        for sequence in
-            keytip_table::group_extension(app.keytips.prefix().unwrap_or_default(), &["edit.paste", "edit.pasteSpecial", "dialog:pasteSpecial"])
-        {
-            keytip(app, ui, sequence, paste.rect.center_bottom());
-        }
-        if paste.clicked() {
-            app.paste_from_clipboard();
-        }
-        let paste_keys = matches!(app.keytips.prefix(), Some("HV" | "E"));
-        // Keep a keyboard-opened menu anchored to the button when a pointer click
-        // cancels keytips, so its items remain in place and can still be clicked.
-        let anchor_id = paste.id.with("keytip_anchor");
-        // Query response state before taking the egui context write lock.
-        // Calling secondary_clicked() inside data_mut can deadlock.
-        let paste_secondary_clicked = paste.secondary_clicked();
-        let anchored = ui.ctx().data_mut(|data| {
-            let anchored = if paste_keys {
-                true
-            } else if paste_secondary_clicked {
-                false
-            } else {
-                data.get_temp::<bool>(anchor_id).unwrap_or(false)
-            };
-            data.insert_temp(anchor_id, anchored);
-            anchored
-        });
-        let mut paste_popup = egui::Popup::context_menu(&paste);
-        if anchored {
-            paste_popup = paste_popup.anchor(&paste);
-        }
-        if paste_keys {
-            paste_popup = paste_popup.open_memory(egui::SetOpenCommand::Bool(true));
-        }
-        paste_popup.show(|ui| {
-            menu_items(
-                app,
-                ui,
-                &[
-                    ("Einfügen", "edit.paste", json!({})),
-                    ("Werte einfügen", "edit.pasteSpecial", json!({"what": "values"})),
-                    ("Formeln einfügen", "edit.pasteSpecial", json!({"what": "formulas"})),
-                    ("Formatierung einfügen", "edit.pasteSpecial", json!({"what": "formats"})),
-                    ("Transponieren", "edit.pasteSpecial", json!({"what": "all", "transpose": true})),
-                    ("Verknüpfung einfügen", "edit.pasteSpecial", json!({"what": "all", "link": true})),
-                    ("-", "", json!(null)),
-                    ("Inhalte einfügen…", "dialog:pasteSpecial", json!({})),
-                ],
-            );
-        });
-        stack(ui, |ui| {
-            let __k = big_button(ui, Icon::Cut, "Ausschneiden", "Ausschneiden", false);
-            control_keytip(app, ui, &__k, "edit.cut");
-            if __k.clicked() {
-                app.copy_to_clipboard(ui.ctx(), "edit.cut");
+        // Feder auf dem Handy: keine Zwischenablage (das Handy hat Kopieren und Einfügen selbst).
+        if !app.phone {
+            // Clipboard
+            let paste = big_button(ui, Icon::Paste, "Einfügen", "Einfügen", true);
+            paste.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), "Einfügen"));
+            for sequence in
+                keytip_table::group_extension(app.keytips.prefix().unwrap_or_default(), &["edit.paste", "edit.pasteSpecial", "dialog:pasteSpecial"])
+            {
+                keytip(app, ui, sequence, paste.rect.center_bottom());
             }
-            let __k = big_button(ui, Icon::Copy, "Kopieren", "Kopieren", false);
-            control_keytip(app, ui, &__k, "edit.copy");
-            if __k.clicked() {
-                app.copy_to_clipboard(ui.ctx(), "edit.copy");
+            if paste.clicked() {
+                app.paste_from_clipboard();
             }
-            let fp_on = app.session.format_painter.is_some();
-            let fp = big_button(ui, Icon::Brush, "Format\nübertragen", "Format übertragen (Doppelklick zum Beibehalten)", false);
-            if fp_on {
-                ui.painter().rect_stroke(fp.rect, 5.0, egui::Stroke::new(2.0, t.accent), egui::StrokeKind::Inside);
-            }
-            fp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), fp_on, "Format übertragen"));
-            control_keytip(app, ui, &fp, "edit.formatPainter");
-            if fp.double_clicked() {
-                act(app, "edit.formatPainter", json!({"sticky": true}));
-            } else if fp.clicked() {
-                if fp_on {
-                    app.session.format_painter = None;
+            let paste_keys = matches!(app.keytips.prefix(), Some("HV" | "E"));
+            // Keep a keyboard-opened menu anchored to the button when a pointer click
+            // cancels keytips, so its items remain in place and can still be clicked.
+            let anchor_id = paste.id.with("keytip_anchor");
+            // Query response state before taking the egui context write lock.
+            // Calling secondary_clicked() inside data_mut can deadlock.
+            let paste_secondary_clicked = paste.secondary_clicked();
+            let anchored = ui.ctx().data_mut(|data| {
+                let anchored = if paste_keys {
+                    true
+                } else if paste_secondary_clicked {
+                    false
                 } else {
-                    act(app, "edit.formatPainter", json!({}));
-                }
+                    data.get_temp::<bool>(anchor_id).unwrap_or(false)
+                };
+                data.insert_temp(anchor_id, anchored);
+                anchored
+            });
+            let mut paste_popup = egui::Popup::context_menu(&paste);
+            if anchored {
+                paste_popup = paste_popup.anchor(&paste);
             }
-        });
-        sep_t(ui, "Zwischenablage");
+            if paste_keys {
+                paste_popup = paste_popup.open_memory(egui::SetOpenCommand::Bool(true));
+            }
+            paste_popup.show(|ui| {
+                menu_items(
+                    app,
+                    ui,
+                    &[
+                        ("Einfügen", "edit.paste", json!({})),
+                        ("Werte einfügen", "edit.pasteSpecial", json!({"what": "values"})),
+                        ("Formeln einfügen", "edit.pasteSpecial", json!({"what": "formulas"})),
+                        ("Formatierung einfügen", "edit.pasteSpecial", json!({"what": "formats"})),
+                        ("Transponieren", "edit.pasteSpecial", json!({"what": "all", "transpose": true})),
+                        ("Verknüpfung einfügen", "edit.pasteSpecial", json!({"what": "all", "link": true})),
+                        ("-", "", json!(null)),
+                        ("Inhalte einfügen…", "dialog:pasteSpecial", json!({})),
+                    ],
+                );
+            });
+            stack(ui, |ui| {
+                let __k = big_button(ui, Icon::Cut, "Ausschneiden", "Ausschneiden", false);
+                control_keytip(app, ui, &__k, "edit.cut");
+                if __k.clicked() {
+                    app.copy_to_clipboard(ui.ctx(), "edit.cut");
+                }
+                let __k = big_button(ui, Icon::Copy, "Kopieren", "Kopieren", false);
+                control_keytip(app, ui, &__k, "edit.copy");
+                if __k.clicked() {
+                    app.copy_to_clipboard(ui.ctx(), "edit.copy");
+                }
+                let fp_on = app.session.format_painter.is_some();
+                let fp = big_button(ui, Icon::Brush, "Format\nübertragen", "Format übertragen (Doppelklick zum Beibehalten)", false);
+                if fp_on {
+                    ui.painter().rect_stroke(fp.rect, 5.0, egui::Stroke::new(2.0, t.accent), egui::StrokeKind::Inside);
+                }
+                fp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), fp_on, "Format übertragen"));
+                control_keytip(app, ui, &fp, "edit.formatPainter");
+                if fp.double_clicked() {
+                    act(app, "edit.formatPainter", json!({"sticky": true}));
+                } else if fp.clicked() {
+                    if fp_on {
+                        app.session.format_painter = None;
+                    } else {
+                        act(app, "edit.formatPainter", json!({}));
+                    }
+                }
+            });
+            sep_t(ui, "Zwischenablage");
+        }
         // Font
         stack_v(ui, |ui| {
             row(ui, |ui| {
                 font_combo(app, ui, &st);
                 size_combo(app, ui, &st);
-                let __k = icon_button(ui, Icon::Plus, t.text, "Schriftgrad vergrößern", vec2(22.0, 23.0));
-                control_keytip(app, ui, &__k, "home.increaseFontSize");
-                if __k.clicked() {
-                    act(app, "home.increaseFontSize", json!({}));
-                }
-                let __k = icon_button(ui, Icon::Minus, t.text, "Schriftgrad verkleinern", vec2(22.0, 23.0));
-                control_keytip(app, ui, &__k, "home.decreaseFontSize");
-                if __k.clicked() {
-                    act(app, "home.decreaseFontSize", json!({}));
+                // Feder auf dem Handy: nur Schriftart, Größe, Fett, Kursiv, Unterstrichen, Füll- und Schriftfarbe.
+                if !app.phone {
+                    let __k = icon_button(ui, Icon::Plus, t.text, "Schriftgrad vergrößern", vec2(22.0, 23.0));
+                    control_keytip(app, ui, &__k, "home.increaseFontSize");
+                    if __k.clicked() {
+                        act(app, "home.increaseFontSize", json!({}));
+                    }
+                    let __k = icon_button(ui, Icon::Minus, t.text, "Schriftgrad verkleinern", vec2(22.0, 23.0));
+                    control_keytip(app, ui, &__k, "home.decreaseFontSize");
+                    if __k.clicked() {
+                        act(app, "home.decreaseFontSize", json!({}));
+                    }
                 }
             });
             row(ui, |ui| {
@@ -157,10 +163,12 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
                         ],
                     );
                 });
-                let __k = toggle_button(ui, Icon::Strike, st.font.strike, "Durchgestrichen");
-                control_keytip(app, ui, &__k, "home.strikethrough");
-                if __k.clicked() {
-                    act(app, "home.strikethrough", json!({}));
+                if !app.phone {
+                    let __k = toggle_button(ui, Icon::Strike, st.font.strike, "Durchgestrichen");
+                    control_keytip(app, ui, &__k, "home.strikethrough");
+                    if __k.clicked() {
+                        act(app, "home.strikethrough", json!({}));
+                    }
                 }
                 let (b, ba) = split_button(ui, Icon::Borders, None, "Rahmen");
                 control_keytip(app, ui, &ba, "home.borders");

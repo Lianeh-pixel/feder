@@ -90,6 +90,14 @@ pub fn start() {
                                 let _ = window.dispatch_event(&event);
                             }
                         }));
+                        services.phone_host = Some(Box::new(|m: &str| feder_android_call(m)));
+                        services.phone_save = Some(Box::new(|| {
+                            if let Some(window) = web_sys::window()
+                                && let Ok(event) = web_sys::Event::new("feder:save")
+                            {
+                                let _ = window.dispatch_event(&event);
+                            }
+                        }));
                     }
                     let control = crate::api::install(cc.egui_ctx.clone());
                     let mut app = WordApp::new(session, services).with_control(control);
@@ -497,6 +505,10 @@ fn guard_unload(dirty: Rc<Cell<bool>>, saves: AsyncSaves) -> Result<(), String> 
 /// Trigger a browser save dialog or download of `bytes` named after the last component of `path`.
 fn download(saves: &AsyncSaves, ctx: &egui::Context, path: &str, bytes: &[u8]) -> Result<(), String> {
     let name = std::path::Path::new(path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "document".into());
+    // In der Android-App: fragt nach dem Ort und speichert dort (der Browser-Download geht dort nicht).
+    if feder_android_bytes("save", &name, bytes) {
+        return Ok(());
+    }
     let window = web_sys::window().ok_or("no window")?;
 
     // On browsers supporting the File System Access API (Chromium: Chrome, Edge, etc.),
@@ -652,6 +664,10 @@ const PRINT_FRAME_ID: &str = "wordcraft-print-frame";
 /// print's iframe and object URL are removed first, so only one copy of the
 /// document's PDF stays in the page (the last one may still be printing).
 fn print_pdf(bytes: &[u8]) -> Result<(), String> {
+    // In der Android-App: der Druckdialog von Android.
+    if feder_android_bytes("printPdf", "Feder Text", bytes) {
+        return Ok(());
+    }
     let js = |e: wasm_bindgen::JsValue| format!("{e:?}");
     let window = web_sys::window().ok_or("no window")?;
     let document = window.document().ok_or("no document")?;
@@ -727,4 +743,29 @@ fn mime_for(name: &str) -> &'static str {
         Some("xml") => "application/xml",
         _ => "application/octet-stream",
     }
+}
+
+/// Feder auf dem Handy: eine Methode der Android-App (`window.FederAndroid`) ohne Argumente aufrufen; gibt ihre
+/// Antwort als Text zurück (leer, wenn es die App oder die Methode nicht gibt).
+#[cfg(target_arch = "wasm32")]
+fn feder_android_call(method: &str) -> String {
+    use wasm_bindgen::JsCast;
+    let Some(window) = web_sys::window() else { return String::new() };
+    let Ok(bridge) = js_sys::Reflect::get(&window, &"FederAndroid".into()) else { return String::new() };
+    if bridge.is_undefined() || bridge.is_null() {
+        return String::new();
+    }
+    let Some(f) = js_sys::Reflect::get(&bridge, &method.into()).ok().and_then(|f| f.dyn_into::<js_sys::Function>().ok()) else { return String::new() };
+    f.call0(&bridge).ok().and_then(|v| v.as_string()).unwrap_or_default()
+}
+
+/// Feder auf dem Handy: Bytes an die Android-App geben (`save`: nach dem Ort fragen und speichern, `printPdf`:
+/// drucken). Gibt zurück, ob die App sie genommen hat; im Browser `false`.
+#[cfg(target_arch = "wasm32")]
+fn feder_android_bytes(method: &str, name: &str, bytes: &[u8]) -> bool {
+    use wasm_bindgen::JsCast;
+    let Some(window) = web_sys::window() else { return false };
+    let Some(f) = js_sys::Reflect::get(&window, &"federAndroidBytes".into()).ok().and_then(|f| f.dyn_into::<js_sys::Function>().ok()) else { return false };
+    let array = js_sys::Uint8Array::from(bytes);
+    f.call3(&window, &method.into(), &name.into(), &array).is_ok()
 }

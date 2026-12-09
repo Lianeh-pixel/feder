@@ -1207,8 +1207,10 @@ fn paint_pages(pass: PagePaint<'_>) -> PagePaintOutput {
         let painter =
             if band_top <= 0.0 && band_bot >= sr.height() { painter.clone() } else { painter.with_clip_rect(painter.clip_rect().intersect(band)) };
         // Shadow and paper.
-        painter.rect_filled(visual_sr.translate(vec2(0.0, 2.0)).expand(1.5), 1.0, t.page_shadow);
-        painter.rect_filled(visual_sr, 0.0, paper);
+        // Feder: in web view the sheet can be taller/wider than the page raster (it fills the work area).
+        let paper_sr = visual_sr.union(sr);
+        painter.rect_filled(paper_sr.translate(vec2(0.0, 2.0)).expand(1.5), 1.0, t.page_shadow);
+        painter.rect_filled(paper_sr, 0.0, paper);
         if tiled {
             // Render before painting to keep the frame sharp immediately after an edit or
             // zoom. Tiles are fixed to raster-pixel boundaries, independent of scrolling.

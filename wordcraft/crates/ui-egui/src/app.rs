@@ -110,6 +110,7 @@ impl WordApp {
             integrated_titlebar: false,
             phone: false,
             phone_sheet: false,
+            phone_file: false,
             mac_titlebar: chrome::MacTitleBar::default(),
             updates_rt: updates_ui::Runtime::default(),
             font_notice_seen: Vec::new(),

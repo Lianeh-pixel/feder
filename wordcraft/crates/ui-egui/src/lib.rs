@@ -53,6 +53,7 @@ pub mod i18n;
 pub mod ibeam;
 pub mod icons;
 pub mod phone;
+mod phone_kit;
 pub mod ink;
 pub mod keys;
 pub mod keytips;
@@ -697,6 +698,8 @@ pub struct WordApp {
     pub phone: bool,
     /// Feder auf dem Handy: das Fenster mit allen Funktionen ist offen.
     pub phone_sheet: bool,
+    /// Feder auf dem Handy: die Datei-Seite ist offen (Tippen auf den Namen oben).
+    pub phone_file: bool,
     /// macOS: the title bar's height and where its content starts, around the traffic lights.
     pub mac_titlebar: chrome::MacTitleBar,
     /// Focus (#1678): the ribbon is dropped down from the Focus bar, over the page.

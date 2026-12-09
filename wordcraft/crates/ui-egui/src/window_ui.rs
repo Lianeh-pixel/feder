@@ -174,6 +174,7 @@ impl WordApp {
             integrated_titlebar: _,
             phone: _,
             phone_sheet: _,
+            phone_file: _,
             mac_titlebar: _,
             control_rx: _,
             updates_rt: _,

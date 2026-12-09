@@ -43,7 +43,17 @@
   });
   // Zurück-Knopf der Handy-Leiste: zur Startseite der App.
   window.addEventListener('feder:back', function () { if (A.back) A.back(); });
+  // Speichern-Knopf der Handy-Leiste: auch nach einem abgebrochenen Speichern-Fenster wieder fragen.
+  window.addEventListener('feder:save', function () { if (A.saveClicked) A.saveClicked(); });
   canvas.addEventListener(app + ':failed', function (e) { A.failed(String((e.detail && e.detail.error) || '')); });
+
+  // Bytes aus dem Programm an die App (Drucken: printPdf, Exportieren: save mit „Speichern unter“).
+  window.federAndroidBytes = function (method, name, bytes) {
+    var b64 = toBase64(bytes.buffer ? bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) : bytes);
+    if (method === 'save') A.save(String(name), b64, true);
+    else if (A[method]) A[method](String(name), b64);
+    return true;
+  };
 
   // Die App öffnet eine Datei vom Gerät.
   window.federOpen = function (name, base64) {

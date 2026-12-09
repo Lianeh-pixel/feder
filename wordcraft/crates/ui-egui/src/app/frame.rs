@@ -80,6 +80,10 @@ impl WordApp {
         crate::feder_window::edge_resize(ctx);
         let window = self.windows.shown();
         let moved = |app: &WordApp| app.windows.shown() != window;
+        // Feder auf dem Handy: kein Datei-Menü (Neu und Öffnen macht die Startseite der App, Speichern der Knopf oben).
+        if self.phone && self.has_document() {
+            self.ui.backstage = false;
+        }
         if self.ui.backstage {
             // Feder: without a system title bar the band (with the window buttons) stays on top.
             if !self.integrated_titlebar && crate::feder_window::frameless() {
@@ -98,6 +102,9 @@ impl WordApp {
             self.focus_ribbon &= screen == chrome::Screen::Focus;
             if screen != chrome::Screen::Normal {
                 chrome::screen_bar(self, ui, screen);
+            } else if self.phone && self.phone_file {
+                crate::phone::file_page(self, ui);
+                return;
             } else if self.phone {
                 crate::phone::top_bar(self, ui);
                 if moved(self) {

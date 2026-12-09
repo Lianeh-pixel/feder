@@ -110,6 +110,10 @@ pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
         app.open_dialog("pageSetup", json!({"tab": "Sheet"}));
     }
     sep_t(ui, "Seite einrichten");
+    // Feder auf dem Handy: ohne Blattoptionen und Anordnen.
+    if app.phone {
+        return;
+    }
     let sh = app
         .session
         .active()

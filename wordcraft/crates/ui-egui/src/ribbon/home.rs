@@ -114,18 +114,27 @@ pub(super) fn home(app: &mut WordApp, ui: &mut Ui) {
                 {
                     let _ = app.run("format.size", json!({"size": x}));
                 }
+                // Feder auf dem Handy: nur Schriftart, Größe, Fett, Kursiv, Unterstrichen,
+                // Markieren und Farbe.
                 ui.add_space(3.0);
-                small(ui, app, "grow", None, "Increase Font Size", crate::widgets::ButtonAction::new("format.growFont", json!({}), false));
-                small(ui, app, "shrink", None, "Decrease Font Size", crate::widgets::ButtonAction::new("format.shrinkFont", json!({}), false));
-                menu_button(ui, app, crate::widgets::MenuButtonOptions::new("case", None, "Change Case", false, "format.changeCase"), |ui, app| {
-                    mi(ui, app, "Sentence case.", "format.changeCase", json!({"mode": "sentence"}));
-                    mi(ui, app, "lowercase", "format.changeCase", json!({"mode": "lower"}));
-                    mi(ui, app, "UPPERCASE", "format.changeCase", json!({"mode": "upper"}));
-                    mi(ui, app, "Capitalize Each Word", "format.changeCase", json!({"mode": "title"}));
-                    mi(ui, app, "tOGGLE cASE", "format.changeCase", json!({"mode": "toggle"}));
-                });
-                small(ui, app, "clear", None, "Clear All Formatting", crate::widgets::ButtonAction::new("format.clear", json!({}), false));
-                small(ui, app, "phonetic", None, "Phonetic Guide", crate::widgets::ButtonAction::new("format.phonetic", json!({}), false));
+                if !app.phone {
+                    small(ui, app, "grow", None, "Increase Font Size", crate::widgets::ButtonAction::new("format.growFont", json!({}), false));
+                    small(ui, app, "shrink", None, "Decrease Font Size", crate::widgets::ButtonAction::new("format.shrinkFont", json!({}), false));
+                    menu_button(
+                        ui,
+                        app,
+                        crate::widgets::MenuButtonOptions::new("case", None, "Change Case", false, "format.changeCase"),
+                        |ui, app| {
+                            mi(ui, app, "Sentence case.", "format.changeCase", json!({"mode": "sentence"}));
+                            mi(ui, app, "lowercase", "format.changeCase", json!({"mode": "lower"}));
+                            mi(ui, app, "UPPERCASE", "format.changeCase", json!({"mode": "upper"}));
+                            mi(ui, app, "Capitalize Each Word", "format.changeCase", json!({"mode": "title"}));
+                            mi(ui, app, "tOGGLE cASE", "format.changeCase", json!({"mode": "toggle"}));
+                        },
+                    );
+                    small(ui, app, "clear", None, "Clear All Formatting", crate::widgets::ButtonAction::new("format.clear", json!({}), false));
+                    small(ui, app, "phonetic", None, "Phonetic Guide", crate::widgets::ButtonAction::new("format.phonetic", json!({}), false));
+                }
             });
             ui.add_space(3.0);
             crate::widgets::row(ui, |ui| {
@@ -140,32 +149,53 @@ pub(super) fn home(app: &mut WordApp, ui: &mut Ui) {
                     None,
                     underline_menu,
                 );
-                small(ui, app, "strike", None, "Strikethrough", crate::widgets::ButtonAction::new("format.strikethrough", json!({}), flag("strike")));
-                small(ui, app, "subscript", None, "Subscript", crate::widgets::ButtonAction::new("format.subscript", json!({}), flag("subscript")));
-                small(
-                    ui,
-                    app,
-                    "superscript",
-                    None,
-                    "Superscript",
-                    crate::widgets::ButtonAction::new("format.superscript", json!({}), flag("superscript")),
-                );
-                ui.add_space(4.0);
-                menu_button(ui, app, crate::widgets::MenuButtonOptions::new("effects", None, "Text Effects and Typography", false, ""), |ui, app| {
-                    let theme = app.session.doc.settings.theme_colors.clone();
-                    crate::wordart_menus::style_gallery(ui, app, "format.textEffects");
-                    ui.separator();
-                    ui.menu_button(tl!("Text Fill"), |ui| crate::wordart_menus::fill_menu(ui, app, &theme));
-                    let outline = crate::wordart_menus::current_outline(app);
-                    ui.menu_button(tl!("Text Outline"), |ui| crate::wordart_menus::outline_menu(ui, app, &theme, outline));
-                    crate::wordart_menus::effects_menu(ui, app, &theme, false);
-                    ui.separator();
-                    mi(ui, app, "Outline", "format.outline", json!({}));
-                    mi(ui, app, "Shadow", "format.shadow", json!({}));
-                    mi(ui, app, "Small Caps", "format.smallCaps", json!({}));
-                    mi(ui, app, "All Caps", "format.allCaps", json!({}));
-                    mi(ui, app, "Double Strikethrough", "format.doubleStrikethrough", json!({}));
-                });
+                if !app.phone {
+                    small(
+                        ui,
+                        app,
+                        "strike",
+                        None,
+                        "Strikethrough",
+                        crate::widgets::ButtonAction::new("format.strikethrough", json!({}), flag("strike")),
+                    );
+                    small(
+                        ui,
+                        app,
+                        "subscript",
+                        None,
+                        "Subscript",
+                        crate::widgets::ButtonAction::new("format.subscript", json!({}), flag("subscript")),
+                    );
+                    small(
+                        ui,
+                        app,
+                        "superscript",
+                        None,
+                        "Superscript",
+                        crate::widgets::ButtonAction::new("format.superscript", json!({}), flag("superscript")),
+                    );
+                    ui.add_space(4.0);
+                    menu_button(
+                        ui,
+                        app,
+                        crate::widgets::MenuButtonOptions::new("effects", None, "Text Effects and Typography", false, ""),
+                        |ui, app| {
+                            let theme = app.session.doc.settings.theme_colors.clone();
+                            crate::wordart_menus::style_gallery(ui, app, "format.textEffects");
+                            ui.separator();
+                            ui.menu_button(tl!("Text Fill"), |ui| crate::wordart_menus::fill_menu(ui, app, &theme));
+                            let outline = crate::wordart_menus::current_outline(app);
+                            ui.menu_button(tl!("Text Outline"), |ui| crate::wordart_menus::outline_menu(ui, app, &theme, outline));
+                            crate::wordart_menus::effects_menu(ui, app, &theme, false);
+                            ui.separator();
+                            mi(ui, app, "Outline", "format.outline", json!({}));
+                            mi(ui, app, "Shadow", "format.shadow", json!({}));
+                            mi(ui, app, "Small Caps", "format.smallCaps", json!({}));
+                            mi(ui, app, "All Caps", "format.allCaps", json!({}));
+                            mi(ui, app, "Double Strikethrough", "format.doubleStrikethrough", json!({}));
+                        },
+                    );
+                }
                 let hl = app.canvas.last_highlight.clone();
                 let (icon, sw, color) = crate::mini_toolbar::highlight_button_appearance(&hl);
                 split(
