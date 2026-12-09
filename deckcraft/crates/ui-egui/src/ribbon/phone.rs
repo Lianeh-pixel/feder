@@ -138,11 +138,11 @@ pub fn sheet(app: &mut SlideApp, ui: &mut Ui) {
         return;
     }
     let t = Tokens::of(ui);
-    let h = (ui.available_height() * 0.42).clamp(170.0, 300.0);
-    egui::Panel::bottom("phone_sheet")
-        .exact_size(h)
-        .frame(egui::Frame::NONE.fill(t.chrome).stroke(egui::Stroke::new(1.0, t.separator)))
-        .show(ui, |ui| {
+    // So hoch wie Griff und Menüband: der Rest bleibt für die Folie.
+    let h = 18.0 + 28.0 + super::RIBBON_H + 20.0 + crate::widgets::GROUP_TITLE_H + 6.0;
+    egui::Panel::bottom("phone_sheet").exact_size(h).frame(egui::Frame::NONE.fill(t.chrome).stroke(egui::Stroke::new(1.0, t.separator))).show(
+        ui,
+        |ui| {
             // Griff zum Schließen.
             let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::click());
             ui.painter().rect_filled(Rect::from_center_size(r.center(), vec2(40.0, 4.0)), 2.0, t.separator);
@@ -152,5 +152,6 @@ pub fn sheet(app: &mut SlideApp, ui: &mut Ui) {
             egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
                 super::show(app, ui);
             });
-        });
+        },
+    );
 }

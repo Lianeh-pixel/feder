@@ -32,7 +32,8 @@ fn button(ui: &mut Ui, face: Face, tip: &str, enabled: bool, on: bool, ink: Colo
     match face {
         Face::Icon(icon) => icons::paint(ui.painter(), Rect::from_center_size(r.center(), vec2(22.0, 22.0)), icon, c),
         Face::Text(text) => {
-            let galley = egui::WidgetText::from(text.color(c)).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Button);
+            let galley =
+                egui::WidgetText::from(text.color(c)).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Button);
             ui.painter().galley(r.center() - galley.size() / 2.0, galley, c);
         }
     }
@@ -87,7 +88,8 @@ pub fn top_bar(app: &mut SheetApp, ui: &mut Ui) {
             let can_undo = gridcraft_engine::cmd::can_undo(&app.session).is_ok();
             let can_redo = gridcraft_engine::cmd::can_redo(&app.session).is_ok();
             let undo_ink = if can_undo { white } else { off };
-            if button(ui, Face::Icon(Icon::Undo), "Rückgängig", can_undo, false, undo_ink, pressed, pressed) && app.commit_edit(0, 0, false, false) {
+            if button(ui, Face::Icon(Icon::Undo), "Rückgängig", can_undo, false, undo_ink, pressed, pressed) && app.commit_edit(0, 0, false, false)
+            {
                 app.run_or_alert("edit.undo", json!({}));
             }
             let redo_ink = if can_redo { white } else { off };
@@ -121,7 +123,16 @@ pub fn bottom_bar(app: &mut SheetApp, ui: &mut Ui) {
                     app.run_or_alert("home.bold", json!({}));
                 }
                 ui.add_space(gap);
-                if button(ui, Face::Text(RichText::new("K").font(theme::ui_font(19.0)).italics()), "Kursiv", true, st.font.italic, ink, on_fill, t.pressed) {
+                if button(
+                    ui,
+                    Face::Text(RichText::new("K").font(theme::ui_font(19.0)).italics()),
+                    "Kursiv",
+                    true,
+                    st.font.italic,
+                    ink,
+                    on_fill,
+                    t.pressed,
+                ) {
                     app.run_or_alert("home.italic", json!({}));
                 }
                 ui.add_space(gap);
@@ -160,11 +171,11 @@ pub fn sheet(app: &mut SheetApp, ui: &mut Ui) {
         return;
     }
     let t = Tokens::get(ui.ctx());
-    let h = (ui.available_height() * 0.42).clamp(170.0, 300.0);
-    egui::Panel::bottom("phone_sheet")
-        .exact_size(h)
-        .frame(egui::Frame::NONE.fill(t.window).stroke(egui::Stroke::new(1.0, t.separator)))
-        .show(ui, |ui| {
+    // So hoch wie das Menüband mit Griff: der Rest bleibt für die Tabelle.
+    let h = 18.0 + 34.0 + 108.0 + 8.0;
+    egui::Panel::bottom("phone_sheet").exact_size(h).frame(egui::Frame::NONE.fill(t.window).stroke(egui::Stroke::new(1.0, t.separator))).show(
+        ui,
+        |ui| {
             // Griff zum Schließen.
             let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::click());
             ui.painter().rect_filled(Rect::from_center_size(r.center(), vec2(40.0, 4.0)), 2.0, t.separator);
@@ -174,5 +185,6 @@ pub fn sheet(app: &mut SheetApp, ui: &mut Ui) {
             egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
                 super::show(app, ui);
             });
-        });
+        },
+    );
 }

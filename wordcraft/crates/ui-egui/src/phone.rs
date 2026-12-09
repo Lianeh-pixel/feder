@@ -167,11 +167,11 @@ pub fn sheet(app: &mut WordApp, ui: &mut Ui) {
         return;
     }
     let t = Tokens::of(ui);
-    let h = (ui.available_height() * 0.42).clamp(160.0, 320.0);
-    egui::Panel::bottom("phone_sheet")
-        .exact_size(h)
-        .frame(egui::Frame::NONE.fill(t.ribbon).stroke(egui::Stroke::new(1.0, t.border)))
-        .show(ui, |ui| {
+    // So hoch wie Griff, Reiter und Menüband: der Rest bleibt für das Dokument.
+    let h = 18.0 + 30.0 + crate::widgets::CONTENT_H + crate::widgets::LABEL_H + 10.0 + 6.0;
+    egui::Panel::bottom("phone_sheet").exact_size(h).frame(egui::Frame::NONE.fill(t.ribbon).stroke(egui::Stroke::new(1.0, t.border))).show(
+        ui,
+        |ui| {
             // Griff zum Schließen.
             let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::click());
             ui.painter().rect_filled(Rect::from_center_size(r.center(), vec2(40.0, 4.0)), 2.0, t.border_strong);
@@ -181,5 +181,6 @@ pub fn sheet(app: &mut WordApp, ui: &mut Ui) {
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                 crate::ribbon::show(app, ui);
             });
-        });
+        },
+    );
 }
