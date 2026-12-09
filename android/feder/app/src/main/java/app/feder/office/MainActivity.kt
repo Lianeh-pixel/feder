@@ -194,7 +194,7 @@ class MainActivity : Activity() {
 
     /** „Öffnen mit Feder“ aus einer anderen App. Gibt zurück, ob eine Datei kam. */
     private fun handleIntent(intent: Intent?): Boolean {
-        val uri: Uri? = when (intent?.action) {
+        val uri: Uri = when (intent?.action) {
             Intent.ACTION_VIEW, Intent.ACTION_EDIT -> intent.data
             Intent.ACTION_SEND ->
                 if (Build.VERSION.SDK_INT >= 33) {
