@@ -108,13 +108,14 @@ fn query() -> String {
 }
 
 /// `?phone` (the Android app): the interface scale for this phone, from the screen's short side
-/// (about 480 points across), never below 80 % so buttons stay big enough for a finger.
+/// (about 640 points across: the slide, its thumbnails and the ribbon need more room than a
+/// document), never below 60 %.
 fn phone_scale() -> Option<f32> {
     query_param("phone")?;
     let window = web_sys::window()?;
     let w = window.inner_width().ok()?.as_f64()?;
     let h = window.inner_height().ok()?.as_f64()?;
-    Some(((w.min(h) / 480.0) as f32).clamp(0.8, 1.15))
+    Some(((w.min(h) / 640.0) as f32).clamp(0.6, 1.15))
 }
 
 fn query_param(key: &str) -> Option<String> {
