@@ -486,6 +486,8 @@ mod tests {
             .unwrap_or_default()
             .split(';')
             .filter(|m| !m.is_empty())
+            // Feder: on Linux Folie also opens LibreOffice presentations (.odp).
+            .filter(|m| *m != "application/vnd.oasis.opendocument.presentation")
             .map(|m| mime_ext(m).unwrap_or(m).to_string()) // an unknown MIME type shows up in the diff
             .collect();
         linux.sort();
