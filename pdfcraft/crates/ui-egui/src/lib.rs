@@ -56,6 +56,7 @@ pub use edit_text_ui::{CropMode, ImageSelection};
 mod editing;
 mod home;
 mod feder;
+mod phone_kit;
 mod hotbar;
 mod panels;
 pub mod panes;

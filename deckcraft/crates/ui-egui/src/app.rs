@@ -84,6 +84,10 @@ impl SlideApp {
             phone: false,
             phone_sheet: false,
             phone_back: None,
+            phone_save: None,
+            phone_host: None,
+            phone_print: None,
+            phone_file: false,
             backstage: None,
             pending_urls: vec![],
             print_previews: files::PrintPreviews::default(),
@@ -185,6 +189,10 @@ impl SlideApp {
 
     /// Opens the File tab's view on `page` (keeping its state when it is already open).
     pub fn open_backstage(&mut self, page: backstage::Page) {
+        // Feder auf dem Handy: kein Datei-Menü.
+        if self.phone && self.session.active().is_some() {
+            return;
+        }
         let key = self.docs_key();
         match &mut self.backstage {
             Some(b) => b.go(page),
@@ -325,6 +333,14 @@ impl SlideApp {
         self.keyboard(&ctx);
         self.sync_backstage();
         let phone = self.phone && self.backstage.is_none() && self.session.active().is_some();
+        if phone && self.phone_file {
+            // Feder auf dem Handy: die Datei-Seite statt der Folie.
+            ribbon::phone::file_page(self, ui);
+            self.drain_requests();
+            self.perf.frame_ms = now_ms() - t0;
+            self.ui_end(&ctx);
+            return;
+        }
         if phone {
             // Feder: the phone layout (Android app): slim bar on top, key buttons at the bottom.
             ribbon::phone::top_bar(self, ui);

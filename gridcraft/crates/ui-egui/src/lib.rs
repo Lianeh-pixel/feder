@@ -60,6 +60,7 @@ pub mod paper_view;
 pub mod pivot_pane;
 pub mod printing;
 pub mod ribbon;
+mod phone_kit;
 pub mod selection_glide;
 pub mod tabs;
 pub mod text_box;
@@ -348,6 +349,13 @@ pub struct SheetApp {
     pub phone_sheet: bool,
     /// Feder: what the phone layout's Back button does (the Android app's start page).
     pub phone_back: Option<Box<dyn Fn()>>,
+    /// Feder: der Speichern-Knopf der Handy-Leiste wurde gedrückt (die Android-App fragt dann
+    /// wieder nach dem Speicherort).
+    pub phone_save: Option<Box<dyn Fn()>>,
+    /// Feder auf dem Handy: eine Methode der Android-App aufrufen (`fileInfo`, `saveAsNext`, `rename`, `share`).
+    pub phone_host: Option<Box<dyn Fn(&str) -> String>>,
+    /// Feder auf dem Handy: die Datei-Seite ist offen (Tippen auf den Namen oben).
+    pub phone_file: bool,
     viewport_commands: Vec<egui::ViewportCommand>,
     /// A quit question is waiting in the active window: [`doc_windows`] brings its native window
     /// to the front, also when the app is hidden or the window minimized (a Dock quit).

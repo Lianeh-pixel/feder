@@ -469,7 +469,8 @@ impl SheetApp {
     /// Opens the File tab's Backstage view on `page`, committing a cell still being edited first
     /// (File actions work on the whole workbook). A draft that can't be committed keeps the sheet.
     pub fn open_backstage(&mut self, page: backstage::Page) {
-        if !self.chrome.file_tab {
+        // Feder auf dem Handy: kein Datei-Menü.
+        if !self.chrome.file_tab || (self.phone && self.session.active().is_some()) {
             return;
         }
         if !self.commit_edit(0, 0, false, false) {

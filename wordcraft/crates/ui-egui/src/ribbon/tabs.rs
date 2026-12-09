@@ -11,6 +11,19 @@ pub fn hidden_groups(tab: &str) -> &'static [&'static str] {
     }
 }
 
+/// Feder auf dem Handy: Gruppen, die im Fenster „Alle Funktionen“ fehlen (Lias Auswahl).
+pub fn hidden_groups_phone(tab: &str) -> &'static [&'static str] {
+    match tab {
+        "Home" => &["Clipboard", "Paragraph", "Editing", "Editor"],
+        "Insert" => &["Links", "Header & Footer", "Text", "Symbols"],
+        "Layout" => &["Paragraph", "Arrange"],
+        _ => hidden_groups(tab),
+    }
+}
+
+/// Feder auf dem Handy: Reiter, die fehlen (Verweise, Sendungen, Ansicht).
+pub const PHONE_REMOVED_TABS: [&str; 3] = ["References", "Mailings", "View"];
+
 /// Feder: the tab's shown name. Start and Format are "Schrift" and "Absatz".
 pub fn feder_tab_label(tab: &str) -> &str {
     match tab {

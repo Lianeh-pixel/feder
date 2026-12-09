@@ -76,8 +76,8 @@ use tabs::{
     tab_content_entry, tab_entry,
 };
 pub use tabs::{
-    REMOVED_TABS, StripPlan, TABS, TabSpec, contextual_tabs, feder_tab_label, fit_tabs, has_chart_selected, has_picture_selected, has_shape_selected,
-    has_smart_art_selected, hidden_groups, hidden_groups_id, in_table_public, plan_strip, resolve_tab,
+    PHONE_REMOVED_TABS, REMOVED_TABS, StripPlan, TABS, TabSpec, contextual_tabs, feder_tab_label, fit_tabs, has_chart_selected, has_picture_selected,
+    has_shape_selected, has_smart_art_selected, hidden_groups, hidden_groups_id, hidden_groups_phone, in_table_public, plan_strip, resolve_tab,
 };
 #[cfg(test)]
 use underline::{UNDERLINE_STYLES, underline_menu};
@@ -117,9 +117,16 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
     // contextual ones (the Outlining tab right after File). A contextual tab (Table, Picture
     // Format) may be stored while the selection moved away, and a tab may have been hidden.
     let user_tabs = app.session.ribbon.tabs().into_owned();
-    let mut tabs: Vec<(String, bool)> = vec![("File".to_string(), false)];
+    // Feder auf dem Handy: ohne „Datei“.
+    let mut tabs: Vec<(String, bool)> = if app.phone { Vec::new() } else { vec![("File".to_string(), false)] };
     // Feder: Freihand (Draw), Entwicklertools und Zotero sind entfernt.
-    tabs.extend(user_tabs.iter().filter(|e| !e.hidden && (e.custom || !REMOVED_TABS.contains(&e.name.as_str()))).map(|e| (e.name.clone(), e.custom)));
+    tabs.extend(
+        user_tabs
+            .iter()
+            .filter(|e| !e.hidden && (e.custom || !REMOVED_TABS.contains(&e.name.as_str())))
+            .filter(|e| !(app.phone && !e.custom && PHONE_REMOVED_TABS.contains(&e.name.as_str())))
+            .map(|e| (e.name.clone(), e.custom)),
+    );
     for ct in contextual_tabs(&app.session) {
         if ct == "Outlining" {
             tabs.insert(1.min(tabs.len()), (ct.to_string(), false));
@@ -431,7 +438,8 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
                         Some(e) if e.custom => return custom_groups(app, ui, &e.groups),
                         _ => {}
                     }
-                    ui.ctx().data_mut(|d| d.insert_temp(crate::ribbon::hidden_groups_id(), crate::ribbon::hidden_groups(&app.ui.tab)));
+                    let hidden = if app.phone { hidden_groups_phone(&app.ui.tab) } else { hidden_groups(&app.ui.tab) };
+                    ui.ctx().data_mut(|d| d.insert_temp(crate::ribbon::hidden_groups_id(), hidden));
                     match app.ui.tab.as_str() {
                         "Home" | "Format" => home(app, ui),
                         "Insert" => insert(app, ui),
@@ -521,3 +529,18 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
 
 #[cfg(test)]
 mod tests;
+
+/// Feder auf dem Handy: die Listen Seitenränder, Ausrichtung und Papiergröße für das Fenster „Alle Funktionen“.
+pub(crate) fn phone_margins(ui: &mut Ui, app: &mut WordApp) {
+    layout::margins_items(ui, app);
+}
+
+/// Hoch- oder Querformat.
+pub(crate) fn phone_orientation(ui: &mut Ui, app: &mut WordApp) {
+    layout::orientation_items(ui, app);
+}
+
+/// Die Papiergrößen.
+pub(crate) fn phone_size(ui: &mut Ui, app: &mut WordApp) {
+    common::size_menu(ui, app);
+}

@@ -61,6 +61,9 @@ class MainActivity : Activity() {
 
     private var dirty = false
 
+    /** „Speichern unter“ auf der Datei-Seite: die nächste Speicherung fragt nach einem neuen Ort. */
+    private var askNext = false
+
     /** Eine Speicherung, die auf die Wahl des Speicherorts wartet. */
     private var pendingSave: PendingSave? = null
 
@@ -343,7 +346,9 @@ class MainActivity : Activity() {
     }
 
     /** Das Programm hat gespeichert: in die Datei des Dokuments schreiben oder nach dem Ort fragen. */
-    private fun onSave(name: String, bytes: ByteArray, saveAs: Boolean) {
+    private fun onSave(name: String, bytes: ByteArray, saveAsAsked: Boolean) {
+        val saveAs = saveAsAsked || askNext
+        askNext = false
         val target = if (saveAs) null else files[name]
         if (target != null) {
             currentName = name
@@ -403,6 +408,131 @@ class MainActivity : Activity() {
         return uri.lastPathSegment?.substringAfterLast('/')
     }
 
+    /** Ein kurzer Name für den Ort einer Datei: die App oder der Speicher, der sie hält. */
+    private fun placeOf(uri: Uri): String {
+        val auth = uri.authority ?: return ""
+        val label = when {
+            auth == "com.android.externalstorage.documents" -> "Handy"
+            auth.contains("downloads") -> "Downloads"
+            auth.startsWith("app.schiefer.files") -> "Files"
+            auth.contains("google.android.apps.docs") -> "Google Drive"
+            else -> try {
+                val info = packageManager.resolveContentProvider(auth, 0)
+                info?.loadLabel(packageManager)?.toString() ?: ""
+            } catch (_: Exception) {
+                ""
+            }
+        }
+        // Der Ordner, soweit die Adresse ihn verrät (Handy: "primary:Documents/Briefe").
+        val folder = try {
+            android.provider.DocumentsContract.getDocumentId(uri).substringAfter(':', "").substringBeforeLast('/', "")
+        } catch (_: Exception) {
+            ""
+        }
+        return if (folder.isNotEmpty() && !folder.contains("%")) "$label › ${folder.replace("/", " › ")}" else label
+    }
+
+    private fun askRename() {
+        val name = currentName
+        val uri = name?.let { files[it] }
+        if (name == null || uri == null) {
+            toast("Erst speichern, dann umbenennen.")
+            return
+        }
+        val stem = name.substringBeforeLast('.')
+        val ext = name.substringAfterLast('.', "")
+        val input = android.widget.EditText(this).apply {
+            setText(stem)
+            setSelection(stem.length)
+            isSingleLine = true
+        }
+        val box = android.widget.FrameLayout(this).apply {
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, 0)
+            addView(input)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Umbenennen")
+            .setView(box)
+            .setPositiveButton("OK") { _, _ ->
+                val wanted = input.text.toString().trim()
+                if (wanted.isEmpty() || wanted == stem) return@setPositiveButton
+                val newName = if (ext.isEmpty()) wanted else "$wanted.$ext"
+                val renamed = try {
+                    android.provider.DocumentsContract.renameDocument(contentResolver, uri, newName)
+                } catch (_: Exception) {
+                    null
+                }
+                if (renamed == null) {
+                    toast("Hier lässt sich nicht umbenennen. Nimm „Speichern unter“.")
+                } else {
+                    keepPermission(renamed)
+                    files.remove(name)
+                    // Neu laden, damit der neue Name überall steht.
+                    current = null
+                    openUri(renamed)
+                }
+            }
+            .setNegativeButton("Abbrechen", null)
+            .show()
+    }
+
+    private fun shareCurrent() {
+        val name = currentName
+        val uri = name?.let { files[it] }
+        if (name == null || uri == null) {
+            toast("Erst speichern, dann teilen.")
+            return
+        }
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = mimeFor(name)
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        try {
+            startActivity(Intent.createChooser(send, "Teilen"))
+        } catch (_: Exception) {
+            toast("Keine App zum Teilen gefunden.")
+        }
+    }
+
+    private fun printBytes(name: String, bytes: ByteArray) {
+        val manager = getSystemService(PRINT_SERVICE) as? android.print.PrintManager ?: return
+        val job = name.ifEmpty { "Feder" }
+        manager.print(job, object : android.print.PrintDocumentAdapter() {
+            override fun onLayout(
+                old: android.print.PrintAttributes?,
+                new: android.print.PrintAttributes?,
+                cancel: android.os.CancellationSignal?,
+                callback: LayoutResultCallback,
+                extras: Bundle?,
+            ) {
+                if (cancel?.isCanceled == true) {
+                    callback.onLayoutCancelled()
+                    return
+                }
+                val info = android.print.PrintDocumentInfo.Builder(if (job.endsWith(".pdf")) job else "$job.pdf")
+                    .setContentType(android.print.PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
+                    .build()
+                callback.onLayoutFinished(info, true)
+            }
+
+            override fun onWrite(
+                pages: Array<out android.print.PageRange>?,
+                destination: android.os.ParcelFileDescriptor,
+                cancel: android.os.CancellationSignal?,
+                callback: WriteResultCallback,
+            ) {
+                try {
+                    java.io.FileOutputStream(destination.fileDescriptor).use { it.write(bytes) }
+                    callback.onWriteFinished(arrayOf(android.print.PageRange.ALL_PAGES))
+                } catch (e: Exception) {
+                    callback.onWriteFailed(e.message)
+                }
+            }
+        }, null)
+    }
+
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 
     /** Die Seiten rufen diese Funktionen über `feder-android.js` und die Startseite auf (nicht im Hauptthread). */
@@ -420,6 +550,68 @@ class MainActivity : Activity() {
         fun save(name: String, b64: String, saveAs: Boolean) {
             val bytes = Base64.decode(b64, Base64.DEFAULT)
             main.post { onSave(name, bytes, saveAs) }
+        }
+
+        /** Der Speichern-Knopf wurde gedrückt: ein abgebrochener Speicherort wird wieder erfragt. */
+        @JavascriptInterface
+        fun saveClicked() {
+            main.post { declined.clear() }
+        }
+
+        /** Datei-Seite: wo das Dokument liegt, kurz („HiDrive“, „Handy“ …), oder leer ohne Datei. */
+        @JavascriptInterface
+        fun fileInfo(): String {
+            val uri = currentName?.let { files[it] } ?: return ""
+            return placeOf(uri)
+        }
+
+        /** Datei-Seite „Speichern unter“: die nächste Speicherung fragt nach Ort und Namen. */
+        @JavascriptInterface
+        fun saveAsNext() {
+            main.post {
+                askNext = true
+                declined.clear()
+            }
+        }
+
+        /** Datei-Seite „Umbenennen“. */
+        @JavascriptInterface
+        fun rename() {
+            main.post { askRename() }
+        }
+
+        /** Datei-Seite „Teilen“: die Datei des Dokuments an eine andere App geben. */
+        @JavascriptInterface
+        fun share() {
+            main.post { shareCurrent() }
+        }
+
+        /** Leser: die geöffnete PDF-Datei drucken. */
+        @JavascriptInterface
+        fun printFile() {
+            main.postDelayed({
+                val name = currentName
+                val uri = name?.let { files[it] }
+                if (name == null || uri == null) {
+                    toast("Erst speichern, dann drucken.")
+                    return@postDelayed
+                }
+                io.execute {
+                    val bytes = try {
+                        contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    } catch (_: Exception) {
+                        null
+                    }
+                    main.post { if (bytes != null) printBytes(name, bytes) else toast("Die Datei lässt sich nicht lesen.") }
+                }
+            }, 600)
+        }
+
+        /** Drucken: ein PDF an den Android-Druckdialog geben. */
+        @JavascriptInterface
+        fun printPdf(name: String, b64: String) {
+            val bytes = Base64.decode(b64, Base64.DEFAULT)
+            main.post { printBytes(name, bytes) }
         }
 
         @JavascriptInterface

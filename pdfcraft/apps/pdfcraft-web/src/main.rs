@@ -55,6 +55,17 @@ fn main() {
                     if let Some(scale) = phone_scale() {
                         let dpr = web_sys::window().map_or(1.0, |w| w.device_pixel_ratio()) as f32;
                         app.ui_scale = Some((dpr * scale).clamp(pdfcraft_ui_egui::ui_scale::MIN, pdfcraft_ui_egui::ui_scale::MAX));
+                        // Feder: die Handy-Oberfläche; Zurück und Speichern melden sich bei der Android-App.
+                        let event = |name: &'static str| -> Box<dyn Fn()> {
+                            Box::new(move || {
+                                if let Some(w) = web_sys::window()
+                                    && let Ok(ev) = web_sys::Event::new(name)
+                                {
+                                    let _ = w.dispatch_event(&ev);
+                                }
+                            })
+                        };
+                        app.set_phone(event("feder:back"), event("feder:save"), Box::new(|m: &str| feder_android_call(m)));
                     }
                     // `?embedded`: hide external community links when framed without `allow-popups` (#2490).
                     if query_flag("embedded") {
@@ -295,4 +306,17 @@ mod host {
 #[cfg(not(target_arch = "wasm32"))]
 fn main() {
     eprintln!("pdfcraft-web targets wasm32: run `trunk serve` or `trunk build --release` in apps/pdfcraft-web");
+}
+/// Feder auf dem Handy: eine Methode der Android-App (`window.FederAndroid`) ohne Argumente aufrufen; gibt ihre
+/// Antwort als Text zurück (leer, wenn es die App oder die Methode nicht gibt).
+#[cfg(target_arch = "wasm32")]
+fn feder_android_call(method: &str) -> String {
+    use web_sys::wasm_bindgen::JsCast;
+    let Some(window) = web_sys::window() else { return String::new() };
+    let Ok(bridge) = js_sys::Reflect::get(&window, &"FederAndroid".into()) else { return String::new() };
+    if bridge.is_undefined() || bridge.is_null() {
+        return String::new();
+    }
+    let Some(f) = js_sys::Reflect::get(&bridge, &method.into()).ok().and_then(|f| f.dyn_into::<js_sys::Function>().ok()) else { return String::new() };
+    f.call0(&bridge).ok().and_then(|v| v.as_string()).unwrap_or_default()
 }

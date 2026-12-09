@@ -592,8 +592,15 @@ impl PdfCraftApp {
     /// interface language's direction. The one place the app's `RootEnv` is built.
     pub(crate) fn root_env(&self, ctx: &egui::Context) -> RootEnv {
         static SIZES: std::sync::OnceLock<Arc<craft::theme::AppSizes>> = std::sync::OnceLock::new();
+        let phone = self.feder.phone;
         let sizes = SIZES.get_or_init(|| {
             let mut sizes = craft::theme::AppSizes::default();
+            // Feder auf dem Handy: Seiten fast randlos, so breit wie der Bildschirm.
+            if phone {
+                for (path, value) in [("space.inset.page_side", 4.0), ("space.inset.page_margin", 10.0), ("space.inset.page_gap", 10.0)] {
+                    sizes.comfortable.insert(path.into(), craft::theme::SizeValue::Number(value));
+                }
+            }
             // PdfCraft's shapes and sizes from before the framework port (v0.22.0's `theme.rs`), over the
             // framework's Comfortable set: buttons with 6-point corners rather than pills, windows with 10-point
             // corners, 13-point button labels, 11-point small text and 8 points between neighbouring controls.

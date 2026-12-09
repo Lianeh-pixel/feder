@@ -204,9 +204,13 @@ fn font_group(app: &mut SlideApp, ui: &mut Ui, st: &Value) {
                         }
                     }
                 });
-                toggle(app, ui, Icon::FontGrow, "Schriftgrad erhöhen", "format.grow", false);
-                toggle(app, ui, Icon::FontShrink, "Schriftgrad verringern", "format.shrink", false);
-                toggle(app, ui, Icon::ClearFormatting, "Alle Formatierungen löschen", "format.clear", false);
+                // Feder auf dem Handy: nur Schriftart, Größe, Fett, Kursiv, Unterstrichen,
+                // Markieren und Farbe (wie in Feder Text).
+                if !app.phone {
+                    toggle(app, ui, Icon::FontGrow, "Schriftgrad erhöhen", "format.grow", false);
+                    toggle(app, ui, Icon::FontShrink, "Schriftgrad verringern", "format.shrink", false);
+                    toggle(app, ui, Icon::ClearFormatting, "Alle Formatierungen löschen", "format.clear", false);
+                }
             });
             ui.add_space(3.0);
             crate::widgets::row(ui, |ui| {
@@ -215,31 +219,33 @@ fn font_group(app: &mut SlideApp, ui: &mut Ui, st: &Value) {
                 toggle(app, ui, Icon::Bold, "Bold", "format.bold", b("bold"));
                 toggle(app, ui, Icon::Italic, "Kursiv", "format.italic", b("italic"));
                 toggle(app, ui, Icon::Underline, "Unterstreichen", "format.underline", b("underline"));
-                toggle(app, ui, Icon::Strikethrough, "Durchstreichen", "format.strikethrough", b("strike"));
-                toggle(app, ui, Icon::Superscript, "Hochgestellt", "format.superscript", b("superscript"));
-                toggle(app, ui, Icon::Subscript, "Tiefgestellt", "format.subscript", b("subscript"));
-                let r = icon_toggle(ui, Icon::CharSpacing, "Zeichenabstand", en, false);
-                egui::Popup::menu(&r).show(|ui| {
-                    for (label, pt) in [("Sehr eng", -3.0), ("Eng", -1.5), ("Normal", 0.0), ("Weit", 3.0), ("Sehr weit", 6.0)] {
-                        if ui.button(label).clicked() {
-                            run(app, "format.spacing", json!({"pt": pt}));
+                if !app.phone {
+                    toggle(app, ui, Icon::Strikethrough, "Durchstreichen", "format.strikethrough", b("strike"));
+                    toggle(app, ui, Icon::Superscript, "Hochgestellt", "format.superscript", b("superscript"));
+                    toggle(app, ui, Icon::Subscript, "Tiefgestellt", "format.subscript", b("subscript"));
+                    let r = icon_toggle(ui, Icon::CharSpacing, "Zeichenabstand", en, false);
+                    egui::Popup::menu(&r).show(|ui| {
+                        for (label, pt) in [("Sehr eng", -3.0), ("Eng", -1.5), ("Normal", 0.0), ("Weit", 3.0), ("Sehr weit", 6.0)] {
+                            if ui.button(label).clicked() {
+                                run(app, "format.spacing", json!({"pt": pt}));
+                            }
                         }
-                    }
-                });
-                let r = icon_toggle(ui, Icon::ChangeCase, "Groß-/Kleinschreibung ändern", en, false);
-                egui::Popup::menu(&r).show(|ui| {
-                    for (label, mode) in [
-                        ("Nur erstes Wort groß.", "sentence"),
-                        ("lowercase", "lower"),
-                        ("GROSSBUCHSTABEN", "upper"),
-                        ("Jedes Wort großschreiben", "title"),
-                        ("tOGGLE cASE", "toggle"),
-                    ] {
-                        if ui.button(label).clicked() {
-                            run(app, "format.case", json!({"mode": mode}));
+                    });
+                    let r = icon_toggle(ui, Icon::ChangeCase, "Groß-/Kleinschreibung ändern", en, false);
+                    egui::Popup::menu(&r).show(|ui| {
+                        for (label, mode) in [
+                            ("Nur erstes Wort groß.", "sentence"),
+                            ("lowercase", "lower"),
+                            ("GROSSBUCHSTABEN", "upper"),
+                            ("Jedes Wort großschreiben", "title"),
+                            ("tOGGLE cASE", "toggle"),
+                        ] {
+                            if ui.button(label).clicked() {
+                                run(app, "format.case", json!({"mode": mode}));
+                            }
                         }
-                    }
-                });
+                    });
+                }
                 let sc = scheme(app);
                 let (m, a) = color_split(ui, Icon::Highlight, "Texthervorhebungsfarbe", Color32::from_rgb(255, 230, 0), en);
                 if m.clicked() {
@@ -259,7 +265,8 @@ fn font_group(app: &mut SlideApp, ui: &mut Ui, st: &Value) {
                         run(app, "format.color", json!({"color": cref_param(&c)}));
                     }
                 });
-                if ui.add_enabled(en, egui::Button::new("Schriftart…").min_size(vec2(52.0, 22.0))).on_hover_text("Schriftart").clicked() {
+                if !app.phone && ui.add_enabled(en, egui::Button::new("Schriftart…").min_size(vec2(52.0, 22.0))).on_hover_text("Schriftart").clicked()
+                {
                     run(app, "format.fontDialog", json!({}));
                 }
             });

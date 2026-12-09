@@ -78,6 +78,14 @@ pub fn start() {
                                 let _ = w.dispatch_event(&ev);
                             }
                         }));
+                        app.phone_host = Some(Box::new(|m: &str| feder_android_call(m)));
+                        app.phone_save = Some(Box::new(|| {
+                            if let Some(w) = web_sys::window()
+                                && let Ok(ev) = web_sys::Event::new("feder:save")
+                            {
+                                let _ = w.dispatch_event(&ev);
+                            }
+                        }));
                     }
                     app.ui.system_theme = true;
                     // `?chrome=none|notitlebar|nofiletab`: a host that embeds the sheet in its own window and owns the files
@@ -317,6 +325,10 @@ fn copy_html(html: &str, text: &str) -> Result<(), String> {
 /// the iframe are both cleaned up once the print dialog closes, so repeated prints don't leak
 /// them.
 fn print_pdf(bytes: &[u8]) -> Result<(), String> {
+    // In der Android-App: der Druckdialog von Android.
+    if feder_android_bytes("printPdf", "Feder Tabelle", bytes) {
+        return Ok(());
+    }
     let js = |e: wasm_bindgen::JsValue| format!("{e:?}");
     let window = web_sys::window().ok_or("no window")?;
     let document = window.document().ok_or("no document")?;
@@ -399,6 +411,10 @@ fn mime_for(name: &str) -> &'static str {
 
 /// Trigger a browser save dialog or download of `bytes` named after `name`.
 fn download(name: &str, bytes: &[u8]) -> Result<(), String> {
+    // In der Android-App: fragt nach dem Ort und speichert dort (der Browser-Download geht dort nicht).
+    if feder_android_bytes("save", name, bytes) {
+        return Ok(());
+    }
     let js = |e: wasm_bindgen::JsValue| format!("{e:?}");
     let window = web_sys::window().ok_or("no window")?;
 
@@ -527,4 +543,29 @@ fn trigger_anchor_download(window: &web_sys::Window, name: &str, bytes: &[u8]) -
     });
     window.set_timeout_with_callback_and_timeout_and_arguments_0(revoke.unchecked_ref(), 10_000).map_err(js)?;
     Ok(())
+}
+
+/// Feder auf dem Handy: eine Methode der Android-App (`window.FederAndroid`) ohne Argumente aufrufen; gibt ihre
+/// Antwort als Text zurück (leer, wenn es die App oder die Methode nicht gibt).
+#[cfg(target_arch = "wasm32")]
+fn feder_android_call(method: &str) -> String {
+    use wasm_bindgen::JsCast;
+    let Some(window) = web_sys::window() else { return String::new() };
+    let Ok(bridge) = js_sys::Reflect::get(&window, &"FederAndroid".into()) else { return String::new() };
+    if bridge.is_undefined() || bridge.is_null() {
+        return String::new();
+    }
+    let Some(f) = js_sys::Reflect::get(&bridge, &method.into()).ok().and_then(|f| f.dyn_into::<js_sys::Function>().ok()) else { return String::new() };
+    f.call0(&bridge).ok().and_then(|v| v.as_string()).unwrap_or_default()
+}
+
+/// Feder auf dem Handy: Bytes an die Android-App geben (`save`: nach dem Ort fragen und speichern, `printPdf`:
+/// drucken). Gibt zurück, ob die App sie genommen hat; im Browser `false`.
+#[cfg(target_arch = "wasm32")]
+fn feder_android_bytes(method: &str, name: &str, bytes: &[u8]) -> bool {
+    use wasm_bindgen::JsCast;
+    let Some(window) = web_sys::window() else { return false };
+    let Some(f) = js_sys::Reflect::get(&window, &"federAndroidBytes".into()).ok().and_then(|f| f.dyn_into::<js_sys::Function>().ok()) else { return false };
+    let array = js_sys::Uint8Array::from(bytes);
+    f.call3(&window, &method.into(), &name.into(), &array).is_ok()
 }

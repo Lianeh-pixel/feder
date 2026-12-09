@@ -30,6 +30,7 @@ pub mod menus;
 pub mod opening;
 pub mod presenter;
 pub mod ribbon;
+mod phone_kit;
 pub mod settings;
 pub mod show;
 pub mod sorter;
@@ -303,6 +304,15 @@ pub struct SlideApp {
     pub phone_sheet: bool,
     /// Feder: what the phone layout's Back button does (the Android app's start page).
     pub phone_back: Option<Box<dyn Fn()>>,
+    /// Feder: der Speichern-Knopf der Handy-Leiste wurde gedrückt (die Android-App fragt dann
+    /// wieder nach dem Speicherort).
+    pub phone_save: Option<Box<dyn Fn()>>,
+    /// Feder auf dem Handy: eine Methode der Android-App aufrufen (`fileInfo`, `saveAsNext`, `rename`, `share`).
+    pub phone_host: Option<Box<dyn Fn(&str) -> String>>,
+    /// Feder auf dem Handy: ein PDF an den Druckdialog von Android geben.
+    pub phone_print: Option<Box<dyn Fn(&[u8])>>,
+    /// Feder auf dem Handy: die Datei-Seite ist offen (Tippen auf den Namen oben).
+    pub phone_file: bool,
     /// The File tab's full-window view (Backstage). Over a presentation it replaces the ribbon,
     /// slides and status bar until Esc or Back; with nothing open it is the start screen. Opening,
     /// creating or closing a presentation leaves it.

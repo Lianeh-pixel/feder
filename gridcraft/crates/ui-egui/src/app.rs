@@ -86,6 +86,9 @@ impl SheetApp {
             phone: false,
             phone_sheet: false,
             phone_back: None,
+            phone_save: None,
+            phone_host: None,
+            phone_file: false,
             viewport_commands: Vec::new(),
             bring_forward: false,
             open_switch_windows: false,
@@ -233,7 +236,9 @@ impl SheetApp {
         if self.backstage.is_none() || self.keytips.prefix().is_some() {
             self.ribbon_keys(&ctx);
         }
-        if self.phone && self.backstage.is_none() {
+        if self.phone && self.phone_file && self.session.active().is_some() {
+            ribbon::phone::file_page(self, ui);
+        } else if self.phone && self.backstage.is_none() {
             // Feder: the phone layout (Android app): slim bar on top, key buttons at the bottom.
             ribbon::phone::top_bar(self, ui);
             ribbon::phone::bottom_bar(self, ui);

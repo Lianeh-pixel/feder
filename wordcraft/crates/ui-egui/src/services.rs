@@ -56,6 +56,12 @@ pub struct Services {
     /// Feder auf dem Handy: der Zurück-Knopf der Leiste oben (die Android-App zeigt dann ihre
     /// Startseite).
     pub phone_back: Option<Box<dyn Fn()>>,
+    /// Feder auf dem Handy: der Speichern-Knopf wurde gedrückt (die Android-App fragt dann
+    /// wieder nach dem Speicherort, auch wenn er einmal abgebrochen wurde).
+    pub phone_save: Option<Box<dyn Fn()>>,
+    /// Feder auf dem Handy: eine Methode der Android-App aufrufen (`fileInfo`, `saveAsNext`, `rename`, `share`);
+    /// gibt ihre Antwort als Text zurück.
+    pub phone_host: Option<Box<dyn Fn(&str) -> String>>,
     /// Web: told whether the document has unsaved changes after each pass, for the browser's
     /// leave-page guard (`beforeunload` runs between frames and can't ask the app).
     pub on_dirty: Option<Box<dyn Fn(bool)>>,
