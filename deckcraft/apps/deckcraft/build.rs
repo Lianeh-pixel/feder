@@ -15,7 +15,7 @@ fn main() {
     let mut res = winresource::WindowsResource::new();
     res.set_icon("../../assets/app-icon/deckcraft.ico")
         .set("ProductName", "Feder Folie")
-        .set("FileDescription", "Feder Folie presentations")
+        .set("FileDescription", "Feder Folie")
         .set("CompanyName", "Feder")
         .set("LegalCopyright", "Copyright (c) the DeckCraft authors. MIT OR Apache-2.0.")
         .set("OriginalFilename", "deckcraft.exe")

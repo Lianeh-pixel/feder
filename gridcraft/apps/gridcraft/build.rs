@@ -15,7 +15,7 @@ fn main() {
     let mut res = winresource::WindowsResource::new();
     res.set_icon("../../assets/app-icon/gridcraft.ico")
         .set("ProductName", "Feder Tabelle")
-        .set("FileDescription", "Feder Tabelle spreadsheet")
+        .set("FileDescription", "Feder Tabelle")
         .set("CompanyName", "Feder")
         .set("LegalCopyright", "Copyright (c) the GridCraft authors. MIT OR Apache-2.0.")
         .set("OriginalFilename", "gridcraft.exe")
