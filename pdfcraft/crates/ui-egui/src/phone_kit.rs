@@ -22,9 +22,18 @@ impl Kit {
             light,
             text: Color32::from_rgb(0x25, 0x33, 0x35),
             muted: Color32::from_rgb(0x6b, 0x78, 0x7a),
-            fill: Color32::from_rgb(0xf1, 0xf4, 0xf4),
+            fill: Color32::WHITE,
             line: Color32::from_rgb(0xd3, 0xdc, 0xdd),
         }
+    }
+
+    /// Der Grund des Fensters: hellgrau mit Schatten nach oben, damit es sich vom weißen Papier abhebt.
+    pub fn sheet_frame(&self) -> egui::Frame {
+        egui::Frame::NONE
+            .fill(Color32::from_rgb(0xe9, 0xee, 0xef))
+            .stroke(Stroke::new(1.0, Color32::from_rgb(0xc4, 0xce, 0xd0)))
+            .shadow(egui::Shadow { offset: [0, -3], blur: 14, spread: 0, color: Color32::from_black_alpha(40) })
+            .corner_radius(CornerRadius { nw: 16, ne: 16, sw: 0, se: 0 })
     }
 }
 
@@ -62,16 +71,16 @@ pub fn grab(ui: &mut Ui, kit: &Kit) -> bool {
 pub fn chips(ui: &mut Ui, kit: &Kit, id: &str, tabs: &[&str]) -> usize {
     let key = Id::new(("feder-phone-tab", id));
     let mut active = ui.data(|d| d.get_temp::<usize>(key)).unwrap_or(0).min(tabs.len().saturating_sub(1));
-    egui::ScrollArea::horizontal().id_salt(("feder-phone-chips", id)).scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
+    let lane_out = egui::ScrollArea::horizontal().id_salt(("feder-phone-chips", id)).scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing = vec2(6.0, 0.0);
             ui.add_space(10.0);
             for (i, tab) in tabs.iter().enumerate() {
-                let font = FontId::proportional(14.0);
+                let font = FontId::proportional(13.0);
                 let galley = ui.painter().layout_no_wrap(tab.to_string(), font, kit.text);
-                let (r, resp) = ui.allocate_exact_size(vec2(galley.size().x + 26.0, 34.0), Sense::click());
+                let (r, resp) = ui.allocate_exact_size(vec2(galley.size().x + 22.0, 30.0), Sense::click());
                 let on = i == active;
-                ui.painter().rect_filled(r, CornerRadius::same(17), if on { kit.accent } else { kit.fill });
+                ui.painter().rect_filled(r, CornerRadius::same(15), if on { kit.accent } else { kit.fill });
                 let color = if on { Color32::WHITE } else { kit.text };
                 ui.painter().galley(r.center() - galley.size() / 2.0, galley, color);
                 resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, *tab));
@@ -82,17 +91,87 @@ pub fn chips(ui: &mut Ui, kit: &Kit, id: &str, tabs: &[&str]) -> usize {
             ui.add_space(10.0);
         });
     });
+    lane(ui, Rect::from_min_size(lane_out.inner_rect.min, vec2(lane_out.inner_rect.width(), lane_out.content_size.y)));
     ui.data_mut(|d| d.insert_temp(key, active));
-    ui.add_space(8.0);
+    ui.data_mut(|d| d.insert_temp(Id::new(("feder-phone-tabs", id)), tabs.len()));
+    ui.add_space(6.0);
     active
+}
+
+/// Wischen nach links oder rechts über das Fenster wechselt zum nächsten oder vorigen Reiter. Nach dem Inhalt
+/// des Fensters aufrufen, mit der Fläche des Fensters. Wischen in einer Zeile, die selbst seitwärts rollt
+/// (Reiter, Karten), zählt nicht.
+pub fn swipe(ui: &Ui, id: &str, area: Rect) {
+    let tabs: usize = ui.data(|d| d.get_temp(Id::new(("feder-phone-tabs", id)))).unwrap_or(0);
+    if tabs < 2 {
+        return;
+    }
+    let lanes: Vec<Rect> = ui.data(|d| d.get_temp(Id::new("feder-phone-lanes"))).unwrap_or_default();
+    let in_lane = |p: egui::Pos2| lanes.iter().any(|r| r.contains(p));
+    let gesture = Id::new(("feder-phone-swipe", id));
+    // (Summe der Bewegung, Zeit der letzten, schon gewechselt)
+    let (mut sum, mut last, mut fired): (egui::Vec2, f64, bool) = ui.data(|d| d.get_temp(gesture)).unwrap_or((egui::Vec2::ZERO, 0.0, false));
+    let (now, hover, wheel, origin, released, latest) = ui.input(|i| {
+        let wheel = i.events.iter().fold(egui::Vec2::ZERO, |sum, e| match e {
+            egui::Event::MouseWheel { delta, .. } if delta.is_finite() => sum + *delta,
+            _ => sum,
+        });
+        (i.time, i.pointer.hover_pos(), wheel, i.pointer.press_origin(), i.pointer.any_released(), i.pointer.latest_pos())
+    });
+    let mut step = 0i32;
+    // Text und Tabelle: der Finger kommt als Rollen an.
+    if wheel != egui::Vec2::ZERO && hover.is_some_and(|p| area.contains(p) && !in_lane(p)) {
+        if now - last > 0.35 {
+            sum = egui::Vec2::ZERO;
+            fired = false;
+        }
+        sum += wheel;
+        last = now;
+        if !fired && sum.x.abs() > 70.0 && sum.x.abs() > 1.8 * sum.y.abs() {
+            step = if sum.x < 0.0 { 1 } else { -1 };
+            fired = true;
+        }
+    }
+    // Sonst als Ziehen mit gedrücktem Finger.
+    if released
+        && let (Some(a), Some(b)) = (origin, latest)
+        && area.contains(a)
+        && !in_lane(a)
+    {
+        let d = b - a;
+        if d.x.abs() > 70.0 && d.x.abs() > 1.8 * d.y.abs() {
+            step = if d.x < 0.0 { 1 } else { -1 };
+        }
+    }
+    ui.data_mut(|d| d.insert_temp(gesture, (sum, last, fired)));
+    if step != 0 {
+        let key = Id::new(("feder-phone-tab", id));
+        let active: usize = ui.data(|d| d.get_temp(key)).unwrap_or(0);
+        let next = (active as i32 + step).clamp(0, tabs as i32 - 1) as usize;
+        ui.data_mut(|d| d.insert_temp(key, next));
+        ui.ctx().request_repaint();
+    }
+}
+
+/// Merkt sich eine Zeile, die selbst seitwärts rollt (dort wechselt Wischen nicht den Reiter).
+fn lane(ui: &Ui, rect: Rect) {
+    ui.data_mut(|d| {
+        let lanes: &mut Vec<Rect> = d.get_temp_mut_or_default(Id::new("feder-phone-lanes"));
+        lanes.push(rect);
+    });
+}
+
+/// Zu Beginn jedes Fensters: die seitwärts rollenden Zeilen des letzten Bildes vergessen.
+pub fn begin(ui: &Ui) {
+    ui.data_mut(|d| d.insert_temp(Id::new("feder-phone-lanes"), Vec::<Rect>::new()));
 }
 
 /// Eine kleine Überschrift (GROSS, gedämpft).
 pub fn label(ui: &mut Ui, kit: &Kit, text: &str) {
-    ui.add_space(2.0);
+    ui.add_space(0.0);
     ui.horizontal(|ui| {
         ui.add_space(16.0);
-        ui.label(egui::RichText::new(text.to_uppercase()).font(FontId::proportional(11.5)).color(kit.muted));
+        ui.label(egui::RichText::new(text.to_uppercase()).font(FontId::proportional(10.5)).color(kit.muted));
     });
     ui.add_space(4.0);
 }
@@ -108,12 +187,12 @@ fn row_rect(ui: &mut Ui, h: f32) -> Rect {
 pub fn buttons(ui: &mut Ui, kit: &Kit, id: &str, cols: usize, items: &[Btn]) -> Option<(usize, egui::Response)> {
     let mut hit = None;
     for (line, chunk) in items.chunks(cols).enumerate() {
-        let row = row_rect(ui, 48.0);
+        let row = row_rect(ui, 40.0);
         let gap = 6.0;
         let w = (row.width() - gap * (cols as f32 - 1.0)) / cols as f32;
         for (k, b) in chunk.iter().enumerate() {
             let i = line * cols + k;
-            let r = Rect::from_min_size(pos2(row.left() + k as f32 * (w + gap), row.top()), vec2(w, 48.0));
+            let r = Rect::from_min_size(pos2(row.left() + k as f32 * (w + gap), row.top()), vec2(w, 40.0));
             let resp = ui.interact(r, Id::new(("feder-phone-btn", id, i)), if b.enabled { Sense::click() } else { Sense::hover() });
             let fill = if b.on {
                 kit.light
@@ -122,7 +201,7 @@ pub fn buttons(ui: &mut Ui, kit: &Kit, id: &str, cols: usize, items: &[Btn]) -> 
             } else {
                 kit.fill
             };
-            ui.painter().rect_filled(r, CornerRadius::same(12), fill);
+            ui.painter().rect_filled(r, CornerRadius::same(10), fill);
             let ink = if !b.enabled {
                 Color32::from_rgb(0xb4, 0xbd, 0xbe)
             } else if b.on {
@@ -131,7 +210,7 @@ pub fn buttons(ui: &mut Ui, kit: &Kit, id: &str, cols: usize, items: &[Btn]) -> 
                 kit.text
             };
             match &b.face {
-                Face::Icon(paint) => paint(ui.painter(), Rect::from_center_size(r.center(), vec2(23.0, 23.0)), ink),
+                Face::Icon(paint) => paint(ui.painter(), Rect::from_center_size(r.center(), vec2(20.0, 20.0)), ink),
                 Face::Text(text, font) => {
                     ui.painter().text(r.center(), Align2::CENTER_CENTER, *text, font.clone(), ink);
                 }
@@ -153,28 +232,28 @@ pub fn tiles(ui: &mut Ui, kit: &Kit, id: &str, items: &[(&dyn Fn(&Painter, Rect,
     let mut hit = None;
     let cols = 4;
     for (line, chunk) in items.chunks(cols).enumerate() {
-        let row = row_rect(ui, 66.0);
+        let row = row_rect(ui, 56.0);
         let gap = 8.0;
         let w = (row.width() - gap * (cols as f32 - 1.0)) / cols as f32;
         for (k, (paint, name, enabled)) in chunk.iter().enumerate() {
             let i = line * cols + k;
-            let r = Rect::from_min_size(pos2(row.left() + k as f32 * (w + gap), row.top()), vec2(w, 66.0));
+            let r = Rect::from_min_size(pos2(row.left() + k as f32 * (w + gap), row.top()), vec2(w, 56.0));
             let resp = ui.interact(r, Id::new(("feder-phone-tile", id, i)), if *enabled { Sense::click() } else { Sense::hover() });
             let fill = if resp.is_pointer_button_down_on() { kit.line } else { kit.fill };
-            ui.painter().rect_filled(r, CornerRadius::same(14), fill);
+            ui.painter().rect_filled(r, CornerRadius::same(12), fill);
             let ink = if *enabled { kit.accent } else { Color32::from_rgb(0xb4, 0xbd, 0xbe) };
-            paint(ui.painter(), Rect::from_center_size(pos2(r.center().x, r.top() + 24.0), vec2(25.0, 25.0)), ink);
+            paint(ui.painter(), Rect::from_center_size(pos2(r.center().x, r.top() + 20.0), vec2(21.0, 21.0)), ink);
             // Long names get a smaller size before they are cut short.
             let fit = |size: f32| {
                 let mut job = egui::text::LayoutJob::simple_singleline(name.to_string(), FontId::proportional(size), kit.text);
                 job.wrap = egui::text::TextWrapping::truncate_at_width(w - 6.0);
                 ui.painter().layout_job(job)
             };
-            let mut galley = fit(12.0);
+            let mut galley = fit(11.0);
             if galley.elided {
-                galley = fit(10.5);
+                galley = fit(10.0);
             }
-            ui.painter().galley(pos2(r.center().x - galley.size().x / 2.0, r.bottom() - 10.0 - galley.size().y), galley, kit.text);
+            ui.painter().galley(pos2(r.center().x - galley.size().x / 2.0, r.bottom() - 7.0 - galley.size().y), galley, kit.text);
             let name = *name;
             resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, *enabled, name));
             if *enabled && resp.clicked() {
@@ -189,7 +268,7 @@ pub fn tiles(ui: &mut Ui, kit: &Kit, id: &str, items: &[(&dyn Fn(&Painter, Rect,
 
 /// Auswahlfelder nebeneinander (Schriftart, Größe): `(Text, Anteil der Breite)`. Gibt das angetippte Feld zurück.
 pub fn fields(ui: &mut Ui, kit: &Kit, id: &str, items: &[(&str, f32)]) -> Option<(usize, egui::Response)> {
-    let row = row_rect(ui, 42.0);
+    let row = row_rect(ui, 36.0);
     let gap = 8.0;
     let total: f32 = items.iter().map(|i| i.1).sum();
     let room = row.width() - gap * (items.len() as f32 - 1.0);
@@ -197,11 +276,11 @@ pub fn fields(ui: &mut Ui, kit: &Kit, id: &str, items: &[(&str, f32)]) -> Option
     let mut hit = None;
     for (i, (text, share)) in items.iter().enumerate() {
         let w = room * share / total;
-        let r = Rect::from_min_size(pos2(x, row.top()), vec2(w, 42.0));
+        let r = Rect::from_min_size(pos2(x, row.top()), vec2(w, 36.0));
         x += w + gap;
         let resp = ui.interact(r, Id::new(("feder-phone-field", id, i)), Sense::click());
         ui.painter().rect(r, CornerRadius::same(10), Color32::WHITE, Stroke::new(1.0, kit.line), egui::StrokeKind::Inside);
-        let mut job = egui::text::LayoutJob::simple_singleline(text.to_string(), FontId::proportional(15.0), kit.text);
+        let mut job = egui::text::LayoutJob::simple_singleline(text.to_string(), FontId::proportional(13.5), kit.text);
         job.wrap = egui::text::TextWrapping::truncate_at_width(w - 38.0);
         let galley = ui.painter().layout_job(job);
         ui.painter().galley(pos2(r.left() + 12.0, r.center().y - galley.size().y / 2.0), galley, kit.text);
@@ -212,26 +291,26 @@ pub fn fields(ui: &mut Ui, kit: &Kit, id: &str, items: &[(&str, f32)]) -> Option
             hit = Some((i, resp));
         }
     }
-    ui.add_space(10.0);
+    ui.add_space(8.0);
     hit
 }
 
 /// Karten in einer Zeile zum Wischen (Formatvorlagen, Designs): `(Titel, Untertitel, aktiv)`. Gibt die angetippte zurück.
 pub fn cards(ui: &mut Ui, kit: &Kit, id: &str, items: &[(String, String, bool, Option<Color32>)]) -> Option<usize> {
     let mut hit = None;
-    egui::ScrollArea::horizontal().id_salt(("feder-phone-cards", id)).scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
+    let lane_out = egui::ScrollArea::horizontal().id_salt(("feder-phone-cards", id)).scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
             ui.add_space(14.0);
             for (i, (title, sub, on, band)) in items.iter().enumerate() {
-                let (r, resp) = ui.allocate_exact_size(vec2(96.0, 58.0), Sense::click());
+                let (r, resp) = ui.allocate_exact_size(vec2(88.0, 50.0), Sense::click());
                 let p = ui.painter();
                 p.rect(r, CornerRadius::same(10), Color32::WHITE, Stroke::new(if *on { 2.0 } else { 1.0 }, if *on { kit.accent } else { kit.line }), egui::StrokeKind::Inside);
                 if let Some(c) = band {
                     let top = Rect::from_min_max(r.min + vec2(2.0, 2.0), pos2(r.right() - 2.0, r.top() + 20.0));
                     p.rect_filled(top, CornerRadius { nw: 8, ne: 8, sw: 0, se: 0 }, *c);
                 }
-                let mut job = egui::text::LayoutJob::simple_singleline(title.clone(), FontId::proportional(14.5), kit.text);
+                let mut job = egui::text::LayoutJob::simple_singleline(title.clone(), FontId::proportional(13.0), kit.text);
                 job.wrap = egui::text::TextWrapping::truncate_at_width(r.width() - 16.0);
                 let galley = p.layout_job(job);
                 p.galley(pos2(r.left() + 8.0, r.top() + if band.is_some() { 26.0 } else { 9.0 }), galley, kit.text);
@@ -246,7 +325,8 @@ pub fn cards(ui: &mut Ui, kit: &Kit, id: &str, items: &[(String, String, bool, O
             ui.add_space(14.0);
         });
     });
-    ui.add_space(10.0);
+    lane(ui, Rect::from_min_size(lane_out.inner_rect.min, vec2(lane_out.inner_rect.width(), lane_out.content_size.y)));
+    ui.add_space(8.0);
     hit
 }
 
@@ -424,7 +504,7 @@ pub fn file_page(ui: &mut Ui, kit: &Kit, band: &dyn Fn(&Painter, Rect), top_h: f
             let r = Rect::from_min_size(pos2(card.left(), card.top() + 4.0 + i as f32 * rh), vec2(w, rh));
             let resp = ui.interact(r, Id::new(("feder-file-row", *label)), Sense::click());
             if resp.is_pointer_button_down_on() {
-                p.rect_filled(r.shrink2(vec2(6.0, 2.0)), CornerRadius::same(10), kit.fill);
+                p.rect_filled(r.shrink2(vec2(6.0, 2.0)), CornerRadius::same(10), Color32::from_rgb(0xf1, 0xf4, 0xf4));
             }
             if i > 0 {
                 p.line_segment([pos2(r.left() + 20.0, r.top()), pos2(r.right() - 20.0, r.top())], Stroke::new(1.0, Color32::from_rgb(0xee, 0xf2, 0xf2)));

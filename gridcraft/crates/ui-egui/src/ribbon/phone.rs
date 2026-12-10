@@ -189,7 +189,9 @@ pub fn sheet(app: &mut SheetApp, ui: &mut Ui) {
     }
     let k = kit::Kit::new(Color32::from_rgb(0x1d, 0x7a, 0x5f), Color32::from_rgb(0xdc, 0xee, 0xe8));
     let h = (ui.ctx().content_rect().height() * 0.46).clamp(250.0, 340.0);
-    egui::Panel::bottom("phone_sheet").exact_size(h).frame(egui::Frame::NONE.fill(Color32::WHITE).stroke(egui::Stroke::new(1.0, k.line))).show(ui, |ui| {
+    egui::Panel::bottom("phone_sheet").exact_size(h).frame(k.sheet_frame()).show(ui, |ui| {
+        kit::swipe(ui, "grid", ui.max_rect());
+        kit::begin(ui);
         if kit::grab(ui, &k) {
             app.phone_sheet = false;
         }

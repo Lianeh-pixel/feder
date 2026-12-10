@@ -46,7 +46,8 @@ pub(crate) fn observe_ime(app: &mut WordApp, ctx: &egui::Context, geometry: Opti
     }
     let frame = ctx.cumulative_frame_nr_for(viewport);
     let pass = ctx.cumulative_pass_nr_for(viewport);
-    let focused = app.canvas.focused && geometry.is_some();
+    // Feder auf dem Handy: solange das Funktionsfenster (▲) offen ist, bleibt die Tastatur zu.
+    let focused = app.canvas.focused && geometry.is_some() && !(app.phone && app.phone_sheet);
     let update = if focused {
         let target = ime_target(app);
         if app.session.math.is_some() {

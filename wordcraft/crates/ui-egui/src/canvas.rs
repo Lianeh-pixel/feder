@@ -1568,6 +1568,7 @@ fn finish_canvas_frame(finish: CanvasFinish<'_>, out: egui::scroll_area::ScrollA
     crate::mini_toolbar::track_dismissal(app, ui.ctx(), area);
     if let Some(sel) = app.canvas.mini_anchor
         && app.ui.mini_toolbar
+        && !app.phone
     {
         crate::mini_toolbar::show(app, ui.ctx(), sel, out.inner_rect);
     }
