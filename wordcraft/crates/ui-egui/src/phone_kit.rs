@@ -109,14 +109,15 @@ pub fn swipe(ui: &Ui, id: &str, area: Rect) {
     let lanes: Vec<Rect> = ui.data(|d| d.get_temp(Id::new("feder-phone-lanes"))).unwrap_or_default();
     let in_lane = |p: egui::Pos2| lanes.iter().any(|r| r.contains(p));
     let gesture = Id::new(("feder-phone-swipe", id));
-    // (Summe der Bewegung, Zeit der letzten, schon gewechselt)
-    let (mut sum, mut last, mut fired): (egui::Vec2, f64, bool) = ui.data(|d| d.get_temp(gesture)).unwrap_or((egui::Vec2::ZERO, 0.0, false));
-    let (now, hover, wheel, origin, released, latest) = ui.input(|i| {
+    // (Summe der Bewegung, Zeit der letzten, schon gewechselt, Anfang eines Fingerdrucks)
+    let (mut sum, mut last, mut fired, mut start): (egui::Vec2, f64, bool, Option<egui::Pos2>) =
+        ui.data(|d| d.get_temp(gesture)).unwrap_or((egui::Vec2::ZERO, 0.0, false, None));
+    let (now, hover, wheel, pressed, released, latest) = ui.input(|i| {
         let wheel = i.events.iter().fold(egui::Vec2::ZERO, |sum, e| match e {
             egui::Event::MouseWheel { delta, .. } if delta.is_finite() => sum + *delta,
             _ => sum,
         });
-        (i.time, i.pointer.hover_pos(), wheel, i.pointer.press_origin(), i.pointer.any_released(), i.pointer.latest_pos())
+        (i.time, i.pointer.hover_pos().or(i.pointer.latest_pos()), wheel, i.pointer.any_pressed(), i.pointer.any_released(), i.pointer.latest_pos())
     });
     let mut step = 0i32;
     // Text und Tabelle: der Finger kommt als Rollen an.
@@ -133,17 +134,19 @@ pub fn swipe(ui: &Ui, id: &str, area: Rect) {
         }
     }
     // Sonst als Ziehen mit gedrücktem Finger.
-    if released
-        && let (Some(a), Some(b)) = (origin, latest)
-        && area.contains(a)
-        && !in_lane(a)
-    {
-        let d = b - a;
-        if d.x.abs() > 70.0 && d.x.abs() > 1.8 * d.y.abs() {
-            step = if d.x < 0.0 { 1 } else { -1 };
-        }
+    if pressed {
+        start = latest.filter(|p| area.contains(*p) && !in_lane(*p));
     }
-    ui.data_mut(|d| d.insert_temp(gesture, (sum, last, fired)));
+    if released {
+        if let (Some(a), Some(b)) = (start, latest) {
+            let d = b - a;
+            if d.x.abs() > 70.0 && d.x.abs() > 1.8 * d.y.abs() {
+                step = if d.x < 0.0 { 1 } else { -1 };
+            }
+        }
+        start = None;
+    }
+    ui.data_mut(|d| d.insert_temp(gesture, (sum, last, fired, start)));
     if step != 0 {
         let key = Id::new(("feder-phone-tab", id));
         let active: usize = ui.data(|d| d.get_temp(key)).unwrap_or(0);
