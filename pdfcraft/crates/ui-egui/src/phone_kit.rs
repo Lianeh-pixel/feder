@@ -383,7 +383,7 @@ pub enum FileAction {
 }
 
 /// Ein einfaches Strich-Symbol der Datei-Seite in `r` (24er-Raster).
-fn line_icon(p: &Painter, r: Rect, name: &str, c: Color32) {
+pub fn line_icon(p: &Painter, r: Rect, name: &str, c: Color32) {
     let k = r.width() / 24.0;
     let at = |x: f32, y: f32| pos2(r.left() + x * k, r.top() + y * k);
     let s = Stroke::new(1.8 * k.max(0.8), c);
@@ -396,6 +396,18 @@ fn line_icon(p: &Painter, r: Rect, name: &str, c: Color32) {
     };
     match name {
         "back" => line(&[(15.0, 18.0), (9.0, 12.0), (15.0, 6.0)]),
+        "undo" | "redo" => {
+            // Gebogener Pfeil wie in Feder Text (für Wiederholen gespiegelt).
+            let m = |x: f32| if name == "redo" { 24.0 - x } else { x };
+            line(&[(m(9.0), 14.0), (m(4.0), 9.0), (m(9.0), 4.0)]);
+            let mut pts = vec![(m(4.0), 9.0), (m(14.5), 9.0)];
+            for i in 1..=12 {
+                let a = -std::f32::consts::FRAC_PI_2 + std::f32::consts::PI * i as f32 / 12.0;
+                pts.push((m(14.5 + 5.5 * a.cos()), 14.5 + 5.5 * a.sin()));
+            }
+            pts.push((m(11.0), 20.0));
+            line(&pts);
+        }
         "file" => {
             page();
             line(&[(8.0, 13.0), (16.0, 13.0)]);

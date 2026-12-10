@@ -71,6 +71,29 @@
     }, true);
   });
 
+  // Zwischenablage über die App (der Browser in der App darf sie nicht selbst benutzen).
+  if (A.setClipboard) {
+    try {
+      var orig = navigator.clipboard;
+      var clip = {
+        writeText: function (t) { A.setClipboard(String(t)); return Promise.resolve(); },
+        readText: function () { return Promise.resolve(A.clipboardText ? String(A.clipboardText() || '') : ''); },
+        write: function (items) {
+          // Nur den reinen Text übernehmen.
+          try {
+            var it = items && items[0];
+            if (it && it.types && it.types.indexOf('text/plain') >= 0) {
+              return it.getType('text/plain').then(function (b) { return b.text(); }).then(function (t) { A.setClipboard(t); });
+            }
+          } catch (err) {}
+          return orig && orig.write ? orig.write(items) : Promise.resolve();
+        },
+        read: function () { return orig && orig.read ? orig.read() : Promise.reject(new Error('no clipboard')); },
+      };
+      Object.defineProperty(navigator, 'clipboard', { value: clip, configurable: true });
+    } catch (err) {}
+  }
+
   // Tastatur: Ein Tipp, solange getippt wird, lässt sie nicht kurz zu- und wieder aufgehen.
   function agentInput() {
     var a = document.activeElement;
@@ -120,7 +143,17 @@
         moves: [{ x: t.clientX, y: t.clientY, t: performance.now() }] };
       g.timer = setTimeout(function () {
         // Gedrückt gehalten: jetzt bekommt das Programm den Finger (Markieren, Ziehen).
-        if (g && g.mode === 'wait') { g.mode = 'pass'; fire('touchstart', g.start, true); }
+        if (g && g.mode === 'wait') {
+          g.mode = 'pass';
+          var st = g.start;
+          if (app === 'wordcraft') {
+            // Text: gedrückt halten markiert das Wort (wie ein Doppeltipp); weiterziehen markiert mehr.
+            fire('touchstart', st, true);
+            fire('touchend', st, false);
+          }
+          fire('touchstart', st, true);
+          if (navigator.vibrate) try { navigator.vibrate(15); } catch (err) {}
+        }
       }, HOLD);
     }, true);
     window.addEventListener('touchmove', function (e) {
@@ -142,7 +175,7 @@
       if (g.moves.length > 6) g.moves.shift();
     }, true);
     function end(e) {
-      if (!e.isTrusted || !g || g.mode === 'pass') { if (g && g.mode === 'pass' && e.touches.length === 0) pass(); return; }
+      if (!e.isTrusted || !g || g.mode === 'pass') { if (e.isTrusted && g && g.mode === 'pass' && e.touches.length === 0) pass(); return; }
       var t = null;
       for (var i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === g.id) t = e.changedTouches[i];
       if (!t) return;

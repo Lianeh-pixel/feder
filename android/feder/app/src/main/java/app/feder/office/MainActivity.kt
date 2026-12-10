@@ -558,6 +558,24 @@ class MainActivity : Activity() {
             main.post { declined.clear() }
         }
 
+        /** Zwischenablage: Text hineinlegen (Kopieren, Ausschneiden). */
+        @JavascriptInterface
+        fun setClipboard(text: String) {
+            main.post {
+                val cm = getSystemService(android.content.ClipboardManager::class.java)
+                cm?.setPrimaryClip(android.content.ClipData.newPlainText("Feder", text))
+            }
+        }
+
+        /** Zwischenablage: Text herausholen (Einfügen); leer, wenn keiner da ist. */
+        @JavascriptInterface
+        fun clipboardText(): String {
+            val cm = getSystemService(android.content.ClipboardManager::class.java) ?: return ""
+            val clip = cm.primaryClip ?: return ""
+            if (clip.itemCount == 0) return ""
+            return clip.getItemAt(0).coerceToText(this@MainActivity)?.toString() ?: ""
+        }
+
         /** Datei-Seite: wo das Dokument liegt, kurz („HiDrive“, „Handy“ …), oder leer ohne Datei. */
         @JavascriptInterface
         fun fileInfo(): String {

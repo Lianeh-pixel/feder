@@ -71,8 +71,8 @@ pub fn top_bar(app: &mut SlideApp, ui: &mut Ui) {
             // Name und Speicherstand; Antippen öffnet die Datei-Seite.
             let name_area = ui.allocate_ui_with_layout(vec2(title_w, TOP_H), egui::Layout::top_down(egui::Align::Min).with_main_align(egui::Align::Center), |ui| {
                 ui.spacing_mut().item_spacing = vec2(0.0, 1.0);
-                ui.add(egui::Label::new(RichText::new(title).font(theme::bold(16.5)).color(white)).truncate().selectable(false));
-                ui.add(egui::Label::new(RichText::new(state).font(theme::font(11.5)).color(dim)).truncate().selectable(false));
+                ui.add(egui::Label::new(RichText::new(title).font(theme::bold(18.5)).color(white)).truncate().selectable(false));
+                ui.add(egui::Label::new(RichText::new(state).font(theme::font(12.5)).color(dim)).truncate().selectable(false));
             });
             if ui.interact(name_area.response.rect, egui::Id::new("phone_title"), Sense::click()).clicked() {
                 app.phone_file = true;

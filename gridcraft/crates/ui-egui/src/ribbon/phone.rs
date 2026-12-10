@@ -31,6 +31,7 @@ fn button(ui: &mut Ui, face: Face, tip: &str, enabled: bool, on: bool, ink: Colo
     let c = if enabled { ink } else { t.text_disabled };
     match face {
         Face::Icon(icon) => icons::paint(ui.painter(), Rect::from_center_size(r.center(), vec2(22.0, 22.0)), icon, c),
+        Face::Line(name) => crate::phone_kit::line_icon(ui.painter(), Rect::from_center_size(r.center(), vec2(24.0, 24.0)), name, c),
         Face::Text(text) => {
             let galley =
                 egui::WidgetText::from(text.color(c)).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Button);
@@ -44,6 +45,8 @@ fn button(ui: &mut Ui, face: Face, tip: &str, enabled: bool, on: bool, ink: Colo
 enum Face {
     Icon(Icon),
     Text(RichText),
+    /// Ein Strich-Symbol wie in Feder Text (Rückgängig, Wiederholen).
+    Line(&'static str),
 }
 
 /// Was unter dem Namen steht: ob die Mappe gespeichert ist.
@@ -88,8 +91,8 @@ pub fn top_bar(app: &mut SheetApp, ui: &mut Ui) {
             // Name und Speicherstand; Antippen öffnet die Datei-Seite.
             let name_area = ui.allocate_ui_with_layout(vec2(title_w, TOP_H), egui::Layout::top_down(egui::Align::Min).with_main_align(egui::Align::Center), |ui| {
                 ui.spacing_mut().item_spacing = vec2(0.0, 1.0);
-                ui.add(egui::Label::new(RichText::new(title).font(theme::ui_bold(16.5)).color(white)).truncate().selectable(false));
-                ui.add(egui::Label::new(RichText::new(state).font(theme::ui_font(11.5)).color(dim)).truncate().selectable(false));
+                ui.add(egui::Label::new(RichText::new(title).font(theme::ui_bold(18.5)).color(white)).truncate().selectable(false));
+                ui.add(egui::Label::new(RichText::new(state).font(theme::ui_font(12.5)).color(dim)).truncate().selectable(false));
             });
             if ui.interact(name_area.response.rect, egui::Id::new("phone_title"), Sense::click()).clicked() {
                 app.phone_file = true;
@@ -105,12 +108,12 @@ pub fn top_bar(app: &mut SheetApp, ui: &mut Ui) {
             let can_undo = gridcraft_engine::cmd::can_undo(&app.session).is_ok();
             let can_redo = gridcraft_engine::cmd::can_redo(&app.session).is_ok();
             let undo_ink = if can_undo { white } else { off };
-            if button(ui, Face::Icon(Icon::Undo), "Rückgängig", can_undo, false, undo_ink, pressed, pressed) && app.commit_edit(0, 0, false, false)
+            if button(ui, Face::Line("undo"), "Rückgängig", can_undo, false, undo_ink, pressed, pressed) && app.commit_edit(0, 0, false, false)
             {
                 app.run_or_alert("edit.undo", json!({}));
             }
             let redo_ink = if can_redo { white } else { off };
-            if button(ui, Face::Icon(Icon::Redo), "Wiederholen", can_redo, false, redo_ink, pressed, pressed) && app.commit_edit(0, 0, false, false) {
+            if button(ui, Face::Line("redo"), "Wiederholen", can_redo, false, redo_ink, pressed, pressed) && app.commit_edit(0, 0, false, false) {
                 app.run_or_alert("edit.redo", json!({}));
             }
         });

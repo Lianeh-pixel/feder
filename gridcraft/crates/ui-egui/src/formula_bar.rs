@@ -110,21 +110,24 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
                 layout.name_box = name_box(app, ui, &t);
                 ui.add_space(4.0);
                 let editing = app.editor.is_some();
-                let c = if editing { t.text } else { t.text_disabled };
-                let cancel = crate::widgets::icon_button(ui, Icon::Close, c, "Abbrechen", vec2(22.0, 24.0));
-                if cancel.clicked() && editing {
-                    app.cancel_edit();
-                }
-                if crate::widgets::icon_button(ui, Icon::Check, c, "Eingeben", vec2(22.0, 24.0)).clicked() && editing {
-                    app.commit_edit(0, 0, false, false);
-                }
-                let fx = crate::widgets::icon_button(ui, Icon::Fx, t.text, "Funktion einfügen", vec2(26.0, 24.0));
-                if fx.clicked() {
-                    app.open_dialog("insertFunction", json!({}));
-                }
-                layout.buttons = cancel.rect.union(fx.rect);
-                if let Some(badge) = python_badge(app, ui, &t) {
-                    layout.buttons = layout.buttons.union(badge);
+                // Feder auf dem Handy: ohne ×, ✓ und fx (Lia); Eingabe bestätigt die Tastatur.
+                if !app.phone {
+                    let c = if editing { t.text } else { t.text_disabled };
+                    let cancel = crate::widgets::icon_button(ui, Icon::Close, c, "Abbrechen", vec2(22.0, 24.0));
+                    if cancel.clicked() && editing {
+                        app.cancel_edit();
+                    }
+                    if crate::widgets::icon_button(ui, Icon::Check, c, "Eingeben", vec2(22.0, 24.0)).clicked() && editing {
+                        app.commit_edit(0, 0, false, false);
+                    }
+                    let fx = crate::widgets::icon_button(ui, Icon::Fx, t.text, "Funktion einfügen", vec2(26.0, 24.0));
+                    if fx.clicked() {
+                        app.open_dialog("insertFunction", json!({}));
+                    }
+                    layout.buttons = cancel.rect.union(fx.rect);
+                    if let Some(badge) = python_badge(app, ui, &t) {
+                        layout.buttons = layout.buttons.union(badge);
+                    }
                 }
                 ui.add_space(4.0);
                 // The formula field fills the rest, as tall as the bar.

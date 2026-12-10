@@ -1208,7 +1208,10 @@ fn paint_pages(pass: PagePaint<'_>) -> PagePaintOutput {
             if band_top <= 0.0 && band_bot >= sr.height() { painter.clone() } else { painter.with_clip_rect(painter.clip_rect().intersect(band)) };
         // Shadow and paper.
         // Feder: in web view the sheet can be taller/wider than the page raster (it fills the work area).
-        let paper_sr = visual_sr.union(sr);
+        let mut paper_sr = visual_sr.union(sr);
+        if app.phone && app.session.view.mode == wordcraft_layout::ViewMode::Web && i == 0 {
+            paper_sr.min.y -= geometry::PHONE_PAD;
+        }
         painter.rect_filled(paper_sr.translate(vec2(0.0, 2.0)).expand(1.5), 1.0, t.page_shadow);
         painter.rect_filled(paper_sr, 0.0, paper);
         if tiled {
@@ -1571,6 +1574,12 @@ fn finish_canvas_frame(finish: CanvasFinish<'_>, out: egui::scroll_area::ScrollA
         && !app.phone
     {
         crate::mini_toolbar::show(app, ui.ctx(), sel, out.inner_rect);
+    }
+    if app.phone
+        && let Some(sel) = app.canvas.mini_anchor
+        && !app.session.view.read_mode
+    {
+        crate::phone::selection_bar(app, ui.ctx(), sel, out.inner_rect);
     }
     if app.session.view.read_mode {
         // Fixed navigation chrome, independent of the horizontally moving columns.
