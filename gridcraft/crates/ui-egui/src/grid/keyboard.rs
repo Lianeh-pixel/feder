@@ -209,7 +209,13 @@ fn handle_ime_commit(app: &mut SheetApp, ev: &egui::Event, shortcut_pressed: boo
 /// `PlatformOutput` is rebuilt every frame, so returning early (an editor, a dialog or another
 /// widget taking focus) simply leaves `ime` as `None` and the input method turns off.
 fn request_grid_ime(app: &SheetApp, ctx: &egui::Context, resp: &egui::Response, geo: &Geo, sh: &Sheet) {
-    if !ctx.memory(|m| m.owns_ime_events(resp.id)) {
+    // Feder auf dem Handy: solange das Funktionsfenster (▲) offen ist, bleibt die Tastatur zu.
+    if app.phone_sheet {
+        return;
+    }
+    // Feder auf dem Handy: auch im Übergang vom Zelleditor zurück zum Raster (ein Bild lang hat das Raster den
+    // Fokus noch nicht) bleibt die Anfrage stehen, damit die Tastatur beim Zellwechsel nicht zu- und aufgeht.
+    if !app.phone && !ctx.memory(|m| m.owns_ime_events(resp.id)) {
         return;
     }
     let Some(d) = app.session.active() else { return };

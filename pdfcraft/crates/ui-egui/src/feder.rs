@@ -824,7 +824,7 @@ fn phone_more(app: &mut PdfCraftApp, ctx: &egui::Context, area: Rect, bar: f32) 
         ui.set_width(rect.width());
         let p = ui.painter();
         p.rect_filled(rect.translate(vec2(0.0, -2.0)).expand2(vec2(0.0, 2.0)), CornerRadius { nw: 22, ne: 22, sw: 0, se: 0 }, Color32::from_black_alpha(18));
-        p.rect_filled(rect, CornerRadius { nw: 22, ne: 22, sw: 0, se: 0 }, Color32::WHITE);
+        p.rect_filled(rect, CornerRadius { nw: 22, ne: 22, sw: 0, se: 0 }, Color32::from_rgb(0xe9, 0xee, 0xef));
         ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
             if kit::grab(ui, &k) {
                 app.feder.phone_more = false;

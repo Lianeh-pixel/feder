@@ -638,7 +638,8 @@ impl SlideApp {
             self.ime_tracker.observe(viewport, None);
             return None;
         };
-        if !self.ime_custom_canvas_route(ctx) {
+        if !self.ime_custom_canvas_route(ctx) || self.phone_sheet {
+            // Feder auf dem Handy: solange das Funktionsfenster (▲) offen ist, bleibt die Tastatur zu.
             // The canvas can still paint behind an opening overlay or a Sorter/Notes Page
             // reroute, and a forced hidden paint can run after the window lost focus or
             // visibility. The positive route and the UI wrapper both reject those, so a pending

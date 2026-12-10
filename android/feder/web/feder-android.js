@@ -60,12 +60,126 @@
     canvas.dispatchEvent(new CustomEvent(app + ':open', { detail: { name: name, bytes: fromBase64(base64) } }));
   };
 
+
+  // ---- Finger-Bedienung -------------------------------------------------------------------------
+  // Der Browser meldet einen Fingertipp zweimal (als Berührung und als Zeiger). Das Programm sah
+  // darin einen Doppeltipp und markierte ganze Wörter. Die Zeiger-Meldungen von Fingern bleiben
+  // deshalb draußen; das Programm bekommt nur die Berührungen.
+  ['pointerdown', 'pointerup', 'pointermove', 'pointercancel'].forEach(function (t) {
+    window.addEventListener(t, function (e) {
+      if (e.pointerType === 'touch') e.stopImmediatePropagation();
+    }, true);
+  });
+
+  // Tastatur: Ein Tipp, solange getippt wird, lässt sie nicht kurz zu- und wieder aufgehen.
+  function agentInput() {
+    var a = document.activeElement;
+    return a && a.tagName === 'INPUT' && a !== canvas ? a : null;
+  }
+  window.addEventListener('touchend', function () {
+    var input = agentInput();
+    if (!input) return;
+    input.blur = function () {};
+    setTimeout(function () { delete input.blur; }, 0);
+  }, true);
+
+  // Text und Tabelle: mit dem Finger ziehen scrollt das Dokument (wie in anderen Handy-Apps).
+  // Kurz tippen setzt den Cursor bzw. wählt die Zelle; gedrückt halten und dann ziehen markiert.
+  if (app === 'wordcraft' || app === 'gridcraft') {
+    var HOLD = 450, SLOP = 10;
+    var g = null, fling = 0;
+    function fire(type, touch, list) {
+      var t = new Touch({ identifier: touch.identifier, target: canvas, clientX: touch.clientX, clientY: touch.clientY,
+        pageX: touch.pageX, pageY: touch.pageY, screenX: touch.screenX, screenY: touch.screenY });
+      var ev = new TouchEvent(type, { touches: list ? [t] : [], targetTouches: list ? [t] : [], changedTouches: [t],
+        bubbles: true, cancelable: true, composed: true });
+      canvas.dispatchEvent(ev);
+    }
+    function hover(x, y) {
+      canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    }
+    function wheel(x, y, dx, dy) {
+      canvas.dispatchEvent(new WheelEvent('wheel', { clientX: x, clientY: y, deltaX: -dx, deltaY: -dy, deltaMode: 0,
+        bubbles: true, cancelable: true }));
+    }
+    function stopFling() { if (fling) { cancelAnimationFrame(fling); fling = 0; } }
+    function pass() { g = null; }
+    canvas.addEventListener('touchstart', function (e) {
+      if (!e.isTrusted) return;
+      stopFling();
+      if (e.touches.length !== 1) {
+        // Zwei Finger: an das Programm (z. B. Zoomen). Ein noch zurückgehaltener Tipp verfällt.
+        if (g && g.timer) clearTimeout(g.timer);
+        g = null;
+        return;
+      }
+      var t = e.touches[0];
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      g = { id: t.identifier, start: t, x: t.clientX, y: t.clientY, lx: t.clientX, ly: t.clientY, mode: 'wait',
+        moves: [{ x: t.clientX, y: t.clientY, t: performance.now() }] };
+      g.timer = setTimeout(function () {
+        // Gedrückt gehalten: jetzt bekommt das Programm den Finger (Markieren, Ziehen).
+        if (g && g.mode === 'wait') { g.mode = 'pass'; fire('touchstart', g.start, true); }
+      }, HOLD);
+    }, true);
+    window.addEventListener('touchmove', function (e) {
+      if (!e.isTrusted || !g || g.mode === 'pass') return;
+      var t = null;
+      for (var i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === g.id) t = e.changedTouches[i];
+      if (!t) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      if (g.mode === 'wait') {
+        if (Math.abs(t.clientX - g.x) < SLOP && Math.abs(t.clientY - g.y) < SLOP) return;
+        clearTimeout(g.timer);
+        g.mode = 'scroll';
+        hover(g.x, g.y);
+      }
+      wheel(g.x, g.y, t.clientX - g.lx, t.clientY - g.ly);
+      g.lx = t.clientX; g.ly = t.clientY;
+      g.moves.push({ x: t.clientX, y: t.clientY, t: performance.now() });
+      if (g.moves.length > 6) g.moves.shift();
+    }, true);
+    function end(e) {
+      if (!e.isTrusted || !g || g.mode === 'pass') { if (g && g.mode === 'pass' && e.touches.length === 0) pass(); return; }
+      var t = null;
+      for (var i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === g.id) t = e.changedTouches[i];
+      if (!t) return;
+      clearTimeout(g.timer);
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      var done = g;
+      g = null;
+      if (done.mode === 'wait') {
+        if (e.type === 'touchcancel') return;
+        // Kurzer Tipp: dem Programm als Antippen an der Stelle, wo der Finger aufkam.
+        fire('touchstart', done.start, true);
+        fire('touchend', done.start, false);
+        return;
+      }
+      // Nach dem Wischen läuft das Dokument noch etwas weiter.
+      var a = done.moves[0], b = done.moves[done.moves.length - 1], dt = Math.max(16, b.t - a.t);
+      var vx = (b.x - a.x) / dt * 16, vy = (b.y - a.y) / dt * 16;
+      if (performance.now() - b.t > 80) return;
+      function step() {
+        vx *= 0.94; vy *= 0.94;
+        if (Math.abs(vx) < 0.4 && Math.abs(vy) < 0.4) { fling = 0; return; }
+        wheel(done.x, done.y, vx, vy);
+        fling = requestAnimationFrame(step);
+      }
+      fling = requestAnimationFrame(step);
+    }
+    window.addEventListener('touchend', end, true);
+    window.addEventListener('touchcancel', end, true);
+  }
+
   // AutoSpeichern für Tabelle, Folie und Leser: wenn das Dokument eine Datei auf dem Handy hat und
   // seit 2,5 Sekunden nichts getippt wurde, „Strg+S“ drücken. Feder Text speichert selbst (?autosave).
   if (app === 'wordcraft') return;
   var lastInput = 0, lastSave = 0, pressing = false;
   function touched() { if (!pressing) lastInput = Date.now(); }
-  ['keydown', 'pointerdown', 'input', 'compositionupdate'].forEach(function (t) {
+  ['keydown', 'touchstart', 'pointerdown', 'input', 'compositionupdate'].forEach(function (t) {
     document.addEventListener(t, touched, true);
   });
   function press(type) {
