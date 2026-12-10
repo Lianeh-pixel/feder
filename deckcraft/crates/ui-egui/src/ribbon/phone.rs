@@ -146,6 +146,131 @@ pub fn bottom_bar(app: &mut SlideApp, ui: &mut Ui) {
         });
 }
 
+/// Das Eingabefeld unten wie im Chat (Lias Entwurf „Präsentation Variante 1“): „Titel“ schreibt
+/// den Titel der Folie, „Punkt“ hängt einen Aufzählungspunkt an, „+ Neue Folie“ legt eine an.
+pub fn entry(app: &mut SlideApp, ui: &mut Ui) {
+    if app.session.active().is_none() {
+        return;
+    }
+    const CHIP_H: f32 = 34.0;
+    const FIELD_H: f32 = 40.0;
+    let accent = Color32::from_rgb(0xa8, 0x32, 0x4f);
+    let line = Color32::from_rgb(0xd5, 0xdf, 0xdf);
+    let ink = Color32::from_rgb(0x1c, 0x2a, 0x2c);
+    egui::Panel::bottom("phone_entry")
+        .exact_size(CHIP_H + FIELD_H + 20.0)
+        .frame(egui::Frame::NONE.fill(Color32::WHITE).stroke(egui::Stroke::new(1.0, line)).inner_margin(egui::Margin { left: 10, right: 10, top: 7, bottom: 7 }))
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 6.0;
+                let mut chip = |ui: &mut Ui, label: &str, on: bool| -> bool {
+                    let font = theme::font(13.5);
+                    let w = ui.fonts_mut(|f| f.layout_no_wrap(label.to_string(), font.clone(), Color32::WHITE).size().x) + 22.0;
+                    let (r, resp) = ui.allocate_exact_size(vec2(w, CHIP_H), Sense::click());
+                    let p = ui.painter();
+                    if on {
+                        p.rect_filled(r, CHIP_H / 2.0, accent);
+                    } else {
+                        p.rect_filled(r, CHIP_H / 2.0, if resp.is_pointer_button_down_on() { Color32::from_rgb(0xe6, 0xec, 0xec) } else { Color32::WHITE });
+                        p.rect_stroke(r, CHIP_H / 2.0, egui::Stroke::new(1.0, line), egui::StrokeKind::Inside);
+                    }
+                    p.text(r.center(), egui::Align2::CENTER_CENTER, label, font, if on { Color32::WHITE } else { ink });
+                    let l = label.to_string();
+                    resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, true, on, l.clone()));
+                    resp.clicked()
+                };
+                if chip(ui, "Titel", app.phone_title) {
+                    app.phone_title = true;
+                }
+                if chip(ui, "Punkt", !app.phone_title) {
+                    app.phone_title = false;
+                }
+                if chip(ui, "+ Neue Folie", false) {
+                    let at = app.session.active().map_or(0, |d| d.selection.slide + 1);
+                    let _ = app.run("slide.new", json!({"layout": "titleAndContent", "at": at}));
+                    let _ = app.run("slide.go", json!({"index": at}));
+                    app.phone_title = true;
+                }
+            });
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 6.0;
+                let w = (ui.available_width() - 48.0).max(80.0);
+                let (field, _) = ui.allocate_exact_size(vec2(w, FIELD_H), Sense::hover());
+                ui.painter().rect_filled(field, FIELD_H / 2.0, Color32::from_rgb(0xf2, 0xf5, 0xf5));
+                ui.painter().rect_stroke(field, FIELD_H / 2.0, egui::Stroke::new(1.0, line), egui::StrokeKind::Inside);
+                let inner = field.shrink2(vec2(16.0, 10.0));
+                let id = egui::Id::unique("feder-phone-entry");
+                let hint = if app.phone_title { "Titel der Folie …" } else { "Neuer Punkt …" };
+                let resp = ui
+                    .put(
+                        inner,
+                        egui::TextEdit::singleline(&mut app.phone_draft)
+                            .id(id)
+                            .frame(egui::Frame::NONE)
+                            .hint_text(hint)
+                            .font(theme::font(15.0))
+                            .text_color(ink)
+                            .desired_width(inner.width()),
+                    )
+                    .accessible_name("Text für die Folie");
+                let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                let (r, send) = ui.allocate_exact_size(vec2(42.0, 42.0), Sense::click());
+                let p = ui.painter();
+                p.circle_filled(r.center(), 20.0, if send.is_pointer_button_down_on() { accent.gamma_multiply(0.8) } else { accent });
+                let c = r.center();
+                let st = egui::Stroke::new(2.4, Color32::WHITE);
+                p.line_segment([c + vec2(0.0, 7.0), c + vec2(0.0, -7.0)], st);
+                p.line_segment([c + vec2(-6.0, -1.0), c + vec2(0.0, -7.0)], st);
+                p.line_segment([c + vec2(6.0, -1.0), c + vec2(0.0, -7.0)], st);
+                send.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Auf die Folie"));
+                if enter || send.clicked() {
+                    entry_send(app);
+                    // Weiterschreiben: das Feld behält die Tastatur.
+                    ui.memory_mut(|m| m.request_focus(id));
+                }
+            });
+        });
+}
+
+/// Den Text aus dem Eingabefeld auf die aktuelle Folie bringen.
+fn entry_send(app: &mut SlideApp) {
+    let text = app.phone_draft.trim().to_string();
+    if text.is_empty() {
+        return;
+    }
+    let shapes = |app: &mut SlideApp| app.run("slide.inspect", json!({})).ok().and_then(|v| v.get("shapes").and_then(|s| s.as_array().cloned())).unwrap_or_default();
+    let find = |list: &[serde_json::Value], kinds: &[&str]| {
+        list.iter().find(|s| s.get("placeholder").and_then(|p| p.as_str()).is_some_and(|p| kinds.contains(&p))).and_then(|s| s.get("id").and_then(|i| i.as_u64()))
+    };
+    let mut list = shapes(app);
+    if app.phone_title {
+        if let Some(id) = find(&list, &["title", "ctrTitle"]) {
+            let _ = app.run("text.set", json!({"id": id, "text": text}));
+        }
+        // Nach dem Titel kommen meist die Punkte.
+        app.phone_title = false;
+    } else if let Some(id) = find(&list, &["title", "ctrTitle"]).filter(|&id| {
+        app.run("text.get", json!({"id": id})).ok().and_then(|v| v.get("text").and_then(|t| t.as_str()).map(|t| t.trim().is_empty())).unwrap_or(false)
+    }) {
+        // Die Folie hat noch keinen Titel: die erste Zeile wird der Titel.
+        let _ = app.run("text.set", json!({"id": id, "text": text}));
+    } else {
+        let mut body = find(&list, &["obj", "body", "subTitle"]);
+        if body.is_none() {
+            let _ = app.run("slide.layout", json!({"layout": "titleAndContent"}));
+            list = shapes(app);
+            body = find(&list, &["obj", "body", "subTitle"]);
+        }
+        if let Some(id) = body {
+            let old = app.run("text.get", json!({"id": id})).ok().and_then(|v| v.get("text").and_then(|t| t.as_str()).map(str::to_string)).unwrap_or_default();
+            let new = if old.trim().is_empty() { text } else { format!("{}\n{}", old.trim_end_matches('\n'), text) };
+            let _ = app.run("text.set", json!({"id": id, "text": new}));
+        }
+    }
+    app.phone_draft.clear();
+}
+
 /// Das Fenster von unten (▲) mit den Funktionen fürs Handy: Reiter Folie, Schrift, Absatz, Einfügen, Vorführen,
 /// darunter wenige große Knöpfe (Lias Auswahl, Entwurf „Funktionen auf dem Handy“).
 pub fn sheet(app: &mut SlideApp, ui: &mut Ui) {

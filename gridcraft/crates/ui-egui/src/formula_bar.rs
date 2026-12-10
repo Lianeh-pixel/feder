@@ -9,6 +9,10 @@ use crate::code_editor::{self, FieldOptions, Lang};
 use crate::editor::formula_refs;
 use crate::icons::{self, Icon};
 use crate::theme::{self, Tokens};
+use egui::Color32;
+
+/// Feder Tabelle: die App-Farbe (kühles Grün) für die Handy-Eingabe.
+const PHONE_GREEN: Color32 = Color32::from_rgb(0x1d, 0x7a, 0x5f);
 
 /// Lines the formula bar (and the in-cell editor) grows to before it scrolls.
 pub const MAX_LINES: usize = 5;
@@ -100,14 +104,28 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
     let target = one_line(row_h) + (lines - 1) as f32 * row_h;
     let h = ui.ctx().animate_value_with_time(egui::Id::unique("formula_bar.height"), target, EASE_SECONDS);
     let mut layout = BarLayout { height: h, ..Default::default() };
-    let panel = egui::Panel::top("formula_bar")
-        .exact_size(h)
-        .frame(egui::Frame::NONE.fill(t.window).inner_margin(egui::Margin { left: 8, right: 8, top: 3, bottom: 3 }))
+    // Feder auf dem Handy (Lia, Entwurf „Tabelle Variante 1“): die Eingabe sitzt unten wie ein
+    // Chat-Feld, mit Zelladresse, Senden-Pfeil und den Knöpfen „Danach nach unten/rechts“ und Σ.
+    let phone = app.phone;
+    const CHIPS_H: f32 = 34.0;
+    let field_h = if phone { h.max(40.0) } else { h };
+    let panel = if phone { egui::Panel::bottom("formula_bar") } else { egui::Panel::top("formula_bar") };
+    let panel = panel
+        .exact_size(if phone { field_h + CHIPS_H + 20.0 } else { h })
+        .frame(if phone {
+            egui::Frame::NONE.fill(t.window).stroke(Stroke::new(1.0, t.input_border)).inner_margin(egui::Margin { left: 10, right: 10, top: 7, bottom: 7 })
+        } else {
+            egui::Frame::NONE.fill(t.window).inner_margin(egui::Margin { left: 8, right: 8, top: 3, bottom: 3 })
+        })
         .show(ui, |ui| {
+            if phone {
+                phone_chips(app, ui, CHIPS_H);
+                ui.add_space(6.0);
+            }
             // Top-aligned: the Name Box and buttons stay on the first line as the field grows.
-            ui.with_layout(egui::Layout::left_to_right(egui::Align::Min), |ui| {
+            ui.with_layout(egui::Layout::left_to_right(if phone { egui::Align::Center } else { egui::Align::Min }), |ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
-                layout.name_box = name_box(app, ui, &t);
+                layout.name_box = if phone { phone_address(app, ui) } else { name_box(app, ui, &t) };
                 ui.add_space(4.0);
                 let editing = app.editor.is_some();
                 // Feder auf dem Handy: ohne ×, ✓ und fx (Lia); Eingabe bestätigt die Tastatur.
@@ -131,11 +149,16 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
                 }
                 ui.add_space(4.0);
                 // The formula field fills the rest, as tall as the bar.
-                let avail = ui.available_width() - 24.0;
-                let field = Rect::from_min_size(ui.cursor().min, vec2(avail, ui.available_height()));
-                ui.painter().rect_filled(field, 4.0, t.input_bg);
-                ui.painter().rect_stroke(field, 4.0, Stroke::new(1.0, t.input_border), StrokeKind::Inside);
-                let inner = field.shrink2(vec2(6.0, 3.0));
+                let avail = ui.available_width() - if phone { 48.0 } else { 24.0 };
+                let field = if phone {
+                    Rect::from_min_size(egui::pos2(ui.cursor().min.x, ui.max_rect().top()), vec2(avail, field_h))
+                } else {
+                    Rect::from_min_size(ui.cursor().min, vec2(avail, ui.available_height()))
+                };
+                let round = if phone { 20.0 } else { 4.0 };
+                ui.painter().rect_filled(field, round, t.input_bg);
+                ui.painter().rect_stroke(field, round, Stroke::new(1.0, t.input_border), StrokeKind::Inside);
+                let inner = if phone { field.shrink2(vec2(14.0, 10.0)) } else { field.shrink2(vec2(6.0, 3.0)) };
                 let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner));
                 let id = egui::Id::unique("gridcraft.formula_bar");
                 // A spill child shows its anchor's formula muted and read-only.
@@ -179,14 +202,85 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
                 layout.visible_lines = ((inner.height() / row_h).floor() as usize).max(1);
                 layout.caret = info.caret;
                 ui.allocate_space(vec2(avail, field.height()));
-                let chevron = if app.ui.formula_bar_expanded { Icon::ChevronUp } else { Icon::Chevron };
-                if crate::widgets::icon_button(ui, chevron, t.text_dim, "Bearbeitungsleiste erweitern", vec2(20.0, 24.0)).clicked() {
-                    app.ui.formula_bar_expanded = !app.ui.formula_bar_expanded;
+                if phone {
+                    phone_send(app, ui);
+                } else {
+                    let chevron = if app.ui.formula_bar_expanded { Icon::ChevronUp } else { Icon::Chevron };
+                    if crate::widgets::icon_button(ui, chevron, t.text_dim, "Bearbeitungsleiste erweitern", vec2(20.0, 24.0)).clicked() {
+                        app.ui.formula_bar_expanded = !app.ui.formula_bar_expanded;
+                    }
                 }
             });
         });
-    layout.handle = resize_handle(app, ui, panel.response.rect, row_h, most);
+    layout.handle = if phone { Rect::NOTHING } else { resize_handle(app, ui, panel.response.rect, row_h, most) };
     ui.ctx().data_mut(|d| d.insert_temp(BarLayout::id(), layout));
+}
+
+/// Handy: die Knöpfe über dem Eingabefeld.
+fn phone_chips(app: &mut SheetApp, ui: &mut egui::Ui, h: f32) {
+    let accent = PHONE_GREEN;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 6.0;
+        let mut chip = |ui: &mut egui::Ui, label: &str, on: bool| -> bool {
+            let font = theme::ui_font(13.5);
+            let w = ui.fonts_mut(|f| f.layout_no_wrap(label.to_string(), font.clone(), Color32::WHITE).size().x) + 20.0;
+            let (r, resp) = ui.allocate_exact_size(vec2(w, h), Sense::click());
+            let p = ui.painter();
+            if on {
+                p.rect_filled(r, h / 2.0, accent);
+            } else {
+                p.rect_filled(r, h / 2.0, if resp.is_pointer_button_down_on() { Color32::from_rgb(0xe6, 0xec, 0xec) } else { Color32::WHITE });
+                p.rect_stroke(r, h / 2.0, Stroke::new(1.0, Color32::from_rgb(0xd5, 0xdf, 0xdf)), StrokeKind::Inside);
+            }
+            p.text(r.center(), egui::Align2::CENTER_CENTER, label, font, if on { Color32::WHITE } else { Color32::from_rgb(0x1c, 0x2a, 0x2c) });
+            let l = label.to_string();
+            resp.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Button, true, on, l.clone()));
+            resp.clicked()
+        };
+        if chip(ui, "↓ Nach unten", !app.phone_enter_right) {
+            app.phone_enter_right = false;
+        }
+        if chip(ui, "→ Nach rechts", app.phone_enter_right) {
+            app.phone_enter_right = true;
+        }
+        if chip(ui, "Σ Summe", false) {
+            app.run_or_alert("formulas.autoSum", json!({}));
+        }
+    });
+}
+
+/// Handy: die Adresse der Zelle als grüne Pille (statt des Namensfelds).
+fn phone_address(app: &SheetApp, ui: &mut egui::Ui) -> Rect {
+    let text = app.name_box_text();
+    let font = theme::ui_font(13.5);
+    let galley = ui.fonts_mut(|f| f.layout_no_wrap(text, egui::FontId { family: egui::FontFamily::Proportional, ..font }, Color32::WHITE));
+    let (r, _) = ui.allocate_exact_size(vec2((galley.size().x + 22.0).max(44.0), 32.0), Sense::hover());
+    ui.painter().rect_filled(r, 16.0, PHONE_GREEN);
+    ui.painter().galley(r.center() - galley.size() / 2.0, galley, Color32::WHITE);
+    r
+}
+
+/// Handy: der runde Senden-Pfeil: trägt ein und geht zur nächsten Zelle (nach unten oder rechts).
+fn phone_send(app: &mut SheetApp, ui: &mut egui::Ui) {
+    let (r, resp) = ui.allocate_exact_size(vec2(42.0, 42.0), Sense::click());
+    let p = ui.painter();
+    let fill = if resp.is_pointer_button_down_on() { PHONE_GREEN.gamma_multiply(0.8) } else { PHONE_GREEN };
+    p.circle_filled(r.center(), 20.0, fill);
+    let c = r.center();
+    let s = Stroke::new(2.4, Color32::WHITE);
+    p.line_segment([c + vec2(0.0, 7.0), c + vec2(0.0, -7.0)], s);
+    p.line_segment([c + vec2(-6.0, -1.0), c + vec2(0.0, -7.0)], s);
+    p.line_segment([c + vec2(6.0, -1.0), c + vec2(0.0, -7.0)], s);
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Eintragen"));
+    if resp.clicked() {
+        let (dr, dc) = if app.phone_enter_right { (0, 1) } else { (1, 0) };
+        if app.editor.is_some() {
+            app.commit_edit(dr, dc, false, false);
+        } else {
+            app.move_after_enter(dr, dc);
+        }
+        app.grid.ensure_visible = true;
+    }
 }
 
 /// The most lines the bar takes in a window `window_h` tall with `room` left under the ribbon:
@@ -669,7 +763,11 @@ fn editor_shortcuts(
     }
     // Ctrl+Alt+Shift+P turns the edit into Python code.
     outcome.to_python = ui.input_mut(take_python_shortcut);
-    let (action, cancel, py_trigger) = editor_confirm_keys(ui, ed);
+    let (mut action, cancel, py_trigger) = editor_confirm_keys(ui, ed);
+    // Handy: „Danach nach rechts“ gewählt: Enter geht zur Zelle rechts.
+    if app.phone && app.phone_enter_right && action == Some((1, 0, false, false)) {
+        action = Some((0, 1, false, false));
+    }
     outcome.action = action;
     outcome.cancel = cancel;
     outcome.to_python |= py_trigger;

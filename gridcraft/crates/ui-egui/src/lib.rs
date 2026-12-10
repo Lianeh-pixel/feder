@@ -356,6 +356,8 @@ pub struct SheetApp {
     pub phone_host: Option<Box<dyn Fn(&str) -> String>>,
     /// Feder auf dem Handy: die Datei-Seite ist offen (Tippen auf den Namen oben).
     pub phone_file: bool,
+    /// Feder auf dem Handy: nach dem Eintragen nach rechts statt nach unten.
+    pub phone_enter_right: bool,
     viewport_commands: Vec<egui::ViewportCommand>,
     /// A quit question is waiting in the active window: [`doc_windows`] brings its native window
     /// to the front, also when the app is hidden or the window minimized (a Dock quit).

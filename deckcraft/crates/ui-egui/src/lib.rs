@@ -302,6 +302,10 @@ pub struct SlideApp {
     pub phone: bool,
     /// Feder: the phone layout's sheet with all functions is open.
     pub phone_sheet: bool,
+    /// Feder auf dem Handy: der Text im Eingabefeld unten (Entwurf „Präsentation Variante 1“).
+    pub phone_draft: String,
+    /// Feder auf dem Handy: das Eingabefeld unten schreibt den Titel (sonst einen Punkt).
+    pub phone_title: bool,
     /// Feder: what the phone layout's Back button does (the Android app's start page).
     pub phone_back: Option<Box<dyn Fn()>>,
     /// Feder: der Speichern-Knopf der Handy-Leiste wurde gedrückt (die Android-App fragt dann

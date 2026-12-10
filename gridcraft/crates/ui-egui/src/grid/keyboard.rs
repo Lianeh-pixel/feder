@@ -132,7 +132,12 @@ pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Res
                         if m.alt || m.ctrl {
                             app.begin_edit(None, false);
                         } else {
-                            app.move_after_enter(if shift { -1 } else { 1 }, 0);
+                            let step = if shift { -1 } else { 1 };
+                            if app.phone && app.phone_enter_right {
+                                app.move_after_enter(0, step);
+                            } else {
+                                app.move_after_enter(step, 0);
+                            }
                         }
                     }
                     Key::Tab => app.move_after_enter(0, if shift { -1 } else { 1 }),
