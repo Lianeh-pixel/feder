@@ -53,6 +53,10 @@ jobs:
             rev=$(tr -d '[:space:]' < craft-i18n.rev)
             git clone -q https://github.com/storytold/craft-i18n "$GITHUB_WORKSPACE/craft-i18n"
             git -C "$GITHUB_WORKSPACE/craft-i18n" checkout -q "$rev"
+            # Feder Leser statt PdfCraft in deutschen Texten (nur die Übersetzung, nicht der englische Schlüssel).
+            for f in "$GITHUB_WORKSPACE"/craft-i18n/locales/de/*.tsv; do
+              awk 'BEGIN{FS=OFS="\t"} NF>1{gsub(/PdfCraft/,"Feder Leser",$NF)} {print}' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+            done
             echo "CRAFT_I18N_DIR=$GITHUB_WORKSPACE/craft-i18n" >> "$GITHUB_ENV"
             echo "CRAFT_I18N_REQUIRED=1" >> "$GITHUB_ENV"
           fi
