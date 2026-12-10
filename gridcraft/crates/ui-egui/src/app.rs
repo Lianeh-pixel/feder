@@ -89,6 +89,7 @@ impl SheetApp {
             phone_save: None,
             phone_host: None,
             phone_file: false,
+            phone_enter_right: false,
             viewport_commands: Vec::new(),
             bring_forward: false,
             open_switch_windows: false,

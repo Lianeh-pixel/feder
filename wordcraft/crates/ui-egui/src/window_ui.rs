@@ -175,6 +175,8 @@ impl WordApp {
             phone: _,
             phone_sheet: _,
             phone_file: _,
+            phone_write: _,
+            phone_write_sent: _,
             mac_titlebar: _,
             control_rx: _,
             updates_rt: _,

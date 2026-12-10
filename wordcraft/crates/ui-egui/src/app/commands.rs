@@ -625,6 +625,22 @@ impl WordApp {
                 self.ui.ribbon_collapsed = !self.ui.ribbon_collapsed;
                 json!({"collapsed": self.ui.ribbon_collapsed})
             }
+            "ui.phoneWrite" => {
+                // Feder auf dem Handy: Schreibmodus an (true) oder Lesen (false).
+                self.phone_write = p.get("value").and_then(Value::as_bool).unwrap_or(!self.phone_write);
+                json!({"phoneWrite": self.phone_write})
+            }
+            "ui.phoneFile" => {
+                // Feder auf dem Handy: die Datei-Seite (wie ein Tipp auf den Namen oben).
+                self.phone_file = self.phone;
+                self.phone_sheet = false;
+                json!({"phoneFile": self.phone_file})
+            }
+            "ui.phoneSheet" => {
+                // Feder auf dem Handy: das Fenster mit allen Funktionen öffnen (aus dem Schreibmodus).
+                self.phone_sheet = self.phone && p.get("value").and_then(Value::as_bool).unwrap_or(!self.phone_sheet);
+                json!({"phoneSheet": self.phone_sheet})
+            }
             "ui.focusRibbon" => {
                 // Focus's "⋯" (#1678): `value` true drops the ribbon down over the page, false
                 // puts it away; no value toggles it. Outside Focus there is no ribbon to drop:

@@ -103,10 +103,12 @@ impl WordApp {
             if screen != chrome::Screen::Normal {
                 chrome::screen_bar(self, ui, screen);
             } else if self.phone && self.phone_file {
+                crate::phone::write_state(self, ui.ctx());
                 crate::phone::file_page(self, ui);
                 return;
             } else if self.phone {
                 crate::phone::top_bar(self, ui);
+                crate::phone::write_state(self, ui.ctx());
                 if moved(self) {
                     return;
                 }

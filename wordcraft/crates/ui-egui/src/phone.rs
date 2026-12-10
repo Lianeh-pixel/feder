@@ -63,6 +63,43 @@ fn save_state(app: &WordApp) -> &'static str {
     }
 }
 
+/// Der Seite sagen, dass sich das Dokument von hier aus geändert hat (Rückgängig, Funktionen), damit
+/// der Schreibmodus seine Felder neu füllt.
+fn changed(app: &WordApp) {
+    if let Some(ev) = &app.services.phone_event {
+        ev("feder:changed", "");
+    }
+}
+
+/// Jedes Bild: der Seite sagen, ob der Schreibmodus gerade zu sehen sein soll, wo er oben beginnt
+/// (in CSS-Pixeln) und welches Dokument offen ist; nur wenn sich etwas geändert hat.
+pub fn write_state(app: &mut WordApp, ctx: &egui::Context) {
+    let Some(ev) = &app.services.phone_event else { return };
+    let show = app.phone_write && !app.phone_sheet && !app.phone_file && app.has_document();
+    let css = ctx.pixels_per_point() / ctx.native_pixels_per_point().unwrap_or(1.0).max(0.1);
+    let undo = crate::chrome::qat_enabled(app, "edit.undo");
+    let redo = crate::chrome::qat_enabled(app, "edit.redo");
+    let state = json!({
+        "write": show,
+        "top": (TOP_H * css).round(),
+        "title": app.title_stem(),
+        "saved": save_state(app),
+        "undo": undo,
+        "redo": redo,
+        "doc": format!("{}|{}", app.session.path.as_deref().map(|p| p.display().to_string()).unwrap_or_default(), app.title_stem()),
+    })
+    .to_string();
+    if state != app.phone_write_sent {
+        // Das Fenster mit allen Funktionen wurde geschlossen: es kann etwas geändert haben.
+        let was_covered = app.phone_write_sent.contains("\"write\":false");
+        ev("feder:write", &state);
+        if show && was_covered {
+            ev("feder:changed", "");
+        }
+        app.phone_write_sent = state;
+    }
+}
+
 /// Die Leiste oben: Zurück, Name des Dokuments mit Speicherstand, Speichern, Rückgängig, Wiederholen, ⋮.
 pub fn top_bar(app: &mut WordApp, ui: &mut Ui) {
     egui::Panel::top("phone_top").exact_size(TOP_H).frame(egui::Frame::NONE).show(ui, |ui| {
@@ -82,7 +119,7 @@ pub fn top_bar(app: &mut WordApp, ui: &mut Ui) {
                 }
             }
             ui.add_space(4.0);
-            let title_w = (ui.available_width() - 3.0 * BUTTON - 4.0).max(40.0);
+            let title_w = (ui.available_width() - 4.0 * BUTTON - 4.0).max(40.0);
             let title = app.title_stem();
             let state = save_state(app);
             // Name und Speicherstand; Antippen öffnet die Datei-Seite.
@@ -95,6 +132,11 @@ pub fn top_bar(app: &mut WordApp, ui: &mut Ui) {
                 app.phone_file = true;
                 app.phone_sheet = false;
             }
+            // Schreiben ↔ Lesen: im Schreibmodus legt die Seite ihre Eingabefelder über das Dokument.
+            let (icon, tip) = if app.phone_write { ("readMode", "Lesen") } else { ("pencil", "Schreiben") };
+            if icon_button(ui, icon, tip, app.has_document(), false, t.icon, pressed) {
+                app.phone_write = !app.phone_write;
+            }
             // Speichern: ein neues Dokument fragt einmal nach dem Ort, danach speichert es von selbst.
             if icon_button(ui, crate::widgets::command_icon("file.save"), "Speichern", app.has_document(), false, t.icon, pressed) {
                 if let Some(hint) = &app.services.phone_save {
@@ -105,10 +147,12 @@ pub fn top_bar(app: &mut WordApp, ui: &mut Ui) {
             let undo = crate::chrome::qat_enabled(app, "edit.undo");
             if icon_button(ui, "undo", "Rückgängig", undo, false, t.icon, pressed) {
                 let _ = app.run("edit.undo", json!({}));
+                changed(app);
             }
             let redo = crate::chrome::qat_enabled(app, "edit.redo");
             if icon_button(ui, "redo", "Wiederholen", redo, false, t.icon, pressed) {
                 let _ = app.run("edit.redo", json!({}));
+                changed(app);
             }
         });
     });

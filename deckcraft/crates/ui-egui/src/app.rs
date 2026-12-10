@@ -83,6 +83,8 @@ impl SlideApp {
             integrated_titlebar: false,
             phone: false,
             phone_sheet: false,
+            phone_draft: String::new(),
+            phone_title: false,
             phone_back: None,
             phone_save: None,
             phone_host: None,
@@ -344,7 +346,12 @@ impl SlideApp {
         if phone {
             // Feder: the phone layout (Android app): slim bar on top, key buttons at the bottom.
             ribbon::phone::top_bar(self, ui);
-            ribbon::phone::bottom_bar(self, ui);
+            // Quer gehalten: nur die Folie, groß (Lia: „mit Drehmöglichkeit“).
+            let landscape = ctx.content_rect().aspect_ratio() > 1.15;
+            if !landscape {
+                ribbon::phone::bottom_bar(self, ui);
+                ribbon::phone::entry(self, ui);
+            }
             ribbon::phone::sheet(self, ui);
         } else {
             ribbon::title_bar(self, ui);

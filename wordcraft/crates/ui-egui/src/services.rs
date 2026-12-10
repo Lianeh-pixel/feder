@@ -62,6 +62,9 @@ pub struct Services {
     /// Feder auf dem Handy: eine Methode der Android-App aufrufen (`fileInfo`, `saveAsNext`, `rename`, `share`);
     /// gibt ihre Antwort als Text zurück.
     pub phone_host: Option<Box<dyn Fn(&str) -> String>>,
+    /// Feder auf dem Handy: der Seite ein Ereignis schicken (Name, Text dazu), z. B. `feder:write`
+    /// für den Schreibmodus.
+    pub phone_event: Option<Box<dyn Fn(&str, &str)>>,
     /// Web: told whether the document has unsaved changes after each pass, for the browser's
     /// leave-page guard (`beforeunload` runs between frames and can't ask the app).
     pub on_dirty: Option<Box<dyn Fn(bool)>>,
