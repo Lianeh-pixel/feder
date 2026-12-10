@@ -700,6 +700,11 @@ pub struct WordApp {
     pub phone_sheet: bool,
     /// Feder auf dem Handy: die Datei-Seite ist offen (Tippen auf den Namen oben).
     pub phone_file: bool,
+    /// Feder auf dem Handy: Schreibmodus (die Seite legt ihre eigenen Eingabefelder über das
+    /// Dokument); aus = Lesen, das Dokument als Seiten.
+    pub phone_write: bool,
+    /// Feder auf dem Handy: was der Seite zuletzt über den Schreibmodus gesagt wurde.
+    pub(crate) phone_write_sent: String,
     /// macOS: the title bar's height and where its content starts, around the traffic lights.
     pub mac_titlebar: chrome::MacTitleBar,
     /// Focus (#1678): the ribbon is dropped down from the Focus bar, over the page.
