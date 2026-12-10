@@ -410,8 +410,10 @@ fn phone_title_bar(app: &mut PdfCraftApp, ui: &mut Ui) {
         job.wrap = egui::text::TextWrapping::truncate_at_width(width);
         p.layout_job(job)
     };
-    let title = fit(name, 14.5);
-    let sub = fit(state.to_string(), 10.5);
+    // So groß wie in Text, Tabelle und Präsentation, soweit die Leiste es zulässt.
+    let big = rect.height() >= 50.0;
+    let title = fit(name, if big { 18.5 } else { 17.0 });
+    let sub = fit(state.to_string(), if big { 12.5 } else { 11.5 });
     let h = title.size().y + sub.size().y;
     let y = cy - h / 2.0;
     let th = title.size().y;
@@ -725,56 +727,70 @@ pub(crate) fn overlays(app: &mut PdfCraftApp, ctx: &egui::Context, area: Rect) {
 /// Feder auf dem Handy: die Werkzeuge als Leiste unten über den Seiten: Markieren, Notiz, Ausfüllen, Unterschreiben
 /// und „Mehr“. Antippen schaltet ein Werkzeug an, nochmal Antippen wieder aus. Gibt die Höhe der Leiste zurück.
 fn phone_tools(app: &mut PdfCraftApp, ctx: &egui::Context, area: Rect) -> f32 {
-    const H: f32 = 70.0;
-    let tools: [(&'static str, &'static str, Color32, Option<Action>); 5] = [
-        ("highlighter", "Markieren", AMBER, Some(Action::Command("comment.highlight"))),
-        ("sticky-note", "Notiz", AMBER, Some(Action::Command("comment.note"))),
-        ("type", "Ausfüllen", BLUE, Some(Action::Command("sign.fill.text"))),
-        ("signature", "Unterschreiben", BLUE, Some(Action::Command("sign.fill.signature"))),
-        ("more-horizontal", "Mehr", DARK, None),
+    // Neuer Stil wie Text, Tabelle und Präsentation (Lias Entwurf „Leser im neuen Stil“): ein
+    // Hinweis, was gerade geht, und darunter Knöpfe als Pillen.
+    const H: f32 = 74.0;
+    const CHIP_H: f32 = 34.0;
+    let tools: [(&'static str, Option<Action>, &'static str); 6] = [
+        ("Lesen", Some(Action::Command("view.select_tool")), "Wischen zum Blättern, zwei Finger zum Vergrößern."),
+        ("Markieren", Some(Action::Command("comment.highlight")), "Mit dem Finger über den Text streichen, um ihn gelb zu markieren."),
+        ("Notiz", Some(Action::Command("comment.note")), "Auf die Stelle tippen, an die die Notiz soll."),
+        ("Ausfüllen", Some(Action::Command("sign.fill.text")), "Auf ein Feld oder eine Linie tippen und hineinschreiben."),
+        ("Unterschreiben", Some(Action::Command("sign.fill.signature")), "Auf die Stelle tippen, an die die Unterschrift soll."),
+        ("Mehr", None, ""),
     ];
     let rect = Rect::from_min_max(pos2(area.left(), area.bottom() - H), area.max);
     let mut run = None;
     let mut more = false;
+    // Welches Werkzeug an ist; keins = Lesen.
+    let active: Vec<bool> = tools
+        .iter()
+        .map(|(_, action, _)| match action {
+            Some(Action::Command("view.select_tool")) => false,
+            Some(a) => tool_active(app, *a),
+            None => app.feder.phone_more,
+        })
+        .collect();
+    let any = active[1..5].iter().any(|b| *b);
+    let hint = tools.iter().zip(&active).find(|(t, on)| **on && t.1.is_some()).map(|(t, _)| t.2).unwrap_or(tools[0].2);
     egui::Area::new(Id::unique("feder-phone-tools")).order(egui::Order::Foreground).fixed_pos(rect.min).show(ctx, |ui| {
         let p = ui.painter();
         p.rect_filled(rect, CornerRadius::ZERO, Color32::WHITE);
         p.line_segment([rect.left_top(), rect.right_top()], Stroke::new(1.0, LINE));
+        p.text(pos2(rect.left() + 14.0, rect.top() + 15.0), Align2::LEFT_CENTER, hint, FontId::proportional(12.5), MUTED);
         ui.allocate_rect(rect, Sense::hover());
-        let w = rect.width() / tools.len() as f32;
-        for (i, (icon, label, color, action)) in tools.iter().enumerate() {
-            let cell = Rect::from_min_size(pos2(rect.left() + i as f32 * w, rect.top()), vec2(w, H));
-            let face = Rect::from_center_size(pos2(cell.center().x, cell.top() + 23.0), vec2(48.0, 30.0));
-            let resp = ui.interact(cell, Id::unique(("feder-phone-tool", *label)), Sense::click());
-            let on = match action {
-                Some(a) => tool_active(app, *a),
-                None => app.feder.phone_more,
-            };
-            if on {
-                ui.painter().rect_filled(face, CornerRadius::same(15), LIGHT);
-            } else if resp.is_pointer_button_down_on() {
-                ui.painter().rect_filled(face, CornerRadius::same(15), Color32::from_rgb(0xf0, 0xf3, 0xf3));
-            }
-            if action.is_some() {
-                icon_at(ui, Rect::from_center_size(face.center(), vec2(22.0, 22.0)), icon, if on { INK } else { *color });
-            } else {
-                for dx in [-7.0, 0.0, 7.0] {
-                    ui.painter().circle_filled(face.center() + vec2(dx, 0.0), 2.2, if on { INK } else { *color });
-                }
-            }
-            let short = if *label == "Unterschreiben" { "Unterschr." } else { label };
-            ui.painter().text(pos2(cell.center().x, cell.top() + 50.0), Align2::CENTER_CENTER, short, FontId::proportional(11.5), if on { INK } else { TEXT });
-            let label = *label;
-            resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, label));
-            if resp.clicked() {
-                match action {
-                    // Ein Werkzeug, das an ist, geht beim zweiten Antippen aus (zurück zum Auswählen).
-                    Some(a) if on => run = Some(Action::Command("view.select_tool")).filter(|_| matches!(a, Action::Command(_))),
-                    Some(a) => run = Some(*a),
-                    None => more = true,
-                }
-            }
-        }
+        let row = Rect::from_min_size(pos2(rect.left() + 10.0, rect.top() + 30.0), vec2(rect.width() - 20.0, CHIP_H));
+        ui.scope_builder(egui::UiBuilder::new().max_rect(row), |ui| {
+            egui::ScrollArea::horizontal().id_salt("feder-phone-tools-row").scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    for (i, (label, action, _)) in tools.iter().enumerate() {
+                        let on = if i == 0 { !any && !app.feder.phone_more } else { active[i] };
+                        let font = FontId::proportional(13.5);
+                        let w = ui.fonts_mut(|f| f.layout_no_wrap(label.to_string(), font.clone(), Color32::WHITE).size().x) + 22.0;
+                        let (r, resp) = ui.allocate_exact_size(vec2(w, CHIP_H), Sense::click());
+                        let p = ui.painter();
+                        if on {
+                            p.rect_filled(r, CornerRadius::same(17), ACCENT);
+                        } else {
+                            p.rect_filled(r, CornerRadius::same(17), if resp.is_pointer_button_down_on() { Color32::from_rgb(0xf0, 0xf3, 0xf3) } else { Color32::WHITE });
+                            p.rect_stroke(r, CornerRadius::same(17), Stroke::new(1.0, LINE), egui::StrokeKind::Inside);
+                        }
+                        p.text(r.center(), Align2::CENTER_CENTER, *label, font, if on { Color32::WHITE } else { TEXT });
+                        let l = *label;
+                        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, l));
+                        if resp.clicked() {
+                            match action {
+                                // Ein Werkzeug, das an ist, geht beim zweiten Antippen aus (zurück zum Lesen).
+                                Some(_) if on && i > 0 => run = Some(Action::Command("view.select_tool")),
+                                Some(a) => run = Some(*a),
+                                None => more = true,
+                            }
+                        }
+                    }
+                });
+            });
+        });
     });
     if more {
         app.feder.phone_more = !app.feder.phone_more;
