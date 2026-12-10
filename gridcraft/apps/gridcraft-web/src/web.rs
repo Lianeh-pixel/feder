@@ -79,6 +79,15 @@ pub fn start() {
                             }
                         }));
                         app.phone_host = Some(Box::new(|m: &str| feder_android_call(m)));
+                        app.phone_event = Some(Box::new(|name: &str, detail: &str| {
+                            if let Some(w) = web_sys::window() {
+                                let init = web_sys::CustomEventInit::new();
+                                init.set_detail(&detail.into());
+                                if let Ok(ev) = web_sys::CustomEvent::new_with_event_init_dict(name, &init) {
+                                    let _ = w.dispatch_event(&ev);
+                                }
+                            }
+                        }));
                         app.phone_save = Some(Box::new(|| {
                             if let Some(w) = web_sys::window()
                                 && let Ok(ev) = web_sys::Event::new("feder:save")

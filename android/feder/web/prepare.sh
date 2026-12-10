@@ -11,6 +11,7 @@ mkdir -p "$dst"
 cp -r "$here/start" "$dst/start"
 cp "$here/feder-android.js" "$dst/feder-android.js"
 cp "$here/feder-schreiben.js" "$dst/feder-schreiben.js"
+cp "$here/feder-tabelle.js" "$dst/feder-tabelle.js"
 for pair in wordcraft:text gridcraft:tabelle deckcraft:folie pdfcraft:leser; do
   app="${pair%%:*}"; folder="${pair##*:}"
   src="$root/$app/dist/web"
@@ -29,6 +30,9 @@ s, n = re.subn(r'<canvas id="([^"]+)"([^>]*)></canvas>',
                r'<canvas id="\1"\2 data-host="page"></canvas>\n  <script src="../feder-android.js"></script>', s, count=1)
 if n != 1:
     sys.exit(f"{p}: <canvas> nicht gefunden")
+if sys.argv[2] == "tabelle":
+    # Feder Tabelle: das Eingabefeld unten (ein echtes Android-Feld).
+    s = s.replace('<script src="../feder-android.js"></script>', '<script src="../feder-android.js"></script>\n  <script src="../feder-tabelle.js"></script>', 1)
 if sys.argv[2] == "text":
     # Feder Text: der Schreibmodus (eigene Eingabefelder über dem Dokument).
     s = s.replace('<script src="../feder-android.js"></script>', '<script src="../feder-android.js"></script>\n  <script src="../feder-schreiben.js"></script>', 1)

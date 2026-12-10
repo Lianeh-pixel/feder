@@ -90,6 +90,8 @@ impl SheetApp {
             phone_host: None,
             phone_file: false,
             phone_enter_right: false,
+            phone_event: None,
+            phone_cell_sent: String::new(),
             viewport_commands: Vec::new(),
             bring_forward: false,
             open_switch_windows: false,
@@ -244,9 +246,8 @@ impl SheetApp {
             ribbon::phone::top_bar(self, ui);
             ribbon::phone::bottom_bar(self, ui);
             ribbon::phone::sheet(self, ui);
-            if self.session.prefs.formula_bar || self.editor.as_ref().is_some_and(|e| e.python) {
-                formula_bar::show(self, ui);
-            }
+            // Das Eingabefeld unten zeichnet die Seite (ein echtes Android-Feld); hier nur sein Platz.
+            formula_bar::phone_space(self, ui);
             tabs::sheet_tabs(self, ui);
             egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.grid_bg)).show(ui, |ui| {
                 grid::show(self, ui);

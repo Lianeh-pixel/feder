@@ -81,6 +81,9 @@ fn results(app: &mut PdfCraftApp, ctx: &egui::Context) {
     if let Some(result) = app.dialogs.take::<SignaturePadDialog>() {
         super::signature::finish(app, result);
     }
+    if let Some(result) = app.dialogs.take::<super::signature::PhoneSignatureDialog>() {
+        super::signature::finish_phone(app, result);
+    }
     crate::prepare::dialog::finish(ctx, app);
     crate::bulk_fields::finish(ctx, app);
     crate::field_table_ui::pass(app, ctx);

@@ -1,6 +1,13 @@
 //! The signature pad and the lock question, both shown on the dialog host.
 
-use craft::review::ui::signature::{SignaturePadDialog, SignaturePadResult};
+use craft::review::ui::signature::{DrawPad, ScanEvent, SignaturePadDialog, SignaturePadResult};
+use craft::ui::buttons::Button;
+use craft::ui::choice::Segmented;
+use craft::ui::contract::Entry;
+use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, clicked};
+use craft::ui::dialog::{Dialog, DialogId, DialogStack, StackDialog, dialog_id};
+use craft::ui::layout_components::Row;
+use craft::ui::sections::{DialogRole, FooterButton};
 use craft::review::{SavedSignature, SignatureDraft, SignatureTab};
 use craft::ui::dialog::{DialogResult, PromptAnswer, PromptChoice, StandardPrompt};
 
@@ -32,18 +39,97 @@ pub(crate) fn open(app: &mut PdfCraftApp, initials: bool, editing: bool) {
     }
     draft.editing = editing;
     let tab = scan::tab(app.host.clone(), app.wake.clone());
+    if app.feder.phone {
+        // Feder auf dem Handy: nur Zeichnen und Bild (Foto der Unterschrift), kein Tippen.
+        if draft.tab != SignatureTab::Scan && draft.tab != SignatureTab::Draw {
+            draft.tab = SignatureTab::Draw;
+        }
+        crate::dialogs::host::open(app, PhoneSignatureDialog { draft, scan: Box::new(tab), open: true });
+        return;
+    }
     // PLAN: assumed `dialogs::host::open<D: StackDialog>(app: &mut PdfCraftApp, dialog: D) -> DialogId` (pdf-hub-w2).
     crate::dialogs::host::open(app, SignaturePadDialog::new(draft).scan(tab));
+}
+
+/// Die Unterschrift-Fläche auf dem Handy: zwei Reiter, Zeichnen und Bild.
+pub(crate) struct PhoneSignatureDialog {
+    draft: SignatureDraft,
+    scan: Box<dyn FnMut(&mut egui::Ui, &mut SignatureDraft, ScanEvent) + Send>,
+    open: bool,
+}
+
+impl StackDialog for PhoneSignatureDialog {
+    type Result = (SavedSignature, bool);
+
+    fn id(&self) -> DialogId {
+        dialog_id("signature-pad-phone")
+    }
+
+    fn show(&mut self, ui: &mut egui::Ui, _: &DialogStack) -> Option<DialogResult<Self::Result>> {
+        let what = if self.draft.initials { "Initialen" } else { "Unterschrift" };
+        let title = if self.draft.editing { format!("{what} ändern") } else { format!("{what} erstellen") };
+        let buttons = vec![
+            FooterButton::new("Übernehmen".to_string(), DialogRole::Accept).enabled(self.draft.ready()),
+            FooterButton::new("Abbrechen".to_string(), DialogRole::Cancel),
+        ];
+        let PhoneSignatureDialog { draft, scan, open } = self;
+        let shown = Dialog::new(title.clone()).opened(Bind::bound(open)).buttons(buttons).show(ui, |ui, _| {
+            let tabs = vec![Entry::new(SignatureTab::Draw, "Zeichnen".to_string()), Entry::new(SignatureTab::Scan, "Bild".to_string())];
+            Segmented::new(title.clone(), Bind::bound(&mut draft.tab), &tabs).show(ui);
+            match draft.tab {
+                SignatureTab::Scan => scan(ui, draft, ScanEvent::Show(None)),
+                _ => {
+                    draft.tab = SignatureTab::Draw;
+                    DrawPad::new("Zeichnen".to_string(), Bind::bound(&mut draft.strokes)).show(ui);
+                }
+            }
+            Row::new().show(ui, |ui, _| {
+                if draft.tab == SignatureTab::Draw && clicked(&Button::new("Rückgängig".to_string()).enabled(!draft.strokes.is_empty()).show(ui)) {
+                    draft.undo_stroke();
+                }
+                if clicked(&Button::new("Löschen".to_string()).show(ui)) {
+                    draft.clear();
+                    scan(ui, draft, ScanEvent::Clear);
+                }
+            });
+        });
+        match shown.output.picked {
+            Some(0) => {
+                let saved = self.draft.saved()?;
+                Some(DialogResult::Ok((saved, self.draft.initials)))
+            }
+            _ if shown.output.closed.is_some() => Some(DialogResult::Cancel),
+            _ => None,
+        }
+    }
+
+    fn confirm(&mut self, _: &egui::Context) -> Option<Self::Result> {
+        self.draft.saved().map(|signature| (signature, self.draft.initials))
+    }
+
+    fn cancelled(&mut self, ctx: &egui::Context) {
+        let _ = ctx;
+    }
 }
 
 /// The pad's answer: Apply stores the slot and selects its Fill & Sign tool; Cancel changes nothing.
 pub(crate) fn finish(app: &mut PdfCraftApp, result: DialogResult<SignaturePadResult>) {
     let DialogResult::Ok(done) = result else { return };
-    let tool = if done.initials {
-        app.initials = Some(done.signature);
+    apply(app, done.signature, done.initials);
+}
+
+/// Das Ergebnis der Handy-Fläche.
+pub(crate) fn finish_phone(app: &mut PdfCraftApp, result: DialogResult<(SavedSignature, bool)>) {
+    let DialogResult::Ok((signature, initials)) = result else { return };
+    apply(app, signature, initials);
+}
+
+fn apply(app: &mut PdfCraftApp, signature: SavedSignature, initials: bool) {
+    let tool = if initials {
+        app.initials = Some(signature);
         FillTool::Initials
     } else {
-        app.signature = Some(done.signature);
+        app.signature = Some(signature);
         FillTool::Signature
     };
     app.fill_tool = tool;

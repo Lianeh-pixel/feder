@@ -215,7 +215,9 @@ fn handle_ime_commit(app: &mut SheetApp, ev: &egui::Event, shortcut_pressed: boo
 /// widget taking focus) simply leaves `ime` as `None` and the input method turns off.
 fn request_grid_ime(app: &SheetApp, ctx: &egui::Context, resp: &egui::Response, geo: &Geo, sh: &Sheet) {
     // Feder auf dem Handy: solange das Funktionsfenster (▲) offen ist, bleibt die Tastatur zu.
-    if app.phone_sheet {
+    // Feder auf dem Handy: geschrieben wird im Eingabefeld unten (ein Feld der Seite), nie direkt in
+    // der Zelle; das Raster fordert die Tastatur nicht an.
+    if app.phone_sheet || app.phone {
         return;
     }
     // Feder auf dem Handy: auch im Übergang vom Zelleditor zurück zum Raster (ein Bild lang hat das Raster den
