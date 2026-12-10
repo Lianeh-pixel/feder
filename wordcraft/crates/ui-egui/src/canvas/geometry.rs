@@ -163,6 +163,9 @@ pub(super) fn place_pages(sizes: &[(f32, f32)], markup: f32, scale: f32, cols: u
     (rects, vec2(content_w, y.max(avail.y)))
 }
 
+/// Feder auf dem Handy: weißer Rand über und unter dem Text in der Webansicht (Punkte am Bildschirm).
+pub const PHONE_PAD: f32 = 18.0;
+
 pub fn geometry(app: &WordApp, l: &DocLayout, avail: egui::Vec2) -> Geometry {
     let v = &app.session.view;
     let markup = markup_width(app);
@@ -203,9 +206,11 @@ pub fn geometry(app: &WordApp, l: &DocLayout, avail: egui::Vec2) -> Geometry {
     let sizes: Vec<(f32, f32)> = l.pages.iter().map(|p| (p.w, p.h)).collect();
     if v.mode == wordcraft_layout::ViewMode::Web {
         // The sheet runs from side to side of the work area, no centred page with grey margins.
+        // Feder auf dem Handy: weißer Rand über und unter dem Text.
+        let pad = if app.phone { PHONE_PAD } else { 0.0 };
         let mut rects: Vec<Rect> = sizes
             .iter()
-            .scan(0.0f32, |y, &(w, h)| {
+            .scan(pad, |y, &(w, h)| {
                 let r = Rect::from_min_size(pos2(0.0, *y), vec2(sane_dim(w, 1e5) * scale, sane_dim(h, 1e6) * scale));
                 *y = r.bottom();
                 Some(r)
@@ -217,7 +222,7 @@ pub fn geometry(app: &WordApp, l: &DocLayout, avail: egui::Vec2) -> Geometry {
             r.max.x = r.max.x.max(avail.x);
         }
         if let Some(last) = rects.last_mut() {
-            last.max.y = last.max.y.max(avail.y);
+            last.max.y = (last.max.y + pad).max(avail.y);
         }
         let size = vec2(rects.iter().map(|r| r.right()).fold(avail.x.max(0.0), f32::max), rects.last().map_or(0.0, |r| r.bottom()).max(avail.y));
         let bands = rects.iter().map(|r| (0.0, r.height())).collect();

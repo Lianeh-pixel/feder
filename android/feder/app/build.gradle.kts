@@ -11,13 +11,29 @@ android {
         applicationId = "app.feder.office"
         minSdk = 26
         targetSdk = 34 // 35 würde Rand-zu-Rand erzwingen (Tastatur würde Text verdecken)
-        versionCode = 6
-        versionName = "0.6-test"
+        versionCode = 7
+        versionName = "1.0"
+    }
+
+    // Fester App-Schlüssel (GitHub-Geheimnisse FEDER_KEYSTORE_B64/FEDER_KEYSTORE_PASSWORD, im Bau nach
+    // FEDER_KEYSTORE geschrieben). Ohne ihn baut der Workflow wie bisher eine Testfassung.
+    val federKeystore = System.getenv("FEDER_KEYSTORE")
+    signingConfigs {
+        if (federKeystore != null) {
+            create("feder") {
+                storeFile = file(federKeystore)
+                storePassword = System.getenv("FEDER_KEYSTORE_PASSWORD")
+                keyAlias = "feder"
+                keyPassword = System.getenv("FEDER_KEYSTORE_PASSWORD")
+                storeType = "pkcs12"
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (federKeystore != null) signingConfig = signingConfigs.getByName("feder")
         }
     }
     compileOptions {

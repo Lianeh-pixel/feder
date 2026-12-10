@@ -126,10 +126,23 @@ jobs:
           key: feder-android-debug-keystore
       - name: APK bauen
         working-directory: android/feder
+        env:
+          FEDER_KEYSTORE_B64: ${{ secrets.FEDER_KEYSTORE_B64 }}
+          FEDER_KEYSTORE_PASSWORD: ${{ secrets.FEDER_KEYSTORE_PASSWORD }}
         run: |
-          gradle --no-daemon assembleDebug
           mkdir -p "$GITHUB_WORKSPACE/out"
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/out/Feder-Android-Test.apk"
+          if [ -n "$FEDER_KEYSTORE_B64" ]; then
+            # Fester Schlüssel: jede neue Version lässt sich über die installierte App installieren.
+            echo "$FEDER_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/feder.p12"
+            export FEDER_KEYSTORE="$RUNNER_TEMP/feder.p12"
+            gradle --no-daemon assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/out/Feder-Android-Test.apk"
+            rm -f "$RUNNER_TEMP/feder.p12"
+          else
+            echo "::warning::Kein fester Schlüssel (Geheimnis FEDER_KEYSTORE_B64 fehlt): Testschlüssel"
+            gradle --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/out/Feder-Android-Test.apk"
+          fi
           ls -l "$GITHUB_WORKSPACE/out"
       - name: Seite „android-test“ ersetzen
         env:

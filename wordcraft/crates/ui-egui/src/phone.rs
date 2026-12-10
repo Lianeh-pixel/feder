@@ -88,8 +88,8 @@ pub fn top_bar(app: &mut WordApp, ui: &mut Ui) {
             // Name und Speicherstand; Antippen öffnet die Datei-Seite.
             let name = ui.allocate_ui_with_layout(vec2(title_w, TOP_H), egui::Layout::top_down(egui::Align::Min).with_main_align(egui::Align::Center), |ui| {
                 ui.spacing_mut().item_spacing = vec2(0.0, 1.0);
-                ui.add(egui::Label::new(RichText::new(title).size(16.5).strong().color(t.text)).truncate().selectable(false));
-                ui.add(egui::Label::new(RichText::new(state).size(11.5).color(t.text_dim)).truncate().selectable(false));
+                ui.add(egui::Label::new(RichText::new(title).size(18.5).strong().color(t.text)).truncate().selectable(false));
+                ui.add(egui::Label::new(RichText::new(state).size(12.5).color(t.text_dim)).truncate().selectable(false));
             });
             if ui.interact(name.response.rect, egui::Id::new("phone_title"), Sense::click()).clicked() {
                 app.phone_file = true;
@@ -437,5 +437,57 @@ pub fn file_page(app: &mut WordApp, ui: &mut Ui) {
                 back();
             }
         }
+    }
+}
+
+/// Feder auf dem Handy: über markiertem Text die Leiste Kopieren, Ausschneiden, Einfügen, Alles (wie in anderen
+/// Handy-Apps). `sel` ist der sichtbare Teil der Markierung, `clip` die Fläche des Dokuments.
+pub fn selection_bar(app: &mut WordApp, ctx: &egui::Context, sel: Rect, clip: Rect) {
+    if app.phone_sheet || app.phone_file {
+        return;
+    }
+    const H: f32 = 40.0;
+    // Nur der sichtbare Teil zählt: die Fläche des Dokuments kann breiter sein als der Bildschirm.
+    let clip = clip.intersect(ctx.content_rect());
+    let items: [(&str, &str); 4] = [("Kopieren", "edit.copy"), ("Ausschneiden", "edit.cut"), ("Einfügen", "edit.paste"), ("Alles", "select.all")];
+    let font = egui::FontId::proportional(13.0);
+    let widths: Vec<f32> = items.iter().map(|(label, _)| ctx.fonts_mut(|f| f.layout_no_wrap(label.to_string(), font.clone(), egui::Color32::WHITE).size().x) + 16.0).collect();
+    let w: f32 = widths.iter().sum::<f32>() + 8.0;
+    let x = (sel.center().x - w / 2.0).clamp(clip.left() + 6.0, (clip.right() - w - 6.0).max(clip.left() + 6.0));
+    let mut y = sel.top() - H - 10.0;
+    if y < clip.top() + 4.0 {
+        y = (sel.bottom() + 10.0).min(clip.bottom() - H - 4.0);
+    }
+    let rect = Rect::from_min_size(egui::pos2(x, y), egui::vec2(w, H));
+    let mut hit = None;
+    egui::Area::new(egui::Id::unique("feder-phone-selection-bar")).order(egui::Order::Foreground).fixed_pos(rect.min).show(ctx, |ui| {
+        let p = ui.painter();
+        p.rect_filled(rect.translate(egui::vec2(0.0, 2.0)), 20.0, egui::Color32::from_black_alpha(40));
+        p.rect_filled(rect, 20.0, egui::Color32::from_rgb(0x26, 0x33, 0x35));
+        ui.allocate_rect(rect, egui::Sense::hover());
+        let mut left = rect.left() + 4.0;
+        for (i, ((label, id), w)) in items.iter().zip(&widths).enumerate() {
+            let r = Rect::from_min_size(egui::pos2(left, rect.top()), egui::vec2(*w, H));
+            left += w;
+            let resp = ui.interact(r, egui::Id::unique(("feder-phone-selection-bar", i)), egui::Sense::click());
+            if resp.is_pointer_button_down_on() {
+                ui.painter().rect_filled(r.shrink(3.0), 16.0, egui::Color32::from_white_alpha(30));
+            }
+            ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, *label, font.clone(), egui::Color32::WHITE);
+            let label = *label;
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+            if resp.clicked() {
+                hit = Some(*id);
+            }
+        }
+    });
+    let Some(id) = hit else { return };
+    if id == "edit.paste" {
+        // Den Text der Android-Zwischenablage holen (der Browser darf sie nicht lesen).
+        let text = app.services.phone_host.as_ref().map(|h| h("clipboardText")).unwrap_or_default();
+        let params = if text.is_empty() { json!({}) } else { json!({ "text": text }) };
+        let _ = app.run(id, params);
+    } else {
+        let _ = app.run(id, json!({}));
     }
 }
