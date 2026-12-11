@@ -374,10 +374,9 @@ impl PdfCraftApp {
 /// Feder auf dem Handy: die Leiste oben. Zurück, Name mit Speicherstand, Speichern, Rückgängig, Wiederholen.
 fn phone_title_bar(app: &mut PdfCraftApp, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
-    // Der Seite sagen, ob Wischen mit dem Finger die Seiten scrollen soll: beim Lesen ja; beim Markieren,
-    // Ausfüllen, Unterschreiben oder in einem offenen Fenster (z. B. Unterschrift zeichnen) nicht.
-    let pan = matches!(app.quick_tool, crate::QuickTool::Select | crate::QuickTool::Hand)
-        && app.dialogs.stack().top().is_none()
+    // Der Seite sagen, ob Wischen mit dem Finger die Seiten scrollen soll: immer, auch mit Werkzeug (Tippen setzt,
+    // gedrückt halten und ziehen markiert); nur in einem offenen Fenster (z. B. Unterschrift zeichnen) nicht.
+    let pan = app.dialogs.stack().top().is_none()
         && !app.feder.phone_more
         && !app.feder.phone_file;
     if app.feder.phone_pan != Some(pan) {
