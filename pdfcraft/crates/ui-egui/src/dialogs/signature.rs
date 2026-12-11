@@ -44,7 +44,8 @@ pub(crate) fn open(app: &mut PdfCraftApp, initials: bool, editing: bool) {
         if draft.tab != SignatureTab::Scan && draft.tab != SignatureTab::Draw {
             draft.tab = SignatureTab::Draw;
         }
-        crate::dialogs::host::open(app, PhoneSignatureDialog { draft, scan: Box::new(tab), open: true });
+        let smooth = draft.strokes.len();
+        crate::dialogs::host::open(app, PhoneSignatureDialog { draft, scan: Box::new(tab), open: true, smooth });
         return;
     }
     // PLAN: assumed `dialogs::host::open<D: StackDialog>(app: &mut PdfCraftApp, dialog: D) -> DialogId` (pdf-hub-w2).
@@ -56,6 +57,33 @@ pub(crate) struct PhoneSignatureDialog {
     draft: SignatureDraft,
     scan: Box<dyn FnMut(&mut egui::Ui, &mut SignatureDraft, ScanEvent) + Send>,
     open: bool,
+    /// So viele Striche sind schon geglättet.
+    smooth: usize,
+}
+
+/// Glättet einen fertigen Strich: der Finger liefert nur einen Punkt pro Bild, die geraden Stücke dazwischen
+/// wirken eckig. Eine Catmull-Rom-Kurve legt durch dieselben Punkte einen runden Strich.
+fn smooth_stroke(points: &[[f32; 2]]) -> Vec<[f32; 2]> {
+    if points.len() < 3 {
+        return points.to_vec();
+    }
+    let at = |i: isize| points[i.clamp(0, points.len() as isize - 1) as usize];
+    let mut out = vec![points[0]];
+    for i in 0..points.len() as isize - 1 {
+        let (p0, p1, p2, p3) = (at(i - 1), at(i), at(i + 1), at(i + 2));
+        let dist = ((p2[0] - p1[0]).powi(2) + (p2[1] - p1[1]).powi(2)).sqrt();
+        let n = ((dist / 0.006).ceil() as usize).clamp(1, 16);
+        for k in 1..=n {
+            let t = k as f32 / n as f32;
+            let (t2, t3) = (t * t, t * t * t);
+            let c = |a: usize| {
+                0.5 * (2.0 * p1[a] + (p2[a] - p0[a]) * t + (2.0 * p0[a] - 5.0 * p1[a] + 4.0 * p2[a] - p3[a]) * t2
+                    + (3.0 * p1[a] - p0[a] - 3.0 * p2[a] + p3[a]) * t3)
+            };
+            out.push([c(0).clamp(0.0, 1.0), c(1).clamp(0.0, 1.0)]);
+        }
+    }
+    out
 }
 
 impl StackDialog for PhoneSignatureDialog {
@@ -72,7 +100,7 @@ impl StackDialog for PhoneSignatureDialog {
             FooterButton::new("Übernehmen".to_string(), DialogRole::Accept).enabled(self.draft.ready()),
             FooterButton::new("Abbrechen".to_string(), DialogRole::Cancel),
         ];
-        let PhoneSignatureDialog { draft, scan, open } = self;
+        let PhoneSignatureDialog { draft, scan, open, smooth } = self;
         let shown = Dialog::new(title.clone()).opened(Bind::bound(open)).buttons(buttons).show(ui, |ui, _| {
             let tabs = vec![Entry::new(SignatureTab::Draw, "Zeichnen".to_string()), Entry::new(SignatureTab::Scan, "Bild".to_string())];
             Segmented::new(title.clone(), Bind::bound(&mut draft.tab), &tabs).show(ui);
@@ -81,6 +109,14 @@ impl StackDialog for PhoneSignatureDialog {
                 _ => {
                     draft.tab = SignatureTab::Draw;
                     DrawPad::new("Zeichnen".to_string(), Bind::bound(&mut draft.strokes)).show(ui);
+                    // Sobald der Finger oben ist, die neuen Striche glätten.
+                    *smooth = (*smooth).min(draft.strokes.len());
+                    if !ui.input(|i| i.pointer.any_down()) && *smooth < draft.strokes.len() {
+                        for stroke in &mut draft.strokes[*smooth..] {
+                            *stroke = smooth_stroke(stroke);
+                        }
+                        *smooth = draft.strokes.len();
+                    }
                 }
             }
             Row::new().show(ui, |ui, _| {
