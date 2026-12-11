@@ -281,11 +281,14 @@ impl ScanTabState {
         }
         self.collect(draft);
 
-        Text::new(tl!(
-            "Sign a sheet of white paper and take a photo of it in bright, even light (use the flash). Choose the photo or drop it here: PdfCraft finds the signature and removes the paper."
-        ))
-        .shade(Shade::Muted)
-        .show(ui);
+        // Auf dem Handy ohne Erklärtext (Lia).
+        if !crate::feder::PHONE.load(std::sync::atomic::Ordering::Relaxed) {
+            Text::new(tl!(
+                "Sign a sheet of white paper and take a photo of it in bright, even light (use the flash). Choose the photo or drop it here: PdfCraft finds the signature and removes the paper."
+            ))
+            .shade(Shade::Muted)
+            .show(ui);
+        }
         let (mut choose, mut turn) = (false, None);
         Row::new().show(ui, |ui, _| {
             choose = clicked(&Button::new(tl!("Choose photo…")).icon(craft::behavior::IconId::new("camera")).show(ui));
