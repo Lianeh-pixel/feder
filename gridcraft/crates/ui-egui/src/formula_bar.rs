@@ -216,6 +216,34 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
     ui.ctx().data_mut(|d| d.insert_temp(BarLayout::id(), layout));
 }
 
+/// Handy: Platz für das Eingabefeld unten, das die Seite selbst zeichnet (`feder-tabelle.js`); sagt
+/// der Seite mit `feder:cell`, wo es hin soll und was in der aktiven Zelle steht.
+pub fn phone_space(app: &mut SheetApp, ui: &mut egui::Ui) {
+    let z = (ui.ctx().pixels_per_point() / ui.ctx().native_pixels_per_point().unwrap_or(1.0)).max(0.1);
+    // 64 CSS-Pixel: Feld 44 hoch und Rand, wie das Eingabefeld der Seite.
+    let h = 64.0 / z;
+    let panel = egui::Panel::bottom("formula_bar").exact_size(h).frame(egui::Frame::NONE.fill(Color32::WHITE)).show(ui, |ui| {
+        ui.allocate_space(ui.available_size());
+    });
+    let r = panel.response.rect;
+    let show = !app.phone_sheet && !app.phone_file && app.session.active().is_some();
+    let state = json!({
+        "show": show,
+        "top": (r.top() * z).round(),
+        "height": (r.height() * z).round(),
+        "addr": app.name_box_text(),
+        "text": active_input(app),
+        "editing": app.editor.is_some(),
+    })
+    .to_string();
+    if state != app.phone_cell_sent {
+        if let Some(ev) = &app.phone_event {
+            ev("feder:cell", &state);
+        }
+        app.phone_cell_sent = state;
+    }
+}
+
 /// Handy: die Knöpfe über dem Eingabefeld.
 fn phone_chips(app: &mut SheetApp, ui: &mut egui::Ui, h: f32) {
     let accent = PHONE_GREEN;

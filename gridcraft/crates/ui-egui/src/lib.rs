@@ -358,6 +358,11 @@ pub struct SheetApp {
     pub phone_file: bool,
     /// Feder auf dem Handy: nach dem Eintragen nach rechts statt nach unten.
     pub phone_enter_right: bool,
+    /// Feder auf dem Handy: der Seite ein Ereignis schicken (Name, Text dazu), z. B. `feder:cell` für
+    /// das Eingabefeld unten, das die Seite selbst zeichnet.
+    pub phone_event: Option<Box<dyn Fn(&str, &str)>>,
+    /// Feder auf dem Handy: was der Seite zuletzt über das Eingabefeld gesagt wurde.
+    pub phone_cell_sent: String,
     viewport_commands: Vec<egui::ViewportCommand>,
     /// A quit question is waiting in the active window: [`doc_windows`] brings its native window
     /// to the front, also when the app is hidden or the window minimized (a Dock quit).

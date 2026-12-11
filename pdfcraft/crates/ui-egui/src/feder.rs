@@ -100,6 +100,8 @@ pub(crate) struct FederState {
     pub phone_more: bool,
     /// Feder auf dem Handy: die Datei-Seite ist offen.
     pub phone_file: bool,
+    /// Zuletzt an die Seite gemeldet: Wischen mit dem Finger scrollt (Lesen, kein Fenster offen).
+    pub phone_pan: Option<bool>,
 }
 
 impl Default for FederState {
@@ -124,6 +126,7 @@ impl Default for FederState {
             phone_host: None,
             phone_more: false,
             phone_file: false,
+            phone_pan: None,
         }
     }
 }
@@ -367,13 +370,25 @@ impl PdfCraftApp {
 /// Feder auf dem Handy: die Leiste oben. Zurück, Name mit Speicherstand, Speichern, Rückgängig, Wiederholen.
 fn phone_title_bar(app: &mut PdfCraftApp, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
+    // Der Seite sagen, ob Wischen mit dem Finger die Seiten scrollen soll: beim Lesen ja; beim Markieren,
+    // Ausfüllen, Unterschreiben oder in einem offenen Fenster (z. B. Unterschrift zeichnen) nicht.
+    let pan = matches!(app.quick_tool, crate::QuickTool::Select | crate::QuickTool::Hand)
+        && app.dialogs.stack().top().is_none()
+        && !app.feder.phone_more
+        && !app.feder.phone_file;
+    if app.feder.phone_pan != Some(pan) {
+        app.feder.phone_pan = Some(pan);
+        phone_host(app, if pan { "pan:1" } else { "pan:0" });
+    }
     let full = ctx.content_rect();
     let top = ui.max_rect().top();
-    const PHONE_BAND_H: f32 = 54.0;
+    // Wie die Leiste in Text, Tabelle und Präsentation: in CSS-Pixeln 56 hoch, Knöpfe 46, Name 19, Stand 13.
+    let z = (ctx.pixels_per_point() / ctx.native_pixels_per_point().unwrap_or(1.0)).max(0.1);
+    let PHONE_BAND_H: f32 = 56.0 / z;
     let rect = Rect::from_min_max(pos2(full.left(), top), pos2(full.right(), top + PHONE_BAND_H));
     ui.allocate_rect(Rect::from_min_max(ui.max_rect().left_top(), pos2(ui.max_rect().right(), top + PHONE_BAND_H)), Sense::hover());
     // The shell may give the title row less height than asked: centre on what is shown.
-    let rect = if ui.clip_rect().bottom() > rect.top() + 24.0 { Rect::from_min_max(rect.min, pos2(rect.right(), rect.bottom().min(ui.clip_rect().bottom()))) } else { rect };
+    let rect = if ui.clip_rect().bottom() > rect.top() + 24.0 / z { Rect::from_min_max(rect.min, pos2(rect.right(), rect.bottom().min(ui.clip_rect().bottom()))) } else { rect };
     vertical_gradient(ui, rect, BAND_TOP, BAND_BOTTOM);
     let cy = rect.center().y;
     let active = app.active_ids();
@@ -381,13 +396,13 @@ fn phone_title_bar(app: &mut PdfCraftApp, ui: &mut Ui) {
         Some(doc) => (doc.dirty, doc.can_undo().is_some(), doc.can_redo().is_some(), doc.display_name()),
         None => (false, false, false, String::new()),
     };
-    const B: f32 = 42.0;
-    if band_icon(ui, Rect::from_center_size(pos2(rect.left() + 4.0 + B / 2.0, cy), vec2(B, B)), "chevron_left", "Zurück", true)
+    let B: f32 = 46.0 / z;
+    if band_icon(ui, Rect::from_center_size(pos2(rect.left() + 4.0 / z + B / 2.0, cy), vec2(B, B)), "chevron_left", "Zurück", true)
         && let Some(back) = &app.feder.phone_back
     {
         back();
     }
-    let mut x = rect.right() - 4.0;
+    let mut x = rect.right() - 4.0 / z;
     let mut run = None;
     for (icon, label, id, enabled) in [
         ("redo", "Wiederholen", "edit.redo", can_redo),
@@ -401,19 +416,21 @@ fn phone_title_bar(app: &mut PdfCraftApp, ui: &mut Ui) {
         x -= B;
     }
     // Name und Speicherstand, zwischen Zurück und den Knöpfen, notfalls gekürzt.
-    let left = rect.left() + 8.0 + B;
-    let width = (x - 6.0 - left).max(20.0);
+    let left = rect.left() + 10.0 / z + B;
+    let width = (x - 6.0 / z - left).max(20.0);
     let state = if dirty { "Wird gespeichert …" } else { "Automatisch gespeichert" };
     let p = ui.painter();
     let fit = |text: String, size: f32| {
         let mut job = egui::text::LayoutJob::simple_singleline(text, FontId::proportional(size), Color32::WHITE);
+        if size > 15.0 / z {
+            job.sections[0].format.font_id = FontId::new(size, egui::FontFamily::Name("semibold".into()));
+        }
         job.wrap = egui::text::TextWrapping::truncate_at_width(width);
         p.layout_job(job)
     };
     // So groß wie in Text, Tabelle und Präsentation, soweit die Leiste es zulässt.
-    let big = rect.height() >= 50.0;
-    let title = fit(name, if big { 18.5 } else { 17.0 });
-    let sub = fit(state.to_string(), if big { 12.5 } else { 11.5 });
+    let title = fit(name, 19.0 / z);
+    let sub = fit(state.to_string(), 13.0 / z);
     let h = title.size().y + sub.size().y;
     let y = cy - h / 2.0;
     let th = title.size().y;
@@ -729,7 +746,7 @@ pub(crate) fn overlays(app: &mut PdfCraftApp, ctx: &egui::Context, area: Rect) {
 fn phone_tools(app: &mut PdfCraftApp, ctx: &egui::Context, area: Rect) -> f32 {
     // Neuer Stil wie Text, Tabelle und Präsentation (Lias Entwurf „Leser im neuen Stil“): ein
     // Hinweis, was gerade geht, und darunter Knöpfe als Pillen.
-    const H: f32 = 74.0;
+    const H: f32 = 52.0;
     const CHIP_H: f32 = 34.0;
     let tools: [(&'static str, Option<Action>, &'static str); 6] = [
         ("Lesen", Some(Action::Command("view.select_tool")), "Wischen zum Blättern, zwei Finger zum Vergrößern."),
@@ -752,14 +769,12 @@ fn phone_tools(app: &mut PdfCraftApp, ctx: &egui::Context, area: Rect) -> f32 {
         })
         .collect();
     let any = active[1..5].iter().any(|b| *b);
-    let hint = tools.iter().zip(&active).find(|(t, on)| **on && t.1.is_some()).map(|(t, _)| t.2).unwrap_or(tools[0].2);
     egui::Area::new(Id::unique("feder-phone-tools")).order(egui::Order::Foreground).fixed_pos(rect.min).show(ctx, |ui| {
         let p = ui.painter();
         p.rect_filled(rect, CornerRadius::ZERO, Color32::WHITE);
         p.line_segment([rect.left_top(), rect.right_top()], Stroke::new(1.0, LINE));
-        p.text(pos2(rect.left() + 14.0, rect.top() + 15.0), Align2::LEFT_CENTER, hint, FontId::proportional(12.5), MUTED);
         ui.allocate_rect(rect, Sense::hover());
-        let row = Rect::from_min_size(pos2(rect.left() + 10.0, rect.top() + 30.0), vec2(rect.width() - 20.0, CHIP_H));
+        let row = Rect::from_min_size(pos2(rect.left() + 10.0, rect.top() + 9.0), vec2(rect.width() - 20.0, CHIP_H));
         ui.scope_builder(egui::UiBuilder::new().max_rect(row), |ui| {
             egui::ScrollArea::horizontal().id_salt("feder-phone-tools-row").scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
                 ui.horizontal(|ui| {

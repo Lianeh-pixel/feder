@@ -313,6 +313,11 @@ fn main() {
 fn feder_android_call(method: &str) -> String {
     use web_sys::wasm_bindgen::JsCast;
     let Some(window) = web_sys::window() else { return String::new() };
+    // Nur für die Seite: ob Wischen mit dem Finger scrollen soll (feder-android.js).
+    if let Some(on) = method.strip_prefix("pan:") {
+        let _ = js_sys::Reflect::set(&window, &"federPan".into(), &(on == "1").into());
+        return String::new();
+    }
     let Ok(bridge) = js_sys::Reflect::get(&window, &"FederAndroid".into()) else { return String::new() };
     if bridge.is_undefined() || bridge.is_null() {
         return String::new();

@@ -9,7 +9,7 @@ use craft::ui::contract::{Bind, Outcome as _, Props as _, Show as _, ShowContain
 use craft::ui::menu::{Menu, MenuItem};
 use craft::ui::popover::DropVeil;
 use craft::ui::runtime::env::WindowKey;
-use craft::ui::shell::{AppShell, Slot, TitleBar};
+use craft::ui::shell::{AppShell, Slot, SlotSize, TitleBar};
 
 use crate::panes::Place;
 use crate::{PdfCraftApp, side_panels};
@@ -43,7 +43,11 @@ pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         // with them, Home beside the lights and the tabs reading from the right (production 4448ee940).
         .title_follows_lights(true)
         // Feder Leser: the ochre band with AutoSpeichern, the file name and the window buttons.
-        .title_bar(|ui, _, app: &mut PdfCraftApp| crate::feder::title_bar(app, ui))
+        // Auf dem Handy so hoch wie die Leiste es braucht (wie in Text: 56 CSS-Pixel).
+        .title(
+            Slot::new("title").reveal().size(if app.feder.phone { SlotSize::Content } else { SlotSize::TitleBar }),
+            |ui, _, app: &mut PdfCraftApp| crate::feder::title_bar(app, ui),
+        )
         .top(Slot::new("modes").visible(false && modes_visible), |ui, _, app: &mut PdfCraftApp| mode_bar::show(app, ui))
         .top(Slot::new("view-rail-top").visible(false && controls_bar), |ui, _, app: &mut PdfCraftApp| {
             // A narrow window scrolls the row sideways, so every control stays reachable.

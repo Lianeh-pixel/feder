@@ -108,7 +108,9 @@
 
   // Text und Tabelle: mit dem Finger ziehen scrollt das Dokument (wie in anderen Handy-Apps).
   // Kurz tippen setzt den Cursor bzw. wählt die Zelle; gedrückt halten und dann ziehen markiert.
-  if (app === 'wordcraft' || app === 'gridcraft') {
+  // Leser: genauso, solange gelesen wird (das Programm setzt window.federPan); beim Markieren,
+  // Ausfüllen und in Fenstern (Unterschrift zeichnen) bekommt das Programm den Finger direkt.
+  if (app === 'wordcraft' || app === 'gridcraft' || app === 'pdfcraft') {
     var HOLD = 450, SLOP = 10;
     var g = null, fling = 0;
     function fire(type, touch, list) {
@@ -130,6 +132,7 @@
     canvas.addEventListener('touchstart', function (e) {
       if (!e.isTrusted) return;
       stopFling();
+      if (app === 'pdfcraft' && !window.federPan) { g = null; return; }
       if (e.touches.length !== 1) {
         // Zwei Finger: an das Programm (z. B. Zoomen). Ein noch zurückgehaltener Tipp verfällt.
         if (g && g.timer) clearTimeout(g.timer);

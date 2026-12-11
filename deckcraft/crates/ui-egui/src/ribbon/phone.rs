@@ -18,16 +18,32 @@ const BUTTON: f32 = 44.0;
 
 /// Ein runder Knopf mit Symbol; gibt zurück, ob er angetippt wurde.
 fn button(ui: &mut Ui, icon: Icon, tip: &str, enabled: bool, on: bool, ink: Color32, on_fill: Color32, pressed: Color32) -> bool {
-    let (r, resp) = ui.allocate_exact_size(vec2(BUTTON, BUTTON), if enabled { Sense::click() } else { Sense::hover() });
-    let disc = Rect::from_center_size(r.center(), vec2(38.0, 38.0));
+    let (r, resp) = ui.allocate_exact_size(vec2(head_size(ui), head_size(ui)), if enabled { Sense::click() } else { Sense::hover() });
+    let k = r.width() / BUTTON;
+    // In der Leiste oben: Symbole so groß wie im Schreibmodus von Text.
+    let in_head = ui.ctx().data(|d| d.get_temp::<f32>(egui::Id::unique("feder-head-button"))).is_some();
+    let ic = if in_head { 28.0 } else { 22.0 };
+    let disc = Rect::from_center_size(r.center(), vec2(38.0, 38.0) * k);
     if on {
-        ui.painter().rect_filled(disc, 19.0, on_fill);
+        ui.painter().rect_filled(disc, 19.0 * k, on_fill);
     } else if enabled && resp.is_pointer_button_down_on() {
-        ui.painter().rect_filled(disc, 19.0, pressed);
+        ui.painter().rect_filled(disc, 19.0 * k, pressed);
     }
-    icons::paint(ui.painter(), Rect::from_center_size(r.center(), vec2(22.0, 22.0)), icon, ink, !enabled);
+    icons::paint(ui.painter(), Rect::from_center_size(r.center(), vec2(ic, ic) * k), icon, ink, !enabled);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tip));
     enabled && resp.clicked()
+}
+
+/// Feder auf dem Handy: Größe der Knöpfe; in der Leiste oben so groß wie im Schreibmodus von Text
+/// (46 CSS-Pixel), sonst [`BUTTON`].
+fn head_size(ui: &Ui) -> f32 {
+    ui.ctx().data(|d| d.get_temp::<f32>(egui::Id::unique("feder-head-button"))).unwrap_or(BUTTON)
+}
+
+/// Feder auf dem Handy: CSS-Pixel je Punkt (die Leiste oben misst sich in CSS-Pixeln wie im
+/// Schreibmodus von Text: 56 hoch, Name 19, Stand 13, Knöpfe 46).
+fn css_per_point(ctx: &egui::Context) -> f32 {
+    (ctx.pixels_per_point() / ctx.native_pixels_per_point().unwrap_or(1.0)).max(0.1)
 }
 
 /// Was unter dem Namen steht: ob die Präsentation gespeichert ist.
@@ -49,7 +65,11 @@ fn save_state(app: &SlideApp) -> &'static str {
 
 /// Die Leiste oben: Zurück, Name mit Speicherstand, Rückgängig, Wiederholen, Vorführen, ⋮.
 pub fn top_bar(app: &mut SlideApp, ui: &mut Ui) {
-    egui::Panel::top("phone_top").exact_size(TOP_H).frame(egui::Frame::NONE).show(ui, |ui| {
+    let z = css_per_point(ui.ctx());
+    let top_h = 56.0 / z;
+    let bs = 46.0 / z;
+    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("feder-head-button"), bs));
+    egui::Panel::top("phone_top").exact_size(top_h).frame(egui::Frame::NONE).show(ui, |ui| {
         let full = ui.max_rect();
         theme::paint_band(ui.painter(), full, 0.0, 1.0);
         let white = Color32::WHITE;
@@ -63,18 +83,21 @@ pub fn top_bar(app: &mut SlideApp, ui: &mut Ui) {
             {
                 back();
             }
-            ui.add_space(4.0);
-            let title_w = (ui.available_width() - 4.0 * BUTTON - 4.0).max(40.0);
+            ui.add_space(6.0 / z);
+            let title_w = (ui.available_width() - 4.0 * bs - 4.0).max(40.0);
             let title = app.session.active().map(|d| d.title()).unwrap_or_default();
             let title = title.rsplit_once('.').map_or(title.as_str(), |(stem, _)| stem).to_string();
             let state = save_state(app);
             // Name und Speicherstand; Antippen öffnet die Datei-Seite.
-            let name_area = ui.allocate_ui_with_layout(vec2(title_w, TOP_H), egui::Layout::top_down(egui::Align::Min).with_main_align(egui::Align::Center), |ui| {
+            let name_area = ui.allocate_ui_with_layout(vec2(title_w, top_h), egui::Layout::top_down(egui::Align::Min).with_main_align(egui::Align::Center), |ui| {
                 ui.spacing_mut().item_spacing = vec2(0.0, 1.0);
-                ui.add(egui::Label::new(RichText::new(title).font(theme::bold(18.5)).color(white)).truncate().selectable(false));
-                ui.add(egui::Label::new(RichText::new(state).font(theme::font(12.5)).color(dim)).truncate().selectable(false));
+                ui.add(egui::Label::new(RichText::new(title).font(theme::bold(19.0 / z)).color(white)).truncate().selectable(false));
+                ui.add(egui::Label::new(RichText::new(state).font(theme::font(13.0 / z)).color(dim)).truncate().selectable(false));
             });
-            if ui.interact(name_area.response.rect, egui::Id::new("phone_title"), Sense::click()).clicked() {
+            // Der Namensbereich ist so breit wie der Text: den Rest frei lassen, damit die Knöpfe rechts stehen.
+            ui.add_space((title_w - name_area.response.rect.width()).max(0.0));
+            let name_rect = egui::Rect::from_min_size(name_area.response.rect.min, vec2(title_w, name_area.response.rect.height()));
+            if ui.interact(name_rect, egui::Id::new("phone_title"), Sense::click()).clicked() {
                 app.phone_file = true;
                 app.phone_sheet = false;
             }
@@ -99,6 +122,7 @@ pub fn top_bar(app: &mut SlideApp, ui: &mut Ui) {
             }
         });
     });
+    ui.ctx().data_mut(|d| d.remove_temp::<f32>(egui::Id::unique("feder-head-button")));
 }
 
 /// Die Knopfleiste unten: Neue Folie, Textfeld, Bild, vorige Folie, „2 / 5“, nächste Folie, ▲.
@@ -195,16 +219,18 @@ pub fn entry(app: &mut SlideApp, ui: &mut Ui) {
             ui.add_space(6.0);
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 6.0;
-                let w = (ui.available_width() - 48.0).max(80.0);
+                let w = (ui.available_width() - 54.0).max(80.0);
                 let (field, _) = ui.allocate_exact_size(vec2(w, FIELD_H), Sense::hover());
                 ui.painter().rect_filled(field, FIELD_H / 2.0, Color32::from_rgb(0xf2, 0xf5, 0xf5));
                 ui.painter().rect_stroke(field, FIELD_H / 2.0, egui::Stroke::new(1.0, line), egui::StrokeKind::Inside);
                 let inner = field.shrink2(vec2(16.0, 10.0));
                 let id = egui::Id::unique("feder-phone-entry");
                 let hint = if app.phone_title { "Titel der Folie …" } else { "Neuer Punkt …" };
-                let resp = ui
-                    .put(
-                        inner,
+                // Eigenes Kind-UI: das Feld schiebt den Pfeil daneben nicht weiter nach rechts.
+                let mut field_ui = ui.new_child(egui::UiBuilder::new().max_rect(inner));
+                let resp = field_ui
+                    .add_sized(
+                        inner.size(),
                         egui::TextEdit::singleline(&mut app.phone_draft)
                             .id(id)
                             .frame(egui::Frame::NONE)

@@ -18,17 +18,33 @@ const BUTTON: f32 = 44.0;
 /// Ein runder Knopf mit Symbol; gibt zurück, ob er angetippt wurde.
 fn icon_button(ui: &mut Ui, icon: &str, tip: &str, enabled: bool, on: bool, ink: egui::Color32, on_fill: egui::Color32) -> bool {
     let t = Tokens::of(ui);
-    let (r, resp) = ui.allocate_exact_size(vec2(BUTTON, BUTTON), if enabled { Sense::click() } else { Sense::hover() });
-    let face = Rect::from_center_size(r.center(), vec2(38.0, 38.0));
+    let (r, resp) = ui.allocate_exact_size(vec2(head_size(ui), head_size(ui)), if enabled { Sense::click() } else { Sense::hover() });
+    let k = r.width() / BUTTON;
+    // In der Leiste oben: Symbole so groß wie im Schreibmodus von Text.
+    let in_head = ui.ctx().data(|d| d.get_temp::<f32>(egui::Id::unique("feder-head-button"))).is_some();
+    let ic = if in_head { 20.0 } else { 22.0 };
+    let face = Rect::from_center_size(r.center(), vec2(38.0, 38.0) * k);
     if on {
-        ui.painter().rect_filled(face, 19.0, on_fill);
+        ui.painter().rect_filled(face, 19.0 * k, on_fill);
     } else if enabled && resp.is_pointer_button_down_on() {
-        ui.painter().rect_filled(face, 19.0, t.pressed);
+        ui.painter().rect_filled(face, 19.0 * k, t.pressed);
     }
     let c = if enabled { ink } else { t.text_disabled };
-    icons::paint(ui.painter(), Rect::from_center_size(r.center(), vec2(22.0, 22.0)), icon, c, c);
+    icons::paint(ui.painter(), Rect::from_center_size(r.center(), vec2(ic, ic) * k), icon, c, c);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tip));
     enabled && resp.clicked()
+}
+
+/// Feder auf dem Handy: Größe der Knöpfe; in der Leiste oben so groß wie im Schreibmodus von Text
+/// (46 CSS-Pixel), sonst [`BUTTON`].
+fn head_size(ui: &Ui) -> f32 {
+    ui.ctx().data(|d| d.get_temp::<f32>(egui::Id::unique("feder-head-button"))).unwrap_or(BUTTON)
+}
+
+/// Feder auf dem Handy: CSS-Pixel je Punkt (die Leiste oben misst sich in CSS-Pixeln wie im
+/// Schreibmodus von Text: 56 hoch, Name 19, Stand 13, Knöpfe 46).
+fn css_per_point(ctx: &egui::Context) -> f32 {
+    (ctx.pixels_per_point() / ctx.native_pixels_per_point().unwrap_or(1.0)).max(0.1)
 }
 
 /// Ein Knopf mit einem Buchstaben (F, K, U), wie in den Handy-Programmen üblich.
@@ -102,7 +118,11 @@ pub fn write_state(app: &mut WordApp, ctx: &egui::Context) {
 
 /// Die Leiste oben: Zurück, Name des Dokuments mit Speicherstand, Speichern, Rückgängig, Wiederholen, ⋮.
 pub fn top_bar(app: &mut WordApp, ui: &mut Ui) {
-    egui::Panel::top("phone_top").exact_size(TOP_H).frame(egui::Frame::NONE).show(ui, |ui| {
+    let z = css_per_point(ui.ctx());
+    let top_h = 56.0 / z;
+    let bs = 46.0 / z;
+    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("feder-head-button"), bs));
+    egui::Panel::top("phone_top").exact_size(top_h).frame(egui::Frame::NONE).show(ui, |ui| {
         let full = ui.max_rect();
         crate::theme::paint_band(ui.painter(), full, 0.0, 1.0);
         crate::theme::band_ui(ui);
@@ -118,17 +138,19 @@ pub fn top_bar(app: &mut WordApp, ui: &mut Ui) {
                     app.ui.backstage = true;
                 }
             }
-            ui.add_space(4.0);
-            let title_w = (ui.available_width() - 4.0 * BUTTON - 4.0).max(40.0);
+            ui.add_space(6.0 / z);
+            let title_w = (ui.available_width() - 4.0 * bs - 4.0).max(40.0);
             let title = app.title_stem();
             let state = save_state(app);
             // Name und Speicherstand; Antippen öffnet die Datei-Seite.
-            let name = ui.allocate_ui_with_layout(vec2(title_w, TOP_H), egui::Layout::top_down(egui::Align::Min).with_main_align(egui::Align::Center), |ui| {
+            let name = ui.allocate_ui_with_layout(vec2(title_w, top_h), egui::Layout::top_down(egui::Align::Min).with_main_align(egui::Align::Center), |ui| {
                 ui.spacing_mut().item_spacing = vec2(0.0, 1.0);
-                ui.add(egui::Label::new(RichText::new(title).size(18.5).strong().color(t.text)).truncate().selectable(false));
-                ui.add(egui::Label::new(RichText::new(state).size(12.5).color(t.text_dim)).truncate().selectable(false));
+                ui.add(egui::Label::new(RichText::new(title).font(crate::theme::semibold(19.0 / z)).color(t.text)).truncate().selectable(false));
+                ui.add(egui::Label::new(RichText::new(state).size(13.0 / z).color(t.text_dim)).truncate().selectable(false));
             });
-            if ui.interact(name.response.rect, egui::Id::new("phone_title"), Sense::click()).clicked() {
+            ui.add_space((title_w - name.response.rect.width()).max(0.0));
+            let name_rect = egui::Rect::from_min_size(name.response.rect.min, vec2(title_w, name.response.rect.height()));
+            if ui.interact(name_rect, egui::Id::new("phone_title"), Sense::click()).clicked() {
                 app.phone_file = true;
                 app.phone_sheet = false;
             }
@@ -156,6 +178,7 @@ pub fn top_bar(app: &mut WordApp, ui: &mut Ui) {
             }
         });
     });
+    ui.ctx().data_mut(|d| d.remove_temp::<f32>(egui::Id::unique("feder-head-button")));
 }
 
 /// Die Knopfleiste unten: Fett, Kursiv, Unterstrichen, Aufzählung, Nummerierung, Ausrichtung
