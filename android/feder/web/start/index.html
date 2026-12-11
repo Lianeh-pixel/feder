@@ -130,7 +130,6 @@
   }
   var recentCard = document.createElement('section');
   recentCard.className = 'card recent';
-  main.appendChild(recentCard);
   window.federRecent = function () {
     var list = [];
     try { list = JSON.parse((A && A.recentFiles && A.recentFiles()) || '[]'); } catch (e) {}
@@ -168,6 +167,8 @@
     card.appendChild(row);
     main.appendChild(card);
   });
+  // „Zuletzt geöffnet“ steht unter den Programmen (Lia).
+  main.appendChild(recentCard);
 </script>
 </body>
 </html>
