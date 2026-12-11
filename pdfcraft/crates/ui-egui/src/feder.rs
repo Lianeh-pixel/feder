@@ -418,7 +418,7 @@ fn phone_title_bar(app: &mut PdfCraftApp, ui: &mut Ui) {
     // Name und Speicherstand, zwischen Zurück und den Knöpfen, notfalls gekürzt.
     let left = rect.left() + 10.0 / z + B;
     let width = (x - 6.0 / z - left).max(20.0);
-    let state = if dirty { "Wird gespeichert …" } else { "Automatisch gespeichert" };
+    let state = if active.is_none() { "" } else if dirty { "Wird gespeichert …" } else { "Automatisch gespeichert" };
     let p = ui.painter();
     let fit = |text: String, size: f32| {
         let mut job = egui::text::LayoutJob::simple_singleline(text, FontId::proportional(size), Color32::WHITE);
