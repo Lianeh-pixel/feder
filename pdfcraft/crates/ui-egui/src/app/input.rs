@@ -81,7 +81,8 @@ impl PdfCraftApp {
             return;
         }
         for (name, bytes) in std::mem::take(&mut self.startup_files) {
-            let activate = !self.startup_superseded;
+            // Feder auf dem Handy zeigt nur ein Dokument: eine neu geöffnete Datei kommt immer nach vorn.
+            let activate = !self.startup_superseded || self.feder.phone;
             if let Err(error) = self.open_bytes_with_focus(ctx, &name, None, bytes.to_vec(), activate) {
                 self.notify_fmt("Couldn't open {name}: {e}", &[("name", &name), ("e", &error)]);
             }
