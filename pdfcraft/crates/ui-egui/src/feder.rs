@@ -902,6 +902,30 @@ fn phone_more(app: &mut PdfCraftApp, ctx: &egui::Context, area: Rect, bar: f32) 
     }
 }
 
+/// Feder auf dem Handy ohne geöffnetes PDF: keine Startseite der PC-Fassung. Beim Öffnen einer Datei ist der
+/// Leser hier nur kurz; erst wenn nach ein paar Sekunden nichts kommt, gibt es einen Knopf zum Öffnen.
+pub(crate) fn phone_empty(app: &mut PdfCraftApp, ui: &mut Ui) {
+    let rect = ui.max_rect();
+    ui.painter().rect_filled(rect, 0.0, Color32::from_rgb(0xe9, 0xee, 0xee));
+    let time = ui.ctx().input(|i| i.time);
+    if time < 4.0 {
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
+        return;
+    }
+    let ink = Color32::from_rgb(0x1c, 0x2a, 0x2c);
+    let c = rect.center();
+    ui.painter().text(pos2(c.x, c.y - 40.0), Align2::CENTER_CENTER, "Kein PDF geöffnet", FontId::proportional(17.0), ink);
+    let label = "PDF öffnen";
+    let b = Rect::from_center_size(pos2(c.x, c.y + 10.0), vec2(160.0, 44.0));
+    let resp = ui.interact(b, Id::unique("feder-phone-open"), Sense::click());
+    let fill = if resp.is_pointer_button_down_on() { Color32::from_rgb(0x83, 0x62, 0x0f) } else { Color32::from_rgb(0x94, 0x70, 0x1a) };
+    ui.painter().rect_filled(b, CornerRadius::same(22), fill);
+    ui.painter().text(b.center(), Align2::CENTER_CENTER, label, FontId::proportional(16.0), Color32::WHITE);
+    if resp.clicked() {
+        phone_host(app, "openFile");
+    }
+}
+
 fn phone_host(app: &PdfCraftApp, method: &str) -> String {
     app.feder.phone_host.as_ref().map(|h| h(method)).unwrap_or_default()
 }
