@@ -852,6 +852,9 @@ fn phone_more(app: &mut PdfCraftApp, ctx: &egui::Context, area: Rect, bar: f32) 
     let h = 2.0 * 74.0 + 34.0;
     let rect = Rect::from_min_max(pos2(area.left(), area.bottom() - bar - h), pos2(area.right(), area.bottom() - bar));
     let mut hit = None;
+    // Das Dokument dahinter abdunkeln (Entwurf A „Mehr“-Fenster, wie in Text, Tabelle und Präsentation).
+    ctx.layer_painter(egui::LayerId::new(egui::Order::Middle, Id::new("feder-sheet-scrim")))
+        .rect_filled(ctx.content_rect(), CornerRadius::ZERO, Color32::from_rgba_premultiplied(6, 9, 10, 80));
     egui::Area::new(Id::unique("feder-phone-more")).order(egui::Order::Foreground).fixed_pos(rect.min).show(ctx, |ui| {
         ui.set_width(rect.width());
         let p = ui.painter();
