@@ -257,8 +257,8 @@ pub fn sheet(app: &mut WordApp, ui: &mut Ui) {
     let h = (ui.ctx().content_rect().height() * 0.46).clamp(250.0, 340.0);
     egui::Panel::bottom("phone_sheet")
         .exact_size(h)
-        .frame(k.sheet_frame())
-        .show(ui, |ui| {
+        .frame(k.under_sheet())
+        .show(ui, |ui| kit::sheet(ui, &k, |ui| {
             kit::swipe(ui, "text", ui.max_rect());
             kit::begin(ui);
             if kit::grab(ui, &k) {
@@ -423,7 +423,7 @@ pub fn sheet(app: &mut WordApp, ui: &mut Ui) {
                     }
                 }
             });
-        });
+        }));
 }
 
 /// Die Listen der Schriftarten und Größen unter ihren Feldern.

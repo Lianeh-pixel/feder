@@ -313,7 +313,7 @@ pub fn sheet(app: &mut SlideApp, ui: &mut Ui) {
     }
     let k = kit::Kit::new(Color32::from_rgb(0xa8, 0x32, 0x4f), Color32::from_rgb(0xf7, 0xe3, 0xe8));
     let h = (ui.ctx().content_rect().height() * 0.46).clamp(250.0, 340.0);
-    egui::Panel::bottom("phone_sheet").exact_size(h).frame(k.sheet_frame()).show(ui, |ui| {
+    egui::Panel::bottom("phone_sheet").exact_size(h).frame(k.under_sheet()).show(ui, |ui| kit::sheet(ui, &k, |ui| {
         kit::swipe(ui, "deck", ui.max_rect());
         kit::begin(ui);
         if kit::grab(ui, &k) {
@@ -490,7 +490,7 @@ pub fn sheet(app: &mut SlideApp, ui: &mut Ui) {
                 }
             }
         });
-    });
+    }));
 }
 
 /// Die Datei-Seite (Tippen auf den Namen oben): Speichern unter, Umbenennen, Als PDF, Teilen, Drucken, Schließen.

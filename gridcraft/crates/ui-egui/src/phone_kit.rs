@@ -35,6 +35,28 @@ impl Kit {
             .shadow(egui::Shadow { offset: [0, -3], blur: 14, spread: 0, color: Color32::from_black_alpha(40) })
             .corner_radius(CornerRadius { nw: 16, ne: 16, sw: 0, se: 0 })
     }
+
+    /// Unter den runden Ecken des Fensters: das abgedunkelte Papier (Weiß unter dem Schleier), damit dort nichts
+    /// Schwarzes durchscheint (Entwurf A „Mehr“-Fenster).
+    pub fn under_sheet(&self) -> egui::Frame {
+        egui::Frame::NONE.fill(Color32::from_rgb(0xb5, 0xb8, 0xb9))
+    }
+}
+
+/// Der Schleier über dem Dokument, solange das Fenster offen ist.
+pub const SCRIM: Color32 = Color32::from_rgba_premultiplied(6, 9, 10, 80);
+
+/// Das Fenster „Mehr“ in seinem Bereich unten: dunkelt alles darüber ab und zeichnet den runden Grund.
+pub fn sheet(ui: &mut Ui, k: &Kit, add: impl FnOnce(&mut Ui)) {
+    let r = ui.max_rect();
+    let screen = ui.ctx().content_rect();
+    ui.ctx()
+        .layer_painter(egui::LayerId::new(egui::Order::Middle, Id::new("feder-sheet-scrim")))
+        .rect_filled(Rect::from_min_max(screen.min, pos2(screen.max.x, r.top())), CornerRadius::ZERO, SCRIM);
+    k.sheet_frame().show(ui, |ui| {
+        ui.set_min_size(ui.available_size());
+        add(ui);
+    });
 }
 
 /// Was auf einem Knopf steht: ein Symbol (zeichnet sich selbst in der Farbe) oder Text.

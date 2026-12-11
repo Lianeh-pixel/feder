@@ -26,9 +26,10 @@
     '#feder-write textarea{display:block;flex:1;min-width:0;border:0;outline:0;resize:none;overflow:hidden;font:inherit;font-size:16px;line-height:1.5;color:#1c2a2c;background:transparent;padding:4px 8px;margin:0 -8px 6px;border-radius:8px;box-sizing:border-box}',
     '#feder-write textarea:focus{background:#f2f5f5}',
     '#feder-write .obj{border:1px dashed #b8c6c7;border-radius:8px;color:#5d6f71;font-size:13px;padding:10px 12px;margin:4px 0 10px;background:#f6f8f8}',
-    '#feder-write .bar{flex:none;display:flex;gap:6px;overflow-x:auto;padding:8px 10px 10px;border-top:1px solid #d5dfdf;background:#fff}',
-    '#feder-write .chip{flex:none;height:36px;padding:0 13px;border:1px solid #d5dfdf;border-radius:18px;background:#fff;color:#1c2a2c;font:inherit;font-size:14px}',
-    '#feder-write .chip.on{background:#17797e;border-color:#17797e;color:#fff}',
+    '#feder-write .bar{flex:none;display:flex;justify-content:space-around;align-items:center;gap:2px;overflow-x:auto;height:56px;padding:0 4px;border-top:1px solid #d5dfdf;background:#eff3f3}',
+    '#feder-write .chip{flex:none;height:44px;min-width:44px;padding:0 8px;border:0;border-radius:12px;background:transparent;color:#1c2a2c;font:inherit;font-size:18px;display:flex;align-items:center;justify-content:center}',
+    '#feder-write .chip:active{background:#dfe7e7}',
+    '#feder-write .chip.on{background:#17797e;color:#fff}',
   ].join('\n');
   document.head.appendChild(css);
 
@@ -241,19 +242,18 @@
 
   // ---------- Leiste unten ----------
   var CHIPS = [
-    { label: 'Titel', style: 'Title' },
     { label: 'Überschrift', style: 'Heading1' },
     { label: 'Text', style: 'Normal' },
     { label: 'Liste', cmd: 'para.bullets' },
-    { label: 'F', cmd: 'format.bold', css: 'font-weight:700;width:40px;padding:0' },
-    { label: 'K', cmd: 'format.italic', css: 'font-style:italic;width:40px;padding:0' },
-    { label: 'Mehr', more: true },
+    { label: 'F', cmd: 'format.bold', css: 'font-weight:700;font-size:21px' },
+    { label: 'K', cmd: 'format.italic', css: 'font-style:italic;font-size:21px' },
+    { label: 'Mehr', more: true, icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>' },
   ];
   var chipEls = CHIPS.map(function (c) {
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'chip';
-    b.textContent = c.label;
+    if (c.icon) { b.innerHTML = c.icon; b.setAttribute('aria-label', c.label); } else b.textContent = c.label;
     if (c.css) b.style.cssText = c.css;
     // Den Cursor im Eingabefeld behalten (die Tastatur bleibt offen).
     b.addEventListener('mousedown', function (e) { e.preventDefault(); });
