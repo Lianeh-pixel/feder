@@ -109,14 +109,19 @@ pub fn top_bar(app: &mut SheetApp, ui: &mut Ui) {
             let title = title.rsplit_once('.').map_or(title.as_str(), |(stem, _)| stem).to_string();
             let state = save_state(app);
             // Name und Speicherstand; Antippen öffnet die Datei-Seite.
-            let name_area = ui.allocate_ui_with_layout(vec2(title_w, top_h), egui::Layout::top_down(egui::Align::Min).with_main_align(egui::Align::Center), |ui| {
-                ui.spacing_mut().item_spacing = vec2(0.0, 1.0);
-                ui.add(egui::Label::new(RichText::new(title).font(theme::ui_bold(19.0 / z)).color(white)).truncate().selectable(false));
-                ui.add(egui::Label::new(RichText::new(state).font(theme::ui_font(13.0 / z)).color(dim)).truncate().selectable(false));
-            });
-            // Der Namensbereich ist so breit wie der Text: den Rest frei lassen, damit die Knöpfe rechts stehen.
-            ui.add_space((title_w - name_area.response.rect.width()).max(0.0));
-            let name_rect = egui::Rect::from_min_size(name_area.response.rect.min, vec2(title_w, name_area.response.rect.height()));
+            // Name und Stand senkrecht mittig in der Leiste, wie im Schreibmodus von Text.
+            let (name_rect, _) = ui.allocate_exact_size(vec2(title_w, top_h), Sense::hover());
+            let line = |text: String, font: egui::FontId, color: egui::Color32| {
+                let mut job = egui::text::LayoutJob::simple_singleline(text, font, color);
+                job.wrap = egui::text::TextWrapping::truncate_at_width(title_w);
+                ui.painter().layout_job(job)
+            };
+            let g1 = line(title, theme::ui_bold(19.0 / z), white);
+            let g2 = line(state.to_string(), theme::ui_font(13.0 / z), dim);
+            let y = name_rect.center().y - (g1.size().y + 1.0 / z + g2.size().y) / 2.0;
+            let h1 = g1.size().y;
+            ui.painter().galley(egui::pos2(name_rect.left(), y), g1, white);
+            ui.painter().galley(egui::pos2(name_rect.left(), y + h1 + 1.0 / z), g2, dim);
             if ui.interact(name_rect, egui::Id::new("phone_title"), Sense::click()).clicked() {
                 app.phone_file = true;
                 app.phone_sheet = false;
