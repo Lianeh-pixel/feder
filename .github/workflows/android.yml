@@ -80,6 +80,8 @@ jobs:
         env:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
           CRAFT_FONTS_REQUIRED: "1"
+          # Kleinere Programmdateien (Leser 123 → 81 MB): starten auf dem Handy schneller.
+          CARGO_PROFILE_RELEASE_OPT_LEVEL: s
         run: trunk build --release
       - uses: actions/upload-artifact@v4
         with:

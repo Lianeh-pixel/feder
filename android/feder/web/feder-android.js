@@ -59,6 +59,12 @@
   window.federOpen = function (name, base64) {
     canvas.dispatchEvent(new CustomEvent(app + ':open', { detail: { name: name, bytes: fromBase64(base64) } }));
   };
+  // Schneller Weg: die App stellt die Datei unter einer eigenen Adresse bereit.
+  window.federOpenUrl = function (name, url) {
+    fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(function (buf) { canvas.dispatchEvent(new CustomEvent(app + ':open', { detail: { name: name, bytes: buf } })); })
+      .catch(function (e) { console.log('federOpenUrl', e); });
+  };
 
 
   // ---- Finger-Bedienung -------------------------------------------------------------------------

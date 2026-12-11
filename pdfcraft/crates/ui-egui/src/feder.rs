@@ -408,6 +408,7 @@ fn phone_title_bar(app: &mut PdfCraftApp, ui: &mut Ui) {
         ("redo", "Wiederholen", "edit.redo", can_redo),
         ("undo", "Rückgängig", "edit.undo", can_undo),
         ("save", "Speichern", "file.save", active.is_some()),
+        ("search", "Suchen", "edit.find", active.is_some()),
     ] {
         let r = Rect::from_center_size(pos2(x - B / 2.0, cy), vec2(B, B));
         if band_icon(ui, r, icon, label, enabled) {

@@ -38,6 +38,19 @@
   .tpl:active { background: #f1f5f5; }
   .tpl i { width: 34px; height: 34px; border-radius: 10px; background: var(--l); display: flex; align-items: center; justify-content: center; flex: none; }
   .tpl svg { width: 20px; height: 20px; }
+  /* Zuletzt geöffnet */
+  .recent { padding-bottom: 4px; }
+  .recent h2 { margin-bottom: 4px; }
+  .file { width: 100%; display: flex; align-items: center; gap: 12px; border: 0; background: none; font: inherit; color: var(--ink);
+    padding: 9px 2px; border-bottom: 1px solid #e6ecec; text-align: left; }
+  .file:last-child { border-bottom: 0; }
+  .file:active { background: #f1f5f5; }
+  .file i { width: 36px; height: 36px; border-radius: 10px; background: var(--l); display: flex; align-items: center; justify-content: center; flex: none; }
+  .file svg { width: 20px; height: 20px; }
+  .file b { display: block; font-weight: 520; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file span { min-width: 0; flex: 1; }
+  .file small { color: var(--muted); font-size: 12.5px; }
+  @media (min-width: 700px) { .recent { grid-column: 1 / -1; } }
 </style>
 </head>
 <body>
@@ -105,6 +118,38 @@
   function closeSheet() { document.body.classList.remove('open-sheet'); }
   document.getElementById('shade').addEventListener('click', closeSheet);
   var main = document.getElementById('main');
+
+  // Zuletzt geöffnet: die letzten Dateien mit einem Tipp wieder öffnen.
+  function when(t) {
+    var d = new Date(t), now = new Date();
+    var hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    var day = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    if (t >= day) return 'Heute, ' + hm;
+    if (t >= day - 864e5) return 'Gestern, ' + hm;
+    return d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear();
+  }
+  var recentCard = document.createElement('section');
+  recentCard.className = 'card recent';
+  main.appendChild(recentCard);
+  window.federRecent = function () {
+    var list = [];
+    try { list = JSON.parse((A && A.recentFiles && A.recentFiles()) || '[]'); } catch (e) {}
+    recentCard.style.display = list.length ? '' : 'none';
+    recentCard.innerHTML = '<h2>Zuletzt geöffnet</h2>';
+    list.forEach(function (f) {
+      var app = APPS.filter(function (a) { return a.id === f.folder; })[0] || APPS[0];
+      var b = document.createElement('button');
+      b.className = 'file';
+      b.style.setProperty('--l', app.l);
+      b.innerHTML = '<i>' + svg(app.id, app.c) + '</i><span><b></b><small></small></span>';
+      b.querySelector('b').textContent = f.name;
+      b.querySelector('small').textContent = when(f.time);
+      b.addEventListener('click', function () { if (A && A.openRecent) A.openRecent(f.uri); });
+      recentCard.appendChild(b);
+    });
+  };
+  window.federRecent();
+
   APPS.forEach(function (app) {
     var card = document.createElement('section');
     card.className = 'card';
