@@ -16,6 +16,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::{Mode, PdfCraftApp, QuickTool};
 
+/// Feder auf dem Handy, für Stellen ohne Zugriff auf die App (z. B. das Unterschrift-Foto).
+pub static PHONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// Ochre, the app's colour (Feder Text petrol, Feder Tabelle green, Feder Folie raspberry).
 pub(crate) const ACCENT: Color32 = Color32::from_rgb(0x94, 0x70, 0x1a);
 const BAND_TOP: Color32 = Color32::from_rgb(0xa8, 0x82, 0x1f);
@@ -353,6 +356,7 @@ impl PdfCraftApp {
     /// als Leiste unten, kein Inhaltsverzeichnis am Rand, bis es jemand öffnet.
     pub fn set_phone(&mut self, back: Box<dyn Fn()>, save: Box<dyn Fn()>, host: Box<dyn Fn(&str) -> String>) {
         self.feder.phone = true;
+        PHONE.store(true, std::sync::atomic::Ordering::Relaxed);
         self.feder.phone_host = Some(host);
         // Seiten untereinander zum Scrollen, so breit wie der Bildschirm.
         self.view_defaults = crate::canvas::ViewDefaults::default().with_zoom("fit-width").unwrap_or_default();
