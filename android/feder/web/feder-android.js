@@ -135,6 +135,45 @@
     }
     function stopFling() { if (fling) { cancelAnimationFrame(fling); fling = 0; } }
     function pass() { g = null; }
+    // Leser: mit zwei Fingern zoomen. Das Programm bekommt dafür Strg+Mausrad an der Mitte zwischen den Fingern.
+    var pinch = null;
+    function spread(ts) { return Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY); }
+    function mid(ts) { return { x: (ts[0].clientX + ts[1].clientX) / 2, y: (ts[0].clientY + ts[1].clientY) / 2 }; }
+    if (app === 'pdfcraft') {
+      canvas.addEventListener('touchstart', function (e) {
+        if (!e.isTrusted) return;
+        if (pinch) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+        if (e.touches.length !== 2) return;
+        if (g && g.timer) clearTimeout(g.timer);
+        g = null;
+        stopFling();
+        pinch = { d: Math.max(1, spread(e.touches)) };
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }, true);
+      window.addEventListener('touchmove', function (e) {
+        if (!e.isTrusted || !pinch) return;
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        if (e.touches.length < 2) return;
+        var d = Math.max(1, spread(e.touches)), m = mid(e.touches);
+        var dy = -100 * Math.log(d / pinch.d);
+        if (Math.abs(dy) < 0.5) return;
+        pinch.d = d;
+        hover(m.x, m.y);
+        canvas.dispatchEvent(new WheelEvent('wheel', { clientX: m.x, clientY: m.y, deltaY: dy, deltaMode: 0, ctrlKey: true,
+          bubbles: true, cancelable: true }));
+      }, true);
+      function pinchEnd(e) {
+        if (!e.isTrusted || !pinch) return;
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        // Erst wenn alle Finger oben sind, ist das Zoomen vorbei (der letzte Finger scrollt nicht nach).
+        if (e.touches.length === 0) pinch = null;
+      }
+      window.addEventListener('touchend', pinchEnd, true);
+      window.addEventListener('touchcancel', pinchEnd, true);
+    }
     canvas.addEventListener('touchstart', function (e) {
       if (!e.isTrusted) return;
       stopFling();
