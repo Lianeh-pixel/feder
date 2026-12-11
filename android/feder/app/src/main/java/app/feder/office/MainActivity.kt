@@ -36,30 +36,56 @@ import java.util.concurrent.Executors
  */
 class MainActivity : Activity() {
 
-    private lateinit var web: WebView
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
-    /** Das Programm auf der Seite läuft und hört auf geöffnete Dateien. */
-    private var ready = false
+    /**
+     * Eine geladene Seite: die Startseite oder ein Programm. Programme bleiben geladen, wenn man zur
+     * Startseite zurückgeht, damit sie beim nächsten Mal sofort da sind (höchstens [KEEP_APPS]).
+     */
+    private inner class Page(val folder: String?) {
+        val web: WebView = makeWebView(this)
+
+        /** Das Programm auf der Seite läuft und hört auf geöffnete Dateien. */
+        var ready = false
+        var dirty = false
+
+        /** Der Name des Dokuments, das hier bearbeitet wird und eine Datei auf dem Gerät hat. */
+        @Volatile
+        var currentName: String? = null
+
+        /** Eine Datei, die geöffnet wird, sobald das Programm bereit ist. */
+        var pendingOpen: Pair<String, ByteArray>? = null
+        var used = 0L
+    }
+
+    private lateinit var box: android.widget.FrameLayout
+    private lateinit var loader: WebViewAssetLoader
+    private val pages = LinkedHashMap<String, Page>()
+    private lateinit var page: Page
+    private val web: WebView get() = page.web
 
     /** Das Programm, das gerade angezeigt wird (Ordner in assets), oder null für die Startseite. */
     private var current: String? = null
 
-    /** Eine Datei, die geöffnet wird, sobald das Programm bereit ist. */
-    private var pendingOpen: Pair<String, ByteArray>? = null
+    private var pendingOpen: Pair<String, ByteArray>?
+        get() = page.pendingOpen
+        set(v) { page.pendingOpen = v }
 
     /** Die Dateien auf dem Gerät, nach dem Namen, unter dem das Programm sie speichert. */
     private val files = HashMap<String, Uri>()
 
     /** Der Name des Dokuments, das gerade bearbeitet wird und eine Datei auf dem Gerät hat. */
-    @Volatile
-    private var currentName: String? = null
+    private var currentName: String?
+        get() = page.currentName
+        set(v) { page.currentName = v }
 
     /** Namen, bei denen der Speicherort-Dialog abgebrochen wurde. */
     private val declined = HashSet<String>()
 
-    private var dirty = false
+    private var dirty: Boolean
+        get() = page.dirty
+        set(v) { page.dirty = v }
 
     /** „Speichern unter“ auf der Datei-Seite: die nächste Speicherung fragt nach einem neuen Ort. */
     private var askNext = false
@@ -75,12 +101,60 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val loader = WebViewAssetLoader.Builder()
+        loader = WebViewAssetLoader.Builder()
             .setDomain(HOST)
             .addPathHandler("/", WebAssets())
             .build()
+        box = android.widget.FrameLayout(this)
+        setContentView(box)
+        page = Page(null).also { pages[START] = it; box.addView(it.web) }
 
-        web = WebView(this)
+        if (!handleIntent(intent)) showStart()
+    }
+
+    /** Alle Seiten weg und mit der Startseite neu beginnen. */
+    private fun restartPages() {
+        for (p in pages.values) {
+            box.removeView(p.web)
+            try { p.web.destroy() } catch (_: Exception) {}
+        }
+        pages.clear()
+        page = Page(null).also { pages[START] = it; box.addView(it.web) }
+        current = null
+        showStart()
+        toast("Feder hat die Programme neu geladen.")
+    }
+
+    /** Die Seite für `folder` (null = Startseite) holen oder anlegen und zeigen. Gibt zurück, ob sie neu ist. */
+    private fun activate(folder: String?): Boolean {
+        val key = folder ?: START
+        var fresh = false
+        val p = pages[key] ?: Page(folder).also {
+            fresh = true
+            // Höchstens KEEP_APPS Programme geladen halten: das am längsten unbenutzte weg.
+            val apps = pages.filterKeys { k -> k != START }
+            if (folder != null && apps.size >= KEEP_APPS) {
+                val old = apps.values.filter { o -> o !== page }.minByOrNull { o -> o.used }
+                if (old != null) {
+                    box.removeView(old.web)
+                    pages.remove(old.folder ?: START)
+                    try { old.web.destroy() } catch (_: Exception) {}
+                }
+            }
+            pages[key] = it
+            box.addView(it.web)
+        }
+        p.used = System.currentTimeMillis()
+        for (o in pages.values) o.web.visibility = if (o === p) View.VISIBLE else View.GONE
+        page = p
+        current = folder
+        p.web.requestFocus()
+        return fresh
+    }
+
+    /** Eine WebView für eine Seite, mit Brücke und Dateizugriff. */
+    private fun makeWebView(owner: Page): WebView {
+        val web = WebView(this)
         web.overScrollMode = View.OVER_SCROLL_NEVER
         web.settings.apply {
             javaScriptEnabled = true
@@ -92,7 +166,7 @@ class MainActivity : Activity() {
             builtInZoomControls = false
             displayZoomControls = false
         }
-        web.addJavascriptInterface(Bridge(), "FederAndroid")
+        web.addJavascriptInterface(Bridge(owner), "FederAndroid")
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                 loader.shouldInterceptRequest(request.url)
@@ -108,8 +182,14 @@ class MainActivity : Activity() {
             }
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-                ready = false
-                dirty = false
+                owner.ready = false
+                owner.dirty = false
+            }
+
+            /** Der Teil, der die Seiten zeigt, ist abgestürzt (z. B. zu wenig Speicher): neu anfangen. */
+            override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                main.post { restartPages() }
+                return true
             }
         }
         web.webChromeClient = object : WebChromeClient() {
@@ -143,9 +223,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        setContentView(web)
-
-        if (!handleIntent(intent)) showStart()
+        return web
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -155,7 +233,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        web.destroy()
+        for (p in pages.values) p.web.destroy()
         io.shutdown()
         super.onDestroy()
     }
@@ -180,19 +258,27 @@ class MainActivity : Activity() {
 
     private fun showStart() {
         window.statusBarColor = 0xFF146F74.toInt()
-        current = null
-        currentName = null
-        pendingOpen = null
+        activate(null)
+        // Neu laden: die Liste „Zuletzt geöffnet“ ist dann aktuell.
         web.loadUrl("https://$HOST/start/index.html")
     }
 
     /** Ein Programm zeigen (Ordner in assets: text, tabelle, folie, leser). */
     private fun showApp(folder: String, template: String? = null) {
         window.statusBarColor = APP_COLORS[folder] ?: 0xFF146F74.toInt()
-        current = folder
+        activate(folder)
         currentName = null
+        pendingOpen = null
+        // Die Seite lädt neu: erst wieder Dateien schicken, wenn sie bereit ist.
+        page.ready = false
         val extra = template?.let { "&vorlage=" + Uri.encode(it) } ?: ""
         web.loadUrl("https://$HOST/$folder/index.html?autosave&phone$extra")
+    }
+
+    /** Das Programm zeigen, ohne es neu zu laden, wenn es schon geladen ist (zum Öffnen einer Datei). */
+    private fun showLoaded(folder: String) {
+        window.statusBarColor = APP_COLORS[folder] ?: 0xFF146F74.toInt()
+        if (activate(folder)) web.loadUrl("https://$HOST/$folder/index.html?autosave&phone")
     }
 
     /** „Öffnen mit Feder“ aus einer anderen App. Gibt zurück, ob eine Datei kam. */
@@ -215,6 +301,9 @@ class MainActivity : Activity() {
 
     /** Startseite: für welches Programm der nächste Dateiauswahl-Dialog filtert. */
     private var pickFor: String? = null
+
+    /** Die Dateiauswahl kam von der Startseite, das Programm lädt schon im Hintergrund. */
+    private var pickedFromStart = false
 
     private fun openDocumentPicker() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -243,9 +332,14 @@ class MainActivity : Activity() {
         when (requestCode) {
             REQ_OPEN -> {
                 val uri = data?.data
+                val fromStart = pickedFromStart
+                pickedFromStart = false
                 if (resultCode == RESULT_OK && uri != null) {
                     keepPermission(uri)
                     openUri(uri)
+                } else if (fromStart) {
+                    // Abgebrochen: zurück zur Startseite, wo die Auswahl begann.
+                    showStart()
                 }
             }
             REQ_CREATE -> {
@@ -264,6 +358,7 @@ class MainActivity : Activity() {
                 if (save.becomesDocument) {
                     files[save.name] = uri
                     currentName = save.name
+                    current?.let { remember(save.name, uri, it) }
                 }
                 write(uri, save.name, save.bytes, quiet = false)
             }
@@ -315,12 +410,9 @@ class MainActivity : Activity() {
                     }
                     files[name] = uri
                     declined.remove(name)
-                    if (current != folder) {
-                        showApp(folder)
-                        pendingOpen = name to bytes
-                    } else {
-                        sendOpen(name, bytes)
-                    }
+                    remember(name, uri, folder)
+                    if (current != folder) showLoaded(folder)
+                    sendOpen(name, bytes)
                     currentName = name
                 }
             } catch (e: Exception) {
@@ -336,14 +428,21 @@ class MainActivity : Activity() {
         if (web.url == null) showStart()
     }
 
-    private fun sendOpen(name: String, bytes: ByteArray) {
-        if (!ready) {
-            pendingOpen = name to bytes
+    private fun sendOpen(name: String, bytes: ByteArray, target: Page = page) {
+        if (!target.ready) {
+            target.pendingOpen = name to bytes
             return
         }
-        val b64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
-        web.evaluateJavascript("window.federOpen(${JSONObject.quote(name)}, '$b64')", null)
+        // Die Datei holt sich die Seite selbst (schneller als ein langer Text mit Base64).
+        openSerial += 1
+        openBytes = bytes
+        val url = "/__datei/$openSerial"
+        target.web.evaluateJavascript("window.federOpenUrl(${JSONObject.quote(name)}, '$url')", null)
     }
+
+    /** Die gerade geöffnete Datei für die Seite (einmal abholbar über /__datei/<Nummer>). */
+    @Volatile private var openBytes: ByteArray? = null
+    @Volatile private var openSerial = 0
 
     /** Das Programm hat gespeichert: in die Datei des Dokuments schreiben oder nach dem Ort fragen. */
     private fun onSave(name: String, bytes: ByteArray, saveAsAsked: Boolean) {
@@ -468,8 +567,9 @@ class MainActivity : Activity() {
                 } else {
                     keepPermission(renamed)
                     files.remove(name)
+                    forget(uri)
                     // Neu laden, damit der neue Name überall steht.
-                    current = null
+                    current?.let { showApp(it) }
                     openUri(renamed)
                 }
             }
@@ -533,16 +633,67 @@ class MainActivity : Activity() {
         }, null)
     }
 
+    // ---- Zuletzt geöffnet ------------------------------------------------------------------------
+
+    private val recentPrefs by lazy { getSharedPreferences("zuletzt", MODE_PRIVATE) }
+
+    private fun recentList(): org.json.JSONArray =
+        try { org.json.JSONArray(recentPrefs.getString("liste", "[]")) } catch (_: Exception) { org.json.JSONArray() }
+
+    /** Eine Datei vorne in die Liste „Zuletzt geöffnet“ (höchstens 8). */
+    private fun remember(name: String, uri: Uri, folder: String) {
+        val old = recentList()
+        val list = org.json.JSONArray()
+        list.put(JSONObject().put("name", name).put("folder", folder).put("uri", uri.toString()).put("time", System.currentTimeMillis()))
+        for (i in 0 until old.length()) {
+            val o = old.optJSONObject(i) ?: continue
+            if (o.optString("uri") == uri.toString()) continue
+            if (list.length() >= 8) break
+            list.put(o)
+        }
+        recentPrefs.edit().putString("liste", list.toString()).apply()
+    }
+
+    private fun forget(uri: Uri) {
+        val old = recentList()
+        val list = org.json.JSONArray()
+        for (i in 0 until old.length()) {
+            val o = old.optJSONObject(i) ?: continue
+            if (o.optString("uri") != uri.toString()) list.put(o)
+        }
+        recentPrefs.edit().putString("liste", list.toString()).apply()
+    }
+
+    private fun recentJson(): String = recentList().toString()
+
+    /** Eine Datei aus „Zuletzt geöffnet“: noch lesbar? Dann öffnen, sonst aus der Liste nehmen. */
+    private fun openRecentUri(uri: Uri) {
+        val readable = try {
+            contentResolver.openInputStream(uri)?.close()
+            true
+        } catch (_: Exception) {
+            false
+        }
+        if (!readable) {
+            forget(uri)
+            toast("Die Datei ist nicht mehr da oder Feder darf sie nicht mehr öffnen.")
+            web.evaluateJavascript("window.federRecent && window.federRecent()", null)
+            return
+        }
+        openUri(uri)
+    }
+
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 
     /** Die Seiten rufen diese Funktionen über `feder-android.js` und die Startseite auf (nicht im Hauptthread). */
-    private inner class Bridge {
+    private inner class Bridge(private val owner: Page) {
         @JavascriptInterface
         fun ready() {
             main.post {
-                ready = true
-                pendingOpen?.let { (name, bytes) -> sendOpen(name, bytes) }
-                pendingOpen = null
+                owner.ready = true
+                val open = owner.pendingOpen
+                owner.pendingOpen = null
+                if (open != null) sendOpen(open.first, open.second, owner)
             }
         }
 
@@ -634,12 +785,22 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun dirty(value: Boolean) {
-            main.post { dirty = value }
+            main.post { owner.dirty = value }
         }
 
         /** Ob das Dokument eine Datei auf dem Gerät hat (dann speichert AutoSpeichern dorthin). */
         @JavascriptInterface
-        fun hasFile(): Boolean = currentName != null
+        fun hasFile(): Boolean = owner.currentName != null
+
+        /** Startseite: die zuletzt geöffneten Dateien (JSON-Liste mit name, folder, uri). */
+        @JavascriptInterface
+        fun recentFiles(): String = recentJson()
+
+        /** Startseite: eine zuletzt geöffnete Datei wieder öffnen. */
+        @JavascriptInterface
+        fun openRecent(uri: String) {
+            main.post { openRecentUri(Uri.parse(uri)) }
+        }
 
         @JavascriptInterface
         fun failed(error: String) {
@@ -672,6 +833,11 @@ class MainActivity : Activity() {
         fun openFileFor(folder: String) {
             main.post {
                 pickFor = folder.takeIf { it in APP_MIMES.keys }
+                // Das Programm schon laden, während die Dateiauswahl offen ist: danach geht das Öffnen schneller.
+                if (pickFor != null && current != folder) {
+                    showLoaded(folder)
+                    pickedFromStart = true
+                }
                 openDocumentPicker()
             }
         }
@@ -686,6 +852,11 @@ class MainActivity : Activity() {
     /** Die Dateien aus `assets/`, mit dem richtigen Dateityp (WASM!). */
     private inner class WebAssets : WebViewAssetLoader.PathHandler {
         override fun handle(path: String): WebResourceResponse? {
+            if (path.startsWith("__datei/")) {
+                val bytes = openBytes ?: return null
+                openBytes = null
+                return WebResourceResponse("application/octet-stream", null, java.io.ByteArrayInputStream(bytes))
+            }
             val file = if (path.isEmpty() || path.endsWith("/")) path + "index.html" else path
             return try {
                 val mime = mimeFor(file)
@@ -698,6 +869,10 @@ class MainActivity : Activity() {
     }
 
     companion object {
+        private const val START = "start"
+
+        /** So viele Programme bleiben höchstens gleichzeitig geladen (Arbeitsspeicher). */
+        private const val KEEP_APPS = 2
         private const val REQ_OPEN = 1
         private const val REQ_CREATE = 2
         private const val REQ_OTHER_FILE = 3

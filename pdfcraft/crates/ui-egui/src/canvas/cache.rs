@@ -159,6 +159,11 @@ impl DocView {
                 TextOutcome { cut: out.warnings.contains(&pdfcraft_render::RenderWarning::ContentTruncated), text: out.text, error: out.error }
             });
         }
+        // Im Browser hat die Warteschlange keine eigenen Abläufe: hier eine Seite je Durchgang lesen, sonst
+        // kommt nie Text an (Suchen, Markieren und Text auswählen blieben stehen). Das Ergebnis weckt den
+        // nächsten Durchgang.
+        #[cfg(target_arch = "wasm32")]
+        queue.run_inline(1);
     }
 
     /// Drop text layers nothing can still need. Keep visible, selected and matched pages plus
