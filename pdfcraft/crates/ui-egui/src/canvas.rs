@@ -1788,6 +1788,7 @@ pub fn document_area_at(app: &mut PdfCraftApp, index: usize, rect: Rect, ui: &mu
     // Full screen filling the screen: the page alone on black, edge to edge (#576, PageView::fill_screen), so no shadow
     // either.
     let fill_screen = view.fills_screen();
+    let phone = app.feder.phone;
     let border = if view.view.page_gaps && app.show_page_edge_shadows && !fill_screen { PageBorder::DropShadow } else { PageBorder::None };
     let keep = view.session.presenter.keep_pages();
     if view.momentary_options != navigation {
@@ -1900,7 +1901,8 @@ pub fn document_area_at(app: &mut PdfCraftApp, index: usize, rect: Rect, ui: &mu
                 .turn_per_line_event(cfg!(target_os = "windows"))
                 // Production's Go To: the page gap above the page's top.
                 .go_to_place(GoToPlace::GapAbove)
-                .fill_screen(fill_screen)
+                // Feder auf dem Handy: ohne Rollbalken rechts (Lia), gescrollt wird mit dem Finger.
+                .fill_screen(fill_screen || phone)
                 .show_at_with(ui, rect, &mut callbacks, page_before, page_body)
         })
         .inner;
