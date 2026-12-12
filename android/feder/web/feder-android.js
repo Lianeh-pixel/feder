@@ -116,7 +116,7 @@
   // Kurz tippen setzt den Cursor bzw. wählt die Zelle; gedrückt halten und dann ziehen markiert.
   // Leser: genauso, solange gelesen wird (das Programm setzt window.federPan); beim Markieren,
   // Ausfüllen und in Fenstern (Unterschrift zeichnen) bekommt das Programm den Finger direkt.
-  if (app === 'wordcraft' || app === 'gridcraft' || app === 'pdfcraft') {
+  if (app === 'wordcraft' || app === 'gridcraft' || app === 'pdfcraft' || app === 'deckcraft') {
     var HOLD = 450, SLOP = 10;
     var g = null, fling = 0;
     function fire(type, touch, list) {
@@ -135,11 +135,11 @@
     }
     function stopFling() { if (fling) { cancelAnimationFrame(fling); fling = 0; } }
     function pass() { g = null; }
-    // Leser: mit zwei Fingern zoomen. Das Programm bekommt dafür Strg+Mausrad an der Mitte zwischen den Fingern.
+    // Alle Programme: mit zwei Fingern zoomen. Das Programm bekommt dafür Strg+Mausrad an der Mitte zwischen den Fingern.
     var pinch = null;
     function spread(ts) { return Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY); }
     function mid(ts) { return { x: (ts[0].clientX + ts[1].clientX) / 2, y: (ts[0].clientY + ts[1].clientY) / 2 }; }
-    if (app === 'pdfcraft') {
+    {
       canvas.addEventListener('touchstart', function (e) {
         if (!e.isTrusted) return;
         if (pinch) { e.stopImmediatePropagation(); e.preventDefault(); return; }
@@ -157,12 +157,24 @@
         e.preventDefault();
         if (e.touches.length < 2) return;
         var d = Math.max(1, spread(e.touches)), m = mid(e.touches);
-        var dy = -100 * Math.log(d / pinch.d);
-        if (Math.abs(dy) < 0.5) return;
-        pinch.d = d;
-        hover(m.x, m.y);
-        canvas.dispatchEvent(new WheelEvent('wheel', { clientX: m.x, clientY: m.y, deltaY: dy, deltaMode: 0, ctrlKey: true,
-          bubbles: true, cancelable: true }));
+        function zoomWheel(dy) {
+          hover(m.x, m.y);
+          canvas.dispatchEvent(new WheelEvent('wheel', { clientX: m.x, clientY: m.y, deltaY: dy, deltaMode: 0, ctrlKey: true,
+            bubbles: true, cancelable: true }));
+        }
+        if (app === 'pdfcraft') {
+          // Der Leser zoomt stufenlos mit der Fingerbewegung.
+          var dy = -100 * Math.log(d / pinch.d);
+          if (Math.abs(dy) < 0.5) return;
+          pinch.d = d;
+          zoomWheel(dy);
+          return;
+        }
+        // Text, Tabelle und Präsentation zoomen in Stufen (jedes Rad-Ereignis ist eine Stufe):
+        // eine Stufe je 15 % Fingerabstand (Tabelle hat größere Stufen: je 35 %).
+        var R = app === 'gridcraft' ? 1.35 : 1.15, STEP = Math.log(R), acc = Math.log(d / pinch.d);
+        while (acc >= STEP) { zoomWheel(-10); acc -= STEP; pinch.d *= R; }
+        while (acc <= -STEP) { zoomWheel(10); acc += STEP; pinch.d /= R; }
       }, true);
       function pinchEnd(e) {
         if (!e.isTrusted || !pinch) return;

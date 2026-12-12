@@ -240,15 +240,18 @@ pub fn show(app: &mut SheetApp, ui: &mut egui::Ui) {
     let track_x = vertical_scroll_track(available, rect, rtl);
     // The track starts below the column headings and frozen rows; the bar's column beside them
     // takes its colour too instead of showing a light square in dark mode.
-    ui.painter().rect_filled(Rect::from_min_max(pos2(track_x.0, rect.top()), pos2(track_x.1, rect.bottom())), 0.0, t.tab_bar);
-    vertical_scrollbar(app, ui, sh, &geo, track_x, max_y, &t);
+    if !app.phone {
+        ui.painter().rect_filled(Rect::from_min_max(pos2(track_x.0, rect.top()), pos2(track_x.1, rect.bottom())), 0.0, t.tab_bar);
+        vertical_scrollbar(app, ui, sh, &geo, track_x, max_y, &t);
+    }
     update_clipboard_repaint(app, ui, now);
 }
 
 /// The vertical scroll bar's width: none when the workbook hides it (File › Options ›
 /// Display options for this workbook), and the grid takes its room.
 fn vertical_bar_width(app: &SheetApp, available: Rect) -> f32 {
-    if app.session.active().is_none_or(|d| d.wb.view.show_vertical_scroll) { 14.0_f32.min(available.width()) } else { 0.0 }
+    // Feder auf dem Handy: kein Balken, gescrollt wird mit dem Finger (Lia).
+    if !app.phone && app.session.active().is_none_or(|d| d.wb.view.show_vertical_scroll) { 14.0_f32.min(available.width()) } else { 0.0 }
 }
 
 fn vertical_scroll_track(available: Rect, grid: Rect, rtl: bool) -> (f32, f32) {

@@ -191,7 +191,9 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
     let inset = if app.ui.ruler { 16.0 } else { 0.0 };
     let mut on_bar = false;
     let mut bar_active = [false; 2];
-    for axis in 0..2 {
+    // Feder auf dem Handy: keine Balken, gescrollt wird mit dem Finger (Lia).
+    let bars = if app.phone { 0 } else { 2 };
+    for axis in 0..bars {
         let Some((track, thumb, travel)) = scroll_bar(avail, inset, overflow, offset, axis) else { continue };
         let bar_id = scroll_id.with(("bar", axis));
         let bar = ui.interact(track, bar_id, Sense::click_and_drag());
@@ -353,7 +355,7 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
         }
         context_menu(app, &resp);
     }
-    for (axis, active) in bar_active.into_iter().enumerate() {
+    for (axis, active) in bar_active.into_iter().enumerate().take(bars) {
         if let Some((track, thumb, _)) = scroll_bar(avail, inset, overflow, offset, axis) {
             painter.rect_filled(track, CornerRadius::ZERO, t.chrome);
             let fill = if active { t.text_dim } else { t.text_faint };
