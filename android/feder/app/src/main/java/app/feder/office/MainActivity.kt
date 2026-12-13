@@ -256,12 +256,14 @@ class MainActivity : Activity() {
             .show()
     }
 
-    /** Startseite: der bunte Kopf reicht bis unter die Statusleiste; in den Programmen die App-Farbe dort. */
+    /** Startseite: der Schimmer reicht bis unter die Statusleiste; in den Programmen die App-Farbe dort. */
     @Suppress("DEPRECATION")
     private fun underStatusBar(on: Boolean, color: Int = 0xFF146F74.toInt()) {
         window.decorView.systemUiVisibility =
             if (on) android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE else 0
         window.statusBarColor = if (on) android.graphics.Color.TRANSPARENT else color
+        // Startseite dunkel (Anthrazit wie Files), in den Programmen hell.
+        window.navigationBarColor = if (on) 0xFF1F2B2D.toInt() else 0xFFF3F7F7.toInt()
     }
 
     private fun showStart() {
