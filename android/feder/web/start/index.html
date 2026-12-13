@@ -5,16 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Feder</title>
 <style>
-  :root { --ink: #1f2a2c; --muted: #5d6b6e; --bg: #eef2f2; }
+  :root { --ink: #eef3f2; --muted: #a2b3b2; --bg: #1f2b2d; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink);
     font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  header { background: linear-gradient(90deg, #1d8f94, #23946f 40%, #c2425f 75%, #a8821f);
-    color: #fff; padding: 18px 20px 16px; }
+  /* Feder-Schimmer statt Farbband (wie Files) */
+  body { position: relative; }
+  body::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 640px; z-index: 0; pointer-events: none;
+    background: radial-gradient(110% 90% at 0% 0%, rgba(27,140,145,.9), transparent 64%),
+      radial-gradient(70% 80% at 45% 0%, rgba(35,145,106,.55), transparent 62%),
+      radial-gradient(90% 90% at 100% 0%, rgba(190,66,95,.75), transparent 62%),
+      radial-gradient(60% 60% at 75% 0%, rgba(181,129,24,.45), transparent 62%); }
+  header { background: none; position: relative; z-index: 1;
+    color: #fff; padding: calc(18px + var(--sb, 0px)) 20px 16px; }
   header h1 { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: .2px; }
-  main { padding: 12px 12px 24px; max-width: 760px; margin: 0 auto; display: grid; gap: 12px; }
+  main { padding: 12px 12px 24px; max-width: 760px; margin: 0 auto; display: grid; gap: 18px; position: relative; z-index: 1; }
   @media (min-width: 700px) { main { grid-template-columns: 1fr 1fr; } }
-  .card { background: #fff; border-radius: 18px; padding: 14px 14px 12px; box-shadow: 0 1px 3px rgba(0,0,0,.07); }
+  .card { background: none; box-shadow: none; padding: 6px 4px 4px; }
   .card h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 17px; font-weight: 620; }
   .card h2 svg { width: 28px; height: 28px; flex: none; }
   .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -25,26 +32,26 @@
   .act svg { width: 24px; height: 24px; }
   .hint { margin: 2px 6px 0; font-size: 13px; color: var(--muted); }
   /* Vorlagen: ein Fenster von unten */
-  .shade { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; }
-  .sheet { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 20px 20px 0 0;
+  .shade { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.35); display: none; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; background: #263437; border-radius: 20px 20px 0 0;
     padding: 10px 16px 22px; transform: translateY(100%); transition: transform .2s ease; max-height: 75%; overflow: auto; }
   .open-sheet .shade { display: block; }
   .open-sheet .sheet { transform: none; }
-  .grab { width: 40px; height: 4px; border-radius: 2px; background: #c9d4d6; margin: 0 auto 12px; }
+  .grab { width: 40px; height: 4px; border-radius: 2px; background: #3b4c4f; margin: 0 auto 12px; }
   .sheet h3 { margin: 0 0 10px; font-size: 17px; font-weight: 620; }
   .tpl { width: 100%; display: flex; align-items: center; gap: 12px; border: 0; background: none; font: inherit; color: var(--ink);
-    padding: 12px 6px; border-bottom: 1px solid #e6ecec; text-align: left; font-size: 16px; }
+    padding: 12px 6px; border-bottom: 1px solid #3b4c4f; text-align: left; font-size: 16px; }
   .tpl:last-child { border-bottom: 0; }
-  .tpl:active { background: #f1f5f5; }
+  .tpl:active { background: rgba(255,255,255,.06); }
   .tpl i { width: 34px; height: 34px; border-radius: 10px; background: var(--l); display: flex; align-items: center; justify-content: center; flex: none; }
   .tpl svg { width: 20px; height: 20px; }
   /* Zuletzt geöffnet */
   .recent { padding-bottom: 4px; }
   .recent h2 { margin-bottom: 4px; }
   .file { width: 100%; display: flex; align-items: center; gap: 12px; border: 0; background: none; font: inherit; color: var(--ink);
-    padding: 9px 2px; border-bottom: 1px solid #e6ecec; text-align: left; }
+    padding: 9px 2px; border-bottom: 1px solid #3b4c4f; text-align: left; }
   .file:last-child { border-bottom: 0; }
-  .file:active { background: #f1f5f5; }
+  .file:active { background: rgba(255,255,255,.06); }
   .file i { width: 36px; height: 36px; border-radius: 10px; background: var(--l); display: flex; align-items: center; justify-content: center; flex: none; }
   .file svg { width: 20px; height: 20px; }
   .file b { display: block; font-weight: 520; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -60,6 +67,8 @@
 <div class="sheet" id="sheet"><div class="grab"></div><h3 id="sheet-title"></h3><div id="sheet-list"></div></div>
 <script>
   var A = window.FederAndroid;
+  // Der Schimmer reicht bis unter die Statusleiste (Uhr, Akku) ganz oben.
+  try { var sb = A && A.statusTop && A.statusTop(); if (sb > 0) document.documentElement.style.setProperty('--sb', sb + 'px'); } catch (e) {}
   var ICON = {
     text: '<path d="M7 8h10M7 12h10M7 16h6"/><rect x="3.5" y="3.5" width="17" height="17" rx="4"/>',
     tabelle: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M3.5 9.5h17M3.5 15h17M9.5 3.5v17"/>',
@@ -76,20 +85,20 @@
   // Die Vorlagen-Namen sind die der Programme (Feder Text: file.new template, Tabelle: sample,
   // Folie: Starter-Präsentation).
   var APPS = [
-    { id: 'text', name: 'Text', c: '#1d8f94', l: '#e1f0f0', leer: 'Leeres Dokument',
+    { id: 'text', name: 'Text', c: '#1B8C91', leer: 'Leeres Dokument',
       vorlagen: [['letter', 'Brief (DIN 5008)'], ['resume', 'Lebenslauf'], ['invoice', 'Rechnung'], ['report', 'Bericht']] },
-    { id: 'tabelle', name: 'Tabelle', c: '#23946f', l: '#e0f1ea', leer: 'Leere Tabelle',
+    { id: 'tabelle', name: 'Tabelle', c: '#23916A', leer: 'Leere Tabelle',
       vorlagen: [['haushalt', 'Haushaltsbuch'], ['rechnung', 'Rechnung'], ['umsatz', 'Umsatzübersicht']] },
-    { id: 'folie', name: 'Präsentation', c: '#c2425f', l: '#f6e3e7', leer: 'Leere Präsentation',
+    { id: 'folie', name: 'Präsentation', c: '#BE425F', leer: 'Leere Präsentation',
       vorlagen: [['Besprechung', 'Besprechung'], ['Unterricht', 'Unterricht'], ['Projektvorstellung', 'Projektvorstellung'],
         ['Ausflugsbericht', 'Ausflugsbericht'], ['Quartalsbericht', 'Quartalsbericht'], ['Vortrag', 'Vortrag']] },
-    { id: 'leser', name: 'PDF', c: '#a8821f', l: '#f3ecd9' }
+    { id: 'leser', name: 'PDF', c: '#B58118' }
   ];
   function act(icon, label, app, fn) {
     var b = document.createElement('button');
     b.className = 'act';
-    b.style.setProperty('--l', app.l);
-    b.innerHTML = '<i>' + svg(icon, app.c) + '</i><span>' + label + '</span>';
+    b.style.setProperty('--l', app.c + 'A6');
+    b.innerHTML = '<i>' + svg(icon, '#fff') + '</i><span>' + label + '</span>';
     b.addEventListener('click', fn);
     return b;
   }
@@ -108,8 +117,8 @@
     app.vorlagen.forEach(function (v) {
       var b = document.createElement('button');
       b.className = 'tpl';
-      b.style.setProperty('--l', app.l);
-      b.innerHTML = '<i>' + svg('vorlage', app.c) + '</i>' + v[1];
+      b.style.setProperty('--l', app.c);
+      b.innerHTML = '<i>' + svg('vorlage', '#fff') + '</i>' + v[1];
       b.addEventListener('click', function () { closeSheet(); go(app.id, v[0]); });
       list.appendChild(b);
     });
@@ -139,8 +148,8 @@
       var app = APPS.filter(function (a) { return a.id === f.folder; })[0] || APPS[0];
       var b = document.createElement('button');
       b.className = 'file';
-      b.style.setProperty('--l', app.l);
-      b.innerHTML = '<i>' + svg(app.id, app.c) + '</i><span><b></b><small></small></span>';
+      b.style.setProperty('--l', app.c);
+      b.innerHTML = '<i>' + svg(app.id, '#fff') + '</i><span><b></b><small></small></span>';
       b.querySelector('b').textContent = f.name;
       b.querySelector('small').textContent = when(f.time);
       b.addEventListener('click', function () { if (A && A.openRecent) A.openRecent(f.uri); });

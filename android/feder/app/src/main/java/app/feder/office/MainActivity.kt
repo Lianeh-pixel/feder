@@ -256,8 +256,18 @@ class MainActivity : Activity() {
             .show()
     }
 
+    /** Startseite: der Schimmer reicht bis unter die Statusleiste; in den Programmen die App-Farbe dort. */
+    @Suppress("DEPRECATION")
+    private fun underStatusBar(on: Boolean, color: Int = 0xFF146F74.toInt()) {
+        window.decorView.systemUiVisibility =
+            if (on) android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE else 0
+        window.statusBarColor = if (on) android.graphics.Color.TRANSPARENT else color
+        // Startseite dunkel (Anthrazit wie Files), in den Programmen hell.
+        window.navigationBarColor = if (on) 0xFF1F2B2D.toInt() else 0xFFF3F7F7.toInt()
+    }
+
     private fun showStart() {
-        window.statusBarColor = 0xFF146F74.toInt()
+        underStatusBar(true)
         activate(null)
         // Neu laden: die Liste „Zuletzt geöffnet“ ist dann aktuell.
         web.loadUrl("https://$HOST/start/index.html")
@@ -265,7 +275,7 @@ class MainActivity : Activity() {
 
     /** Ein Programm zeigen (Ordner in assets: text, tabelle, folie, leser). */
     private fun showApp(folder: String, template: String? = null) {
-        window.statusBarColor = APP_COLORS[folder] ?: 0xFF146F74.toInt()
+        underStatusBar(false, APP_COLORS[folder] ?: 0xFF146F74.toInt())
         activate(folder)
         currentName = null
         pendingOpen = null
@@ -277,7 +287,7 @@ class MainActivity : Activity() {
 
     /** Das Programm zeigen, ohne es neu zu laden, wenn es schon geladen ist (zum Öffnen einer Datei). */
     private fun showLoaded(folder: String) {
-        window.statusBarColor = APP_COLORS[folder] ?: 0xFF146F74.toInt()
+        underStatusBar(false, APP_COLORS[folder] ?: 0xFF146F74.toInt())
         if (activate(folder)) web.loadUrl("https://$HOST/$folder/index.html?autosave&phone")
     }
 
@@ -687,6 +697,13 @@ class MainActivity : Activity() {
 
     /** Die Seiten rufen diese Funktionen über `feder-android.js` und die Startseite auf (nicht im Hauptthread). */
     private inner class Bridge(private val owner: Page) {
+        /** Höhe der Statusleiste in CSS-Pixeln (für den Kopf der Startseite). */
+        @JavascriptInterface
+        fun statusTop(): Float {
+            val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+            return if (id > 0) resources.getDimensionPixelSize(id) / resources.displayMetrics.density else 0f
+        }
+
         @JavascriptInterface
         fun ready() {
             main.post {
