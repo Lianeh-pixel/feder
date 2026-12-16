@@ -62,6 +62,12 @@ for app in wordcraft gridcraft deckcraft; do
   fi
 done
 
+# Eigene Dateisymbole für Dokumente (packaging/dateisymbole, packaging/feder-dateisymbole.py).
+mkdir -p "$STAGE/usr/share/icons/hicolor"
+cp -R "$HERE/../dateisymbole/hicolor/." "$STAGE/usr/share/icons/hicolor/"
+mkdir -p "$STAGE/usr/share/mime/packages"
+cp "$HERE/feder-dateisymbole.xml" "$STAGE/usr/share/mime/packages/feder-dateisymbole.xml"
+
 # Inhaltsliste für nfpm: Datei für Datei, damit das Paket keine gemeinsamen Ordner wie
 # /usr/share/mime besitzt (RPM verweigert sonst die Installation neben dem filesystem-Paket).
 CONTENTS="$WORK/contents.yaml"
