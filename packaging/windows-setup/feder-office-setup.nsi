@@ -1,3 +1,4 @@
+; HINWEIS: Wird seit 16.12.2026 nicht mehr gebaut, ersetzt durch packaging/feder-setup (eigener Installer).
 ; Gemeinsamer Windows-Installer (setup.exe) für alle Feder-Apps, gebaut mit NSIS.
 ; Installiert für den aktuellen Benutzer (keine Admin-Rechte) Feder Text, Feder Tabelle,
 ; Feder Folie und Feder Leser nach %LOCALAPPDATA%\Programs\Feder\<App>, legt für jede App eine Startmenü- und
