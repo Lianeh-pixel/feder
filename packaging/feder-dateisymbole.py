@@ -1,6 +1,7 @@
 # Erzeugt die Feder-Dateisymbole (Dokument-Symbole) unter packaging/dateisymbole/:
 # ein weißes DIN-A-Blatt mit Eselsohr in App-Farbe, angedeutetem Inhalt und dem App-Symbol
 # über der Ecke unten rechts (Entwurf A3, Dezember 2026). Folie im Querformat.
+# Windows: <name>-dokument.ico, Linux: hicolor/<größe>/mimetypes/<name>-dokument.png.
 # Für 16/20/24 Pixel gibt es eine vereinfachte Fassung ohne App-Symbol, damit es scharf bleibt.
 # Braucht: pip install cairosvg pillow
 #   python3 packaging/feder-dateisymbole.py .
@@ -181,4 +182,13 @@ for app in APPS:
     imgs[0].save(os.path.join(OUT, f'{app}-dokument.ico'), format='ICO',
                  sizes=[(i.width, i.height) for i in imgs], append_images=imgs[1:])
     imgs[0].save(os.path.join(OUT, f'{app}-dokument-256.png'))
+    # Linux: Symbolthema hicolor, Kontext mimetypes (packaging/linux-suite/build.sh kopiert es ins Paket)
+    for z, im in zip(sizes, imgs):
+        if z in (16, 24, 32, 48, 64, 128, 256):
+            d = os.path.join(OUT, 'hicolor', f'{z}x{z}', 'mimetypes')
+            os.makedirs(d, exist_ok=True)
+            im.save(os.path.join(d, f'{app}-dokument.png'))
+    d = os.path.join(OUT, 'hicolor', 'scalable', 'mimetypes')
+    os.makedirs(d, exist_ok=True)
+    open(os.path.join(d, f'{app}-dokument.svg'), 'w').write(full)
     print(app, 'ok')

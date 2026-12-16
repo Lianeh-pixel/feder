@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Feder: eigene Dateisymbole (DIN-A-Blatt mit App-Symbol) für Büro-Dokumente und PDFs.
+     Die Symbole liegen im Thema hicolor unter mimetypes/feder-*-dokument (packaging/dateisymbole). -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/vnd.openxmlformats-officedocument.wordprocessingml.document"><icon name="feder-text-dokument"/></mime-type>
+  <mime-type type="application/vnd.ms-word.document.macroEnabled.12"><icon name="feder-text-dokument"/></mime-type>
+  <mime-type type="application/vnd.openxmlformats-officedocument.wordprocessingml.template"><icon name="feder-text-dokument"/></mime-type>
+  <mime-type type="application/vnd.ms-word.template.macroEnabled.12"><icon name="feder-text-dokument"/></mime-type>
+  <mime-type type="application/msword"><icon name="feder-text-dokument"/></mime-type>
+  <mime-type type="application/msword-template"><icon name="feder-text-dokument"/></mime-type>
+  <mime-type type="application/vnd.oasis.opendocument.text"><icon name="feder-text-dokument"/></mime-type>
+  <mime-type type="application/rtf"><icon name="feder-text-dokument"/></mime-type>
+  <mime-type type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><icon name="feder-tabelle-dokument"/></mime-type>
+  <mime-type type="application/vnd.ms-excel.sheet.macroEnabled.12"><icon name="feder-tabelle-dokument"/></mime-type>
+  <mime-type type="application/vnd.ms-excel.sheet.binary.macroEnabled.12"><icon name="feder-tabelle-dokument"/></mime-type>
+  <mime-type type="application/vnd.ms-excel"><icon name="feder-tabelle-dokument"/></mime-type>
+  <mime-type type="application/vnd.oasis.opendocument.spreadsheet"><icon name="feder-tabelle-dokument"/></mime-type>
+  <mime-type type="text/csv"><icon name="feder-tabelle-dokument"/></mime-type>
+  <mime-type type="text/tab-separated-values"><icon name="feder-tabelle-dokument"/></mime-type>
+  <mime-type type="application/vnd.openxmlformats-officedocument.presentationml.presentation"><icon name="feder-folie-dokument"/></mime-type>
+  <mime-type type="application/vnd.openxmlformats-officedocument.presentationml.template"><icon name="feder-folie-dokument"/></mime-type>
+  <mime-type type="application/vnd.openxmlformats-officedocument.presentationml.slideshow"><icon name="feder-folie-dokument"/></mime-type>
+  <mime-type type="application/vnd.ms-powerpoint"><icon name="feder-folie-dokument"/></mime-type>
+  <mime-type type="application/vnd.oasis.opendocument.presentation"><icon name="feder-folie-dokument"/></mime-type>
+  <mime-type type="application/x-deckcraft"><icon name="feder-folie-dokument"/></mime-type>
+  <mime-type type="application/pdf"><icon name="feder-leser-dokument"/></mime-type>
+</mime-info>
