@@ -46,9 +46,11 @@ VIAddVersionKey "LegalCopyright" "MIT OR Apache-2.0"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "German"
 
-!macro InstallApp NAME DIR EXE ICON
+!macro InstallApp NAME DIR EXE ICON DOCICON
   SetOutPath "$INSTDIR\${NAME}"
   File /r "${DIR}\*.*"
+  ; Dateisymbol (DIN-A-Blatt mit App-Symbol) für Dokumente dieser App
+  File "/oname=dokument.ico" "${__FILEDIR__}\..\dateisymbole\${DOCICON}-dokument.ico"
   CreateShortcut "$SMPROGRAMS\Feder\${NAME}.lnk" "$INSTDIR\${NAME}\${EXE}"
   CreateShortcut "$DESKTOP\${NAME}.lnk" "$INSTDIR\${NAME}\${EXE}"
 !macroend
@@ -61,9 +63,9 @@ VIAddVersionKey "LegalCopyright" "MIT OR Apache-2.0"
 
 ; Feder: Dateitypen für "Öffnen mit" und Standard-Apps eintragen, ohne Feder zum Standardprogramm
 ; zu machen (der Standardwert von HKCU\Software\Classes\.<ext> bleibt unberührt).
-!macro ProgId ID DESC EXE
+!macro ProgId ID DESC EXE DOCICON
   WriteRegStr HKCU "Software\Classes\${ID}" "" "${DESC}"
-  WriteRegStr HKCU "Software\Classes\${ID}\DefaultIcon" "" '"${EXE}",0'
+  WriteRegStr HKCU "Software\Classes\${ID}\DefaultIcon" "" '"${DOCICON}",0'
   WriteRegStr HKCU "Software\Classes\${ID}\shell\open\command" "" '"${EXE}" "%1"'
 !macroend
 !macro OpenWith EXT ID APP
@@ -81,10 +83,10 @@ VIAddVersionKey "LegalCopyright" "MIT OR Apache-2.0"
 
 Section "Install"
   CreateDirectory "$SMPROGRAMS\Feder"
-  !insertmacro InstallApp "Feder Text" "${TEXT_DIR}" "wordcraft.exe" "${TEXT_ICON}"
-  !insertmacro InstallApp "Feder Tabelle" "${TABELLE_DIR}" "gridcraft.exe" "${TABELLE_ICON}"
-  !insertmacro InstallApp "Feder Folie" "${FOLIE_DIR}" "deckcraft.exe" "${FOLIE_ICON}"
-  !insertmacro InstallApp "Feder Leser" "${LESER_DIR}" "pdfcraft.exe" "${LESER_ICON}"
+  !insertmacro InstallApp "Feder Text" "${TEXT_DIR}" "wordcraft.exe" "${TEXT_ICON}" "feder-text"
+  !insertmacro InstallApp "Feder Tabelle" "${TABELLE_DIR}" "gridcraft.exe" "${TABELLE_ICON}" "feder-tabelle"
+  !insertmacro InstallApp "Feder Folie" "${FOLIE_DIR}" "deckcraft.exe" "${FOLIE_ICON}" "feder-folie"
+  !insertmacro InstallApp "Feder Leser" "${LESER_DIR}" "pdfcraft.exe" "${LESER_ICON}" "feder-leser"
   ; Installiert, nicht tragbar: Einstellungen gehören nach %APPDATA%, nicht neben das Programm.
   Delete "$INSTDIR\Feder Leser\portable.txt"
   SetOutPath "$INSTDIR"
@@ -105,13 +107,13 @@ Section "Install"
   StrCpy $1 "$INSTDIR\Feder Tabelle\gridcraft.exe"
   StrCpy $2 "$INSTDIR\Feder Folie\deckcraft.exe"
   StrCpy $3 "$INSTDIR\Feder Leser\pdfcraft.exe"
-  !insertmacro ProgId "FederText.Document" "Word-Dokument" "$0"
-  !insertmacro ProgId "FederText.OpenDocumentText" "OpenDocument-Text" "$0"
-  !insertmacro ProgId "FederText.RichText" "Rich-Text-Dokument" "$0"
-  !insertmacro ProgId "FederTabelle.Workbook" "Excel-Arbeitsmappe" "$1"
-  !insertmacro ProgId "FederTabelle.TextData" "Text mit Trennzeichen" "$1"
-  !insertmacro ProgId "FederFolie.Presentation" "PowerPoint-Präsentation" "$2"
-  !insertmacro ProgId "FederLeser.Document" "PDF-Dokument" "$3"
+  !insertmacro ProgId "FederText.Document" "Word-Dokument" "$0" "$INSTDIR\Feder Text\dokument.ico"
+  !insertmacro ProgId "FederText.OpenDocumentText" "OpenDocument-Text" "$0" "$INSTDIR\Feder Text\dokument.ico"
+  !insertmacro ProgId "FederText.RichText" "Rich-Text-Dokument" "$0" "$INSTDIR\Feder Text\dokument.ico"
+  !insertmacro ProgId "FederTabelle.Workbook" "Excel-Arbeitsmappe" "$1" "$INSTDIR\Feder Tabelle\dokument.ico"
+  !insertmacro ProgId "FederTabelle.TextData" "Text mit Trennzeichen" "$1" "$INSTDIR\Feder Tabelle\dokument.ico"
+  !insertmacro ProgId "FederFolie.Presentation" "PowerPoint-Präsentation" "$2" "$INSTDIR\Feder Folie\dokument.ico"
+  !insertmacro ProgId "FederLeser.Document" "PDF-Dokument" "$3" "$INSTDIR\Feder Leser\dokument.ico"
   !insertmacro Capabilities "Feder Text" "Textverarbeitung für Word-, OpenDocument- und RTF-Dateien"
   !insertmacro Capabilities "Feder Tabelle" "Tabellenkalkulation für Excel-, CSV- und TSV-Dateien"
   !insertmacro Capabilities "Feder Folie" "Präsentationen für PowerPoint-Dateien"
