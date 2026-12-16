@@ -6,7 +6,7 @@
 ; Aufruf (alle Werte Pflicht):
 ;   makensis /DAPP_VERSION=1.0.7 /DTEXT_DIR=<portabler Ordner> /DTABELLE_DIR=<…> /DFOLIE_DIR=<…> ^
 ;            /DLESER_DIR=<…> /DTEXT_ICON=<.ico> /DTABELLE_ICON=<.ico> /DFOLIE_ICON=<.ico> ^
-;            /DLESER_ICON=<.ico> /DOUT_FILE=<setup.exe> ^
+;            /DLESER_ICON=<.ico> /DDOCICON_DIR=<packaging\dateisymbole> /DOUT_FILE=<setup.exe> ^
 ;            feder-office-setup.nsi
 
 Unicode true
@@ -46,11 +46,16 @@ VIAddVersionKey "LegalCopyright" "MIT OR Apache-2.0"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "German"
 
+; Ordner mit den Dateisymbolen (packaging/dateisymbole); der Build gibt ihn als absoluten Pfad mit.
+!ifndef DOCICON_DIR
+  !define DOCICON_DIR "${__FILEDIR__}\..\dateisymbole"
+!endif
+
 !macro InstallApp NAME DIR EXE ICON DOCICON
   SetOutPath "$INSTDIR\${NAME}"
   File /r "${DIR}\*.*"
   ; Dateisymbol (DIN-A-Blatt mit App-Symbol) für Dokumente dieser App
-  File "/oname=dokument.ico" "${__FILEDIR__}\..\dateisymbole\${DOCICON}-dokument.ico"
+  File "/oname=dokument.ico" "${DOCICON_DIR}\${DOCICON}-dokument.ico"
   CreateShortcut "$SMPROGRAMS\Feder\${NAME}.lnk" "$INSTDIR\${NAME}\${EXE}"
   CreateShortcut "$DESKTOP\${NAME}.lnk" "$INSTDIR\${NAME}\${EXE}"
 !macroend
