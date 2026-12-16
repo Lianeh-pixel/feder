@@ -135,7 +135,7 @@ def svg_full(app):
         f'<path d="{ear}" fill="{g1}"/>', *inner,
         f'<g transform="translate({bx} {by}) scale({k})">',
         '<rect x="0" y="16" width="512" height="512" rx="120" fill="#0b2a2c" opacity=".18"/>',
-        f'<rect width="512" height="512" rx="120" fill="url(#b)" stroke="#fff" stroke-width="26"/>',
+        f'<rect width="512" height="512" rx="120" fill="url(#b)"/>',
         f'<g fill="none" stroke="#fff" stroke-width="38" stroke-linecap="round" stroke-linejoin="round">{glyph}</g></g>',
         '</svg>\n'])
 

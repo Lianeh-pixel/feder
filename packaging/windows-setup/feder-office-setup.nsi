@@ -6,7 +6,7 @@
 ; Aufruf (alle Werte Pflicht):
 ;   makensis /DAPP_VERSION=1.0.7 /DTEXT_DIR=<portabler Ordner> /DTABELLE_DIR=<…> /DFOLIE_DIR=<…> ^
 ;            /DLESER_DIR=<…> /DTEXT_ICON=<.ico> /DTABELLE_ICON=<.ico> /DFOLIE_ICON=<.ico> ^
-;            /DLESER_ICON=<.ico> /DDOCICON_DIR=<packaging\dateisymbole> /DOUT_FILE=<setup.exe> ^
+;            /DLESER_ICON=<.ico> /DDOCICON_DIR=<packaging\dateisymbole> /DNEU_DIR=<packaging\neue-dateien> /DOUT_FILE=<setup.exe> ^
 ;            feder-office-setup.nsi
 
 Unicode true
@@ -14,6 +14,7 @@ SetCompressor /SOLID lzma
 RequestExecutionLevel user
 
 !include "MUI2.nsh"
+!include "LogicLib.nsh"
 
 !define SUITE "Feder Office"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${SUITE}"
@@ -51,6 +52,11 @@ VIAddVersionKey "LegalCopyright" "MIT OR Apache-2.0"
   !define DOCICON_DIR "${__FILEDIR__}\..\dateisymbole"
 !endif
 
+; Ordner mit den leeren Vorlagen für Explorer „Neu“ (packaging/neue-dateien).
+!ifndef NEU_DIR
+  !define NEU_DIR "${__FILEDIR__}\..\neue-dateien"
+!endif
+
 !macro InstallApp NAME DIR EXE ICON DOCICON
   SetOutPath "$INSTDIR\${NAME}"
   File /r "${DIR}\*.*"
@@ -82,6 +88,35 @@ VIAddVersionKey "LegalCopyright" "MIT OR Apache-2.0"
   WriteRegStr HKCU "Software\${APP}\Capabilities" "ApplicationDescription" "${DESC}"
   WriteRegStr HKCU "Software\RegisteredApplications" "${APP}" "Software\${APP}\Capabilities"
 !macroend
+; Symbol auch dann, wenn Windows die Datei über „Öffnen mit → andere App wählen“ an die exe
+; gebunden hat (Zuordnung Applications\<exe> statt unserer ProgId).
+!macro AppIcon EXE ICON
+  WriteRegStr HKCU "Software\Classes\Applications\${EXE}\DefaultIcon" "" '"${ICON}",0'
+!macroend
+; Explorer „Neu“: leere Vorlage. Hat die Endung noch kein Programm, wird Feder ihr Standard-Typ
+; (Windows zeigt „Neu“ nur für Endungen mit ProgId); eine eigene Wahl (UserChoice) bleibt gültig.
+!macro ShellNew EXT ID FILE
+  ReadRegStr $5 HKCR "${EXT}" ""
+  ${If} $5 == ""
+    WriteRegStr HKCU "Software\Classes\${EXT}" "" "${ID}"
+    WriteRegStr HKCU "Software\Feder\${SUITE}" "Typ${EXT}" "1"
+    StrCpy $5 "${ID}"
+  ${EndIf}
+  ${If} $5 == "${ID}"
+    WriteRegStr HKCU "Software\Classes\${EXT}\ShellNew" "FileName" "${FILE}"
+  ${EndIf}
+  WriteRegStr HKCU "Software\Classes\${EXT}\${ID}\ShellNew" "FileName" "${FILE}"
+!macroend
+!macro ForgetShellNew EXT ID
+  DeleteRegKey HKCU "Software\Classes\${EXT}\${ID}"
+  ReadRegStr $5 HKCU "Software\Feder\${SUITE}" "Typ${EXT}"
+  ReadRegStr $6 HKCU "Software\Classes\${EXT}" ""
+  ${If} $5 == "1"
+  ${AndIf} $6 == "${ID}"
+    DeleteRegValue HKCU "Software\Classes\${EXT}" ""
+    DeleteRegKey HKCU "Software\Classes\${EXT}\ShellNew"
+  ${EndIf}
+!macroend
 !macro ForgetType EXT ID
   DeleteRegValue HKCU "Software\Classes\${EXT}\OpenWithProgids" "${ID}"
 !macroend
@@ -92,6 +127,13 @@ Section "Install"
   !insertmacro InstallApp "Feder Tabelle" "${TABELLE_DIR}" "gridcraft.exe" "${TABELLE_ICON}" "feder-tabelle"
   !insertmacro InstallApp "Feder Folie" "${FOLIE_DIR}" "deckcraft.exe" "${FOLIE_ICON}" "feder-folie"
   !insertmacro InstallApp "Feder Leser" "${LESER_DIR}" "pdfcraft.exe" "${LESER_ICON}" "feder-leser"
+  ; Leere Vorlagen für Explorer „Neu“
+  SetOutPath "$INSTDIR\Feder Text"
+  File "/oname=neu.docx" "${NEU_DIR}\leer.docx"
+  SetOutPath "$INSTDIR\Feder Tabelle"
+  File "/oname=neu.xlsx" "${NEU_DIR}\leer.xlsx"
+  SetOutPath "$INSTDIR\Feder Folie"
+  File "/oname=neu.pptx" "${NEU_DIR}\leer.pptx"
   ; Installiert, nicht tragbar: Einstellungen gehören nach %APPDATA%, nicht neben das Programm.
   Delete "$INSTDIR\Feder Leser\portable.txt"
   SetOutPath "$INSTDIR"
@@ -119,6 +161,10 @@ Section "Install"
   !insertmacro ProgId "FederTabelle.TextData" "Text mit Trennzeichen" "$1" "$INSTDIR\Feder Tabelle\dokument.ico"
   !insertmacro ProgId "FederFolie.Presentation" "PowerPoint-Präsentation" "$2" "$INSTDIR\Feder Folie\dokument.ico"
   !insertmacro ProgId "FederLeser.Document" "PDF-Dokument" "$3" "$INSTDIR\Feder Leser\dokument.ico"
+  !insertmacro AppIcon "wordcraft.exe" "$INSTDIR\Feder Text\dokument.ico"
+  !insertmacro AppIcon "gridcraft.exe" "$INSTDIR\Feder Tabelle\dokument.ico"
+  !insertmacro AppIcon "deckcraft.exe" "$INSTDIR\Feder Folie\dokument.ico"
+  !insertmacro AppIcon "pdfcraft.exe" "$INSTDIR\Feder Leser\dokument.ico"
   !insertmacro Capabilities "Feder Text" "Textverarbeitung für Word-, OpenDocument- und RTF-Dateien"
   !insertmacro Capabilities "Feder Tabelle" "Tabellenkalkulation für Excel-, CSV- und TSV-Dateien"
   !insertmacro Capabilities "Feder Folie" "Präsentationen für PowerPoint-Dateien"
@@ -139,6 +185,9 @@ Section "Install"
   !insertmacro OpenWith ".ppsx" "FederFolie.Presentation" "Feder Folie"
   !insertmacro OpenWith ".deckcraft" "FederFolie.Presentation" "Feder Folie"
   !insertmacro OpenWith ".pdf" "FederLeser.Document" "Feder Leser"
+  !insertmacro ShellNew ".docx" "FederText.Document" "$INSTDIR\Feder Text\neu.docx"
+  !insertmacro ShellNew ".xlsx" "FederTabelle.Workbook" "$INSTDIR\Feder Tabelle\neu.xlsx"
+  !insertmacro ShellNew ".pptx" "FederFolie.Presentation" "$INSTDIR\Feder Folie\neu.pptx"
   ; Feder Leser ist das Standardprogramm für PDFs (Lias Wunsch, ohne Nachfrage). Windows 10/11
   ; lässt eine vom Benutzer bestätigte Wahl (UserChoice) gelten; ohne sie gilt dieser Eintrag.
   ReadRegStr $4 HKCU "Software\Classes\.pdf" ""
@@ -157,6 +206,13 @@ Section "Uninstall"
   Delete "$INSTDIR\Feder deinstallieren.exe"
   RMDir "$INSTDIR"
   DeleteRegKey HKCU "${UNINST_KEY}"
+  !insertmacro ForgetShellNew ".docx" "FederText.Document"
+  !insertmacro ForgetShellNew ".xlsx" "FederTabelle.Workbook"
+  !insertmacro ForgetShellNew ".pptx" "FederFolie.Presentation"
+  DeleteRegKey HKCU "Software\Classes\Applications\wordcraft.exe\DefaultIcon"
+  DeleteRegKey HKCU "Software\Classes\Applications\gridcraft.exe\DefaultIcon"
+  DeleteRegKey HKCU "Software\Classes\Applications\deckcraft.exe\DefaultIcon"
+  DeleteRegKey HKCU "Software\Classes\Applications\pdfcraft.exe\DefaultIcon"
   ; PDFs wieder dem Programm von vorher geben.
   ReadRegStr $4 HKCU "Software\Classes\.pdf" ""
   ReadRegStr $5 HKCU "Software\Feder\${SUITE}" "PdfBefore"

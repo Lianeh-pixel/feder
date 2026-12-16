@@ -17,6 +17,6 @@
 <path d="M152.31199999999998 54.0v133.8" stroke="#1d7a5f" stroke-width="2" opacity=".55"/>
 <g transform="translate(167.3 201.8) scale(0.1328125)">
 <rect x="0" y="16" width="512" height="512" rx="120" fill="#0b2a2c" opacity=".18"/>
-<rect width="512" height="512" rx="120" fill="url(#b)" stroke="#fff" stroke-width="26"/>
+<rect width="512" height="512" rx="120" fill="url(#b)"/>
 <g fill="none" stroke="#fff" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"><rect x="132" y="132" width="248" height="248" rx="28"/><path d="M132 215h248M132 298h248M215 132v248"/></g></g>
 </svg>
