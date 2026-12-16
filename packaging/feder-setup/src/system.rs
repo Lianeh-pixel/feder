@@ -309,12 +309,12 @@ mod windows {
 
     // (ProgId, Beschreibung, App)
     const PROGIDS: &[(&str, &str, &str)] = &[
-        ("FederText.Document", "Word-Dokument", "Feder Text"),
+        ("FederText.Document", "Feder Textdokument", "Feder Text"),
         ("FederText.OpenDocumentText", "OpenDocument-Text", "Feder Text"),
         ("FederText.RichText", "Rich-Text-Dokument", "Feder Text"),
-        ("FederTabelle.Workbook", "Excel-Arbeitsmappe", "Feder Tabelle"),
+        ("FederTabelle.Workbook", "Feder Tabelle", "Feder Tabelle"),
         ("FederTabelle.TextData", "Text mit Trennzeichen", "Feder Tabelle"),
-        ("FederFolie.Presentation", "PowerPoint-Präsentation", "Feder Folie"),
+        ("FederFolie.Presentation", "Feder Präsentation", "Feder Folie"),
         ("FederLeser.Document", "PDF-Dokument", "Feder Leser"),
     ];
     const BESCHREIBUNG: &[(&str, &str)] = &[
@@ -412,22 +412,21 @@ mod windows {
             let (k, _) = h.create_subkey(format!("Software\\Classes\\Applications\\{}\\DefaultIcon", app.exe))?;
             k.set_value("", &format!("\"{}\",0", ico.display()))?;
         }
-        // Explorer „Neu“: leere Vorlage. Hat die Endung noch kein Programm, wird Feder ihr
-        // Standard-Typ (Windows zeigt „Neu“ nur für Endungen mit ProgId); eine eigene Wahl
-        // (UserChoice) bleibt gültig.
+        // Explorer „Neu“ (Lia 16.12.): „Feder Textdokument“, „Feder Tabelle“, „Feder Präsentation“.
+        // Windows zeigt „Neu“-Einträge nur für den Standard-Typ der Endung, daher wird Feder
+        // Standard-Typ von .docx/.xlsx/.pptx (das Programm von vorher merken wir uns fürs
+        // Entfernen). Eine vom Benutzer in Windows bestätigte Wahl (UserChoice) gilt weiter
+        // fürs Öffnen.
         for (ext, id, app, datei) in NEU {
             let vorlage = d.join(app).join(datei).display().to_string();
-            let mut typ = klassen_standard(ext);
-            if typ.is_empty() {
-                let (k, _) = h.create_subkey(format!("Software\\Classes\\{ext}"))?;
-                k.set_value("", id)?;
-                eigen.set_value(format!("Typ{ext}"), &"1")?;
-                typ = id.to_string();
+            let vorher = klassen_standard(ext);
+            if vorher != *id {
+                eigen.set_value(format!("Vorher{ext}"), &vorher)?;
             }
-            if typ == *id {
-                let (k, _) = h.create_subkey(format!("Software\\Classes\\{ext}\\ShellNew"))?;
-                k.set_value("FileName", &vorlage)?;
-            }
+            let (k, _) = h.create_subkey(format!("Software\\Classes\\{ext}"))?;
+            k.set_value("", id)?;
+            let (k, _) = h.create_subkey(format!("Software\\Classes\\{ext}\\ShellNew"))?;
+            k.set_value("FileName", &vorlage)?;
             let (k, _) = h.create_subkey(format!("Software\\Classes\\{ext}\\{id}\\ShellNew"))?;
             k.set_value("FileName", &vorlage)?;
         }
@@ -458,15 +457,17 @@ mod windows {
         }
         for (ext, id, _, _) in NEU {
             let _ = h.delete_subkey_all(format!("Software\\Classes\\{ext}\\{id}"));
-            let von_uns: String = h
-                .open_subkey(EIGEN)
-                .and_then(|k| k.get_value(format!("Typ{ext}")))
-                .unwrap_or_default();
+            let eigen = h.open_subkey(EIGEN).ok();
+            let vorher: String = eigen.as_ref().and_then(|k| k.get_value(format!("Vorher{ext}")).ok()).unwrap_or_default();
             if let Ok(k) = h.open_subkey_with_flags(format!("Software\\Classes\\{ext}"), winreg::enums::KEY_ALL_ACCESS) {
                 let jetzt: String = k.get_value("").unwrap_or_default();
-                if von_uns == "1" && jetzt == *id {
-                    let _ = k.delete_value("");
+                if jetzt == *id {
                     let _ = k.delete_subkey_all("ShellNew");
+                    if !vorher.is_empty() {
+                        let _ = k.set_value("", &vorher);
+                    } else {
+                        let _ = k.delete_value("");
+                    }
                 }
             }
         }
