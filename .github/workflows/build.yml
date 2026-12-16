@@ -318,6 +318,7 @@ jobs:
             "/DFOLIE_ICON=$((Resolve-Path 'deckcraft\assets\app-icon\deckcraft.ico').Path)" `
             "/DLESER_ICON=$((Resolve-Path 'pdfcraft\assets\app-icon\pdfcraft.ico').Path)" `
             "/DDOCICON_DIR=$((Resolve-Path 'packaging\dateisymbole').Path)" `
+            "/DNEU_DIR=$((Resolve-Path 'packaging\neue-dateien').Path)" `
             "/DOUT_FILE=$out" 'packaging\windows-setup\feder-office-setup.nsi'
           if ($LASTEXITCODE -ne 0) { throw "makensis ist fehlgeschlagen ($LASTEXITCODE)." }
           Get-Item $out | Format-Table Name, Length
