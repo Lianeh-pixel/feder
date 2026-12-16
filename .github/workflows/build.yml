@@ -296,31 +296,54 @@ jobs:
         with:
           pattern: portable-*
           path: suite
-      - name: Gemeinsame setup.exe bauen (NSIS)
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: packaging/feder-setup
+          key: windows-setup
+      - name: Gemeinsame setup.exe bauen (eigener Feder-Installer)
         shell: pwsh
+        working-directory: packaging/feder-setup
         run: |
           $ErrorActionPreference = 'Stop'
-          $makensis = 'C:\Program Files (x86)\NSIS\makensis.exe'
-          if (-not (Test-Path $makensis)) {
-            choco install nsis -y --no-progress
-            if ($LASTEXITCODE -ne 0) { throw 'NSIS konnte nicht installiert werden.' }
-          }
-          New-Item -ItemType Directory -Force out | Out-Null
           $version = "1.0.${{ github.run_number }}"
-          $out = Join-Path (Resolve-Path 'out') "Feder-Office-$version-windows-x64-setup.exe"
-          & $makensis /V2 "/DAPP_VERSION=$version" `
-            "/DTEXT_DIR=$((Resolve-Path 'suite\portable-feder-text').Path)" `
-            "/DTABELLE_DIR=$((Resolve-Path 'suite\portable-feder-tabelle').Path)" `
-            "/DFOLIE_DIR=$((Resolve-Path 'suite\portable-feder-folie').Path)" `
-            "/DLESER_DIR=$((Resolve-Path 'suite\portable-feder-leser').Path)" `
-            "/DTEXT_ICON=$((Resolve-Path 'wordcraft\assets\app-icon\wordcraft.ico').Path)" `
-            "/DTABELLE_ICON=$((Resolve-Path 'gridcraft\assets\app-icon\gridcraft.ico').Path)" `
-            "/DFOLIE_ICON=$((Resolve-Path 'deckcraft\assets\app-icon\deckcraft.ico').Path)" `
-            "/DLESER_ICON=$((Resolve-Path 'pdfcraft\assets\app-icon\pdfcraft.ico').Path)" `
-            "/DDOCICON_DIR=$((Resolve-Path 'packaging\dateisymbole').Path)" `
-            "/DNEU_DIR=$((Resolve-Path 'packaging\neue-dateien').Path)" `
-            "/DOUT_FILE=$out" 'packaging\windows-setup\feder-office-setup.nsi'
-          if ($LASTEXITCODE -ne 0) { throw "makensis ist fehlgeschlagen ($LASTEXITCODE)." }
+          $env:FEDER_VERSION = $version
+          cargo build --release --locked
+          if ($LASTEXITCODE -ne 0) { throw 'feder-setup ließ sich nicht bauen.' }
+          $root = $env:GITHUB_WORKSPACE
+          New-Item -ItemType Directory -Force "$root\out" | Out-Null
+          $out = "$root\out\Feder-Office-$version-windows-x64-setup.exe"
+          $dok = "$root\packaging\dateisymbole"
+          $neu = "$root\packaging\neue-dateien"
+          & target\release\feder-pack.exe --setup target\release\feder-setup.exe --version $version --out $out `
+            --app "Feder Text=$root\suite\portable-feder-text" `
+            --app "Feder Tabelle=$root\suite\portable-feder-tabelle" `
+            --app "Feder Folie=$root\suite\portable-feder-folie" `
+            --app "Feder Leser=$root\suite\portable-feder-leser" `
+            --dok "Feder Text=$dok\feder-text-dokument.ico" `
+            --dok "Feder Tabelle=$dok\feder-tabelle-dokument.ico" `
+            --dok "Feder Folie=$dok\feder-folie-dokument.ico" `
+            --dok "Feder Leser=$dok\feder-leser-dokument.ico" `
+            --datei "Feder Text/neu.docx=$neu\leer.docx" `
+            --datei "Feder Tabelle/neu.xlsx=$neu\leer.xlsx" `
+            --datei "Feder Folie/neu.pptx=$neu\leer.pptx"
+          if ($LASTEXITCODE -ne 0) { throw "feder-pack ist fehlgeschlagen ($LASTEXITCODE)." }
+          # Probelauf: still installieren, prüfen, still wieder entfernen.
+          & $out /S | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "Stille Installation fehlgeschlagen ($LASTEXITCODE)." }
+          $ziel = "$env:LOCALAPPDATA\Programs\Feder"
+          foreach ($p in @('Feder Text\wordcraft.exe','Feder Tabelle\gridcraft.exe','Feder Folie\deckcraft.exe','Feder Leser\pdfcraft.exe','Feder Text\neu.docx','Feder Leser\dokument.ico','Feder deinstallieren.exe')) {
+            if (-not (Test-Path "$ziel\$p")) { throw "Nach der Installation fehlt $p" }
+          }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Feder\Feder Text.lnk")) { throw 'Startmenü-Verknüpfung fehlt' }
+          $u = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Feder Office'
+          if ($u.DisplayVersion -ne $version) { throw "Falsche Version in Apps & Features: $($u.DisplayVersion)" }
+          & "$ziel\Feder deinstallieren.exe" /S | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "Stilles Entfernen fehlgeschlagen ($LASTEXITCODE)." }
+          if (Test-Path "$ziel\Feder Text") { throw 'Nach dem Entfernen ist Feder Text noch da' }
+          if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Feder Office') { throw 'Eintrag in Apps & Features ist noch da' }
           Get-Item $out | Format-Table Name, Length
       - uses: actions/upload-artifact@v4
         with:
