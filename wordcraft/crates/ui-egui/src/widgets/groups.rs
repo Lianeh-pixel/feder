@@ -129,16 +129,27 @@ fn title_row(ui: &mut Ui, r: Rect, id_title: &str, title: &str, launcher: Option
     let rtl = crate::rtl::flows(ui);
     ui.painter().text(pos2(r.center().x, title_y), Align2::CENTER_CENTER, title, regular(11.0), t.group_label);
     if let Some(cmd) = launcher {
-        let lr = Rect::from_center_size(pos2(crate::rtl::trail_x(rtl, r, 6.0), title_y), vec2(11.0, 11.0));
-        let resp = ui.interact(lr, ui.scope_id().with(("launch", id_title)), Sense::click());
+        // Feder: larger and in the app colour, so it reads as a button (was a faint 11 pt mark).
+        let lr = Rect::from_center_size(pos2(crate::rtl::trail_x(rtl, r, 9.0), title_y), vec2(14.0, 14.0));
+        let resp = ui.interact(lr.expand(3.0), ui.scope_id().with(("launch", id_title)), Sense::click());
         if resp.hovered() {
-            ui.painter().rect_filled(lr.expand(2.0), 2.0, t.hover);
+            ui.painter().rect_filled(lr.expand(3.0), 3.0, t.hover);
         }
-        icons::paint(ui.painter(), lr, "launcher", t.text_dim, t.accent);
+        launcher_mark(ui.painter(), lr, rtl, t.accent);
         if resp.on_hover_text(crate::i18n::fmt(tl!("{group} settings"), &[("group", title)])).clicked() {
             let _ = app.run(cmd, serde_json::json!({}));
         }
     }
+}
+
+/// Feder: the dialog launcher, a corner with an arrow into it, drawn with a firm stroke.
+fn launcher_mark(p: &egui::Painter, r: Rect, rtl: bool, c: Color32) {
+    let stroke = Stroke::new(1.6, c);
+    // Points in a 14 × 14 box, mirrored in a right-to-left interface.
+    let at = |x: f32, y: f32| pos2(if rtl { r.max.x - x } else { r.min.x + x }, r.min.y + y);
+    p.add(egui::Shape::line(vec![at(1.5, 6.0), at(1.5, 12.5), at(8.0, 12.5)], stroke));
+    p.line_segment([at(5.0, 1.5), at(12.0, 8.5)], stroke);
+    p.add(egui::Shape::line(vec![at(12.5, 3.5), at(12.5, 9.0), at(7.0, 9.0)], stroke));
 }
 
 /// Where a collapsed group remembers whether its drop-down is open.

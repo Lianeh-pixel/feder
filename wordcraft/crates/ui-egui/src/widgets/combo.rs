@@ -490,11 +490,13 @@ fn combo_impl(ui: &mut Ui, options: ComboOptions<'_>) -> Option<String> {
         // A font that isn't installed: room at the field's right end for the warning mark.
         let mark = shown_as.filter(|_| !current.is_empty());
         let right = if mark.is_some() { 18 } else { 4 };
-        let te = egui::TextEdit::singleline(&mut text).id(te_id).desired_width(width - 16.0).font(regular(12.0)).margin(egui::Margin {
+        // Feder: a roomy row (Schriftart) has taller boxes with a larger text.
+        let (font_size, pad) = if super::buttons::roomy(ui) { (13.0, 6) } else { (12.0, 3) };
+        let te = egui::TextEdit::singleline(&mut text).id(te_id).desired_width(width - 16.0).font(regular(font_size)).margin(egui::Margin {
             left: 4,
             right,
-            top: 3,
-            bottom: 3,
+            top: pad,
+            bottom: pad,
         });
         // The arrow's box is painted here, under the field, once its size is known.
         let arrow_bg = ui.painter().add(egui::Shape::Noop);

@@ -253,7 +253,7 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
         let fill: Option<(String, f32, usize)> = ui.data(|d| d.get_temp(fill_key));
         let view_w = scroll_rect.width();
         let extra = match &fill {
-            Some((ft, natural, n)) if *ft == tab && *n > 0 => ((view_w - 4.0 - natural) / *n as f32).clamp(0.0, 200.0),
+            Some((ft, natural, n)) if *ft == tab && *n > 0 => ((view_w - 4.0 - natural) / *n as f32).clamp(0.0, 200.0).floor(),
             _ => 0.0,
         };
         ui.data_mut(|d| {
@@ -293,6 +293,12 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
             });
         let groups: usize = ui.data(|d| d.get_temp(widgets::group_count_id())).unwrap_or(0);
         let natural = scroll.content_size.x - extra * groups as f32;
+        // Feder: a natural width within a point of last frame's is the same layout: keep the old one,
+        // so the extra room doesn't swing by a fraction of a pixel every frame and the buttons twitch.
+        let natural = match &fill {
+            Some((ft, nat, n)) if *ft == tab && *n == groups && (nat - natural).abs() < 1.0 => *nat,
+            _ => natural,
+        };
         if fill.as_ref().is_none_or(|(ft, nat, n)| *ft != tab || *n != groups || (nat - natural).abs() > 0.5) {
             ui.ctx().request_repaint();
         }
@@ -403,7 +409,8 @@ pub fn pretty_shortcut(s: &str) -> String {
     if cfg!(target_os = "macos") {
         s.replace("Cmd+", "⌘").replace("Shift+", "⇧").replace("Alt+", "⌥").replace("Ctrl+", "⌃")
     } else {
-        s.replace("Cmd+", "Ctrl+")
+        // Feder: German keyboards say Strg and Umschalt.
+        s.replace("Cmd+", "Strg+").replace("Ctrl+", "Strg+").replace("Shift+", "Umschalt+")
     }
 }
 

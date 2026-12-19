@@ -264,15 +264,30 @@ pub fn check_item(ui: &mut Ui, label: &str, enabled: bool, on: bool) -> Response
     resp
 }
 
+/// Feder: small controls drawn roomier (taller, larger icons), for the Schriftart group whose two
+/// rows would otherwise leave the lower part of the ribbon empty.
+pub fn roomy(ui: &Ui) -> bool {
+    ui.ctx().data(|d| d.get_temp(egui::Id::new("feder_roomy"))).unwrap_or(false)
+}
+
+/// Feder: turns roomy controls on or off; returns the previous setting.
+pub fn set_roomy(ui: &Ui, on: bool) -> bool {
+    let was = roomy(ui);
+    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("feder_roomy"), on));
+    was
+}
+
 /// A square icon toggle (B, I, U, alignment…).
 pub fn icon_toggle(ui: &mut Ui, icon: Icon, tip: &str, enabled: bool, on: bool) -> Response {
     let t = Tokens::of(ui);
-    let (rect, resp) = ui.allocate_exact_size(vec2(24.0, 22.0), if enabled { Sense::click() } else { Sense::hover() });
+    let roomy = roomy(ui);
+    let size = if roomy { vec2(30.0, 29.0) } else { vec2(24.0, 22.0) };
+    let (rect, resp) = ui.allocate_exact_size(size, if enabled { Sense::click() } else { Sense::hover() });
     let painter = ui.painter_at(rect);
     if let Some(c) = bg(ui, &resp, on, &t) {
         painter.rect_filled(rect, CornerRadius::same(4), c);
     }
-    icons::paint(&painter, rect.shrink(3.0), icon, t.text, !enabled);
+    icons::paint(&painter, rect.shrink(if roomy { 5.0 } else { 3.0 }), icon, t.text, !enabled);
     // Named for screen readers (and tests) by its tooltip.
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tip));
     resp.on_hover_text(tip)
@@ -281,11 +296,18 @@ pub fn icon_toggle(ui: &mut Ui, icon: Icon, tip: &str, enabled: bool, on: bool) 
 /// Icon with a colour bar under it and a dropdown arrow (Font Color, Highlight, Shape Fill…).
 pub fn color_split(ui: &mut Ui, icon: Icon, tip: &str, color: Color32, enabled: bool) -> (Response, Response) {
     let t = Tokens::of(ui);
-    let (rect, resp) = ui.allocate_exact_size(vec2(34.0, 22.0), Sense::hover());
-    let main = ui.interact(Rect::from_min_size(rect.min, vec2(23.0, 22.0)), resp.id.with("m"), if enabled { Sense::click() } else { Sense::hover() });
+    // Feder: a roomy row scales the button up (Schriftart).
+    let k = if roomy(ui) { 1.3 } else { 1.0 };
+    let (rect, resp) = ui.allocate_exact_size(vec2(34.0 * k, 22.0 * k), Sense::hover());
+    let main_w = 23.0 * k;
+    let main = ui.interact(
+        Rect::from_min_size(rect.min, vec2(main_w, rect.height())),
+        resp.id.with("m"),
+        if enabled { Sense::click() } else { Sense::hover() },
+    );
     main.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tip));
     let arrow = ui.interact(
-        Rect::from_min_max(pos2(rect.min.x + 23.0, rect.min.y), rect.max),
+        Rect::from_min_max(pos2(rect.min.x + main_w, rect.min.y), rect.max),
         resp.id.with("a"),
         if enabled { Sense::click() } else { Sense::hover() },
     );
@@ -297,9 +319,9 @@ pub fn color_split(ui: &mut Ui, icon: Icon, tip: &str, color: Color32, enabled: 
     if let Some(c) = bg(ui, &arrow, false, &t) {
         painter.rect_filled(arrow.rect, CornerRadius::same(4), c);
     }
-    icons::paint(&painter, Rect::from_min_size(rect.min + vec2(3.0, 1.0), vec2(17.0, 15.0)), icon, t.text, !enabled);
+    icons::paint(&painter, Rect::from_min_size(rect.min + vec2(3.0, 1.0) * k, vec2(17.0, 15.0) * k), icon, t.text, !enabled);
     painter.rect_filled(
-        Rect::from_min_size(rect.min + vec2(4.0, 17.0), vec2(15.0, 3.5)),
+        Rect::from_min_size(rect.min + vec2(4.0, 17.0) * k, vec2(15.0 * k, 3.5)),
         CornerRadius::ZERO,
         if enabled { color } else { t.text_faint },
     );
@@ -402,7 +424,8 @@ pub fn rows<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
 /// value, so an empty box is still announced by its purpose and never by an internal key (#1956).
 pub fn dropdown(ui: &mut Ui, label: &str, current: &str, width: f32, enabled: bool, add_items: impl FnOnce(&mut Ui)) -> Response {
     let t = Tokens::of(ui);
-    let (rect, resp) = ui.allocate_exact_size(vec2(width, 22.0), if enabled { Sense::click() } else { Sense::hover() });
+    let (width, h) = if roomy(ui) { (width * 1.2, 29.0) } else { (width, 22.0) };
+    let (rect, resp) = ui.allocate_exact_size(vec2(width, h), if enabled { Sense::click() } else { Sense::hover() });
     let painter = ui.painter_at(rect);
     painter.rect(
         rect,

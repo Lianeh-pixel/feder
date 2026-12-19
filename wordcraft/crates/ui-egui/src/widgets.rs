@@ -14,7 +14,7 @@ mod tooltip;
 
 pub use buttons::{
     BIG_ICON_Y, BIG_LABEL_Y, ButtonAction, CONTENT_H, DROPDOWN, LABEL_H, LABEL_LINE_H, LABEL_PITCH, MenuButtonOptions, big, big_mode, big_split,
-    big_toggle, enabled, label_line, menu_button, menu_enabled, set_big_mode, small, split, split_labeled, wrap2,
+    big_toggle, enabled, label_line, menu_button, menu_enabled, roomy, set_big_mode, set_roomy, small, split, split_labeled, wrap2,
 };
 pub(crate) use buttons::{bg, run_from_ribbon};
 pub use combo::{

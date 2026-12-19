@@ -35,6 +35,29 @@ pub fn set_big_mode(ui: &Ui, on: bool) -> bool {
     was
 }
 
+/// Feder: rows of small buttons drawn roomier (taller, larger icons), for a group whose two rows
+/// would otherwise leave the lower part of the ribbon empty (Schriftart).
+pub fn roomy_id() -> egui::Id {
+    egui::Id::new("feder_roomy")
+}
+
+/// Feder: whether small buttons here are drawn roomy.
+pub fn roomy(ui: &Ui) -> bool {
+    ui.ctx().data(|d| d.get_temp(roomy_id())).unwrap_or(false)
+}
+
+/// Feder: turns roomy small buttons on or off; returns the previous setting.
+pub fn set_roomy(ui: &Ui, on: bool) -> bool {
+    let was = roomy(ui);
+    ui.ctx().data_mut(|d| d.insert_temp(roomy_id(), on));
+    was
+}
+
+/// Feder: a small button's height, its icon's size and the room the icon takes.
+fn small_metrics(ui: &Ui) -> (f32, f32, f32) {
+    if roomy(ui) { (29.0, 20.0, 30.0) } else { (22.0, 17.0, 24.0) }
+}
+
 /// Feder: a long one-line label goes on two lines under a large button, split at the space
 /// nearest the middle.
 pub fn wrap2(s: &str) -> String {
@@ -186,16 +209,17 @@ pub fn small(ui: &mut Ui, app: &mut WordApp, icon: &str, label: Option<&str>, ti
     }
     let t = Tokens::of(ui);
     let text_w = label.map(|l| ui.ctx().fonts_mut(|f| f.layout_no_wrap(l.to_string(), regular(11.5), t.text).size().x) + 6.0).unwrap_or(0.0);
-    let (r, resp) = ui.allocate_exact_size(vec2(24.0 + text_w, 22.0), Sense::click());
+    let (h, icon_s, lead) = small_metrics(ui);
+    let (r, resp) = ui.allocate_exact_size(vec2(lead + text_w, h), Sense::click());
     keytip_badge(ui, r, id, tip);
     let on = enabled(app, id);
     bg_if(ui, r, &resp, checked, &t, on);
     let rtl = crate::rtl::flows(ui);
-    let ic = Rect::from_center_size(pos2(crate::rtl::lead_x(rtl, r, 12.0), r.center().y), vec2(17.0, 17.0));
+    let ic = Rect::from_center_size(pos2(crate::rtl::lead_x(rtl, r, lead / 2.0), r.center().y), vec2(icon_s, icon_s));
     let (c, a) = if on { (t.icon, t.accent) } else { (t.text_disabled, t.text_disabled) };
     icons::paint(ui.painter(), ic, icon, c, a);
     if let Some(l) = label {
-        let at = pos2(crate::rtl::lead_x(rtl, r, 24.0), r.center().y);
+        let at = pos2(crate::rtl::lead_x(rtl, r, lead), r.center().y);
         ui.painter().text(at, crate::rtl::lead_center(rtl), l, regular(11.5), if on { t.text } else { t.text_disabled });
     }
     let resp = tooltip(app, resp, tip, id);
@@ -315,26 +339,30 @@ fn split_button(
     let text_w = label.as_ref().map_or(0.0, |g| g.size().x + 6.0);
     // What a compact group gives back, so the ribbon can plan it before drawing it compact.
     crate::ribbon_fit::add_saving(ui.ctx(), text_w);
-    let (r, resp) = ui.allocate_exact_size(vec2(24.0 + text_w, 22.0), Sense::click());
+    let (h, icon_s, lead) = small_metrics(ui);
+    let (r, resp) = ui.allocate_exact_size(vec2(lead + text_w, h), Sense::click());
     keytip_badge(ui, r, id, tip);
-    let (ar, aresp) = ui.allocate_exact_size(vec2(11.0, 22.0), Sense::click());
+    let (ar, aresp) = ui.allocate_exact_size(vec2(if roomy(ui) { 13.0 } else { 11.0 }, h), Sense::click());
     bg_if(ui, r, &resp, checked, &t, on);
     bg_if(ui, ar, &aresp, false, &t, on);
     // The icon (and its colour bar) leads; a label follows it, mirrored in a right-to-left interface.
     let rtl = crate::rtl::flows(ui);
-    let ic = Rect::from_center_size(pos2(crate::rtl::lead_x(rtl, r, 12.0), r.center().y), vec2(17.0, 17.0));
+    // With a colour bar under it, the icon sits a little higher so the two don't overlap.
+    let lift = if look.swatch.is_some() && roomy(ui) { 2.0 } else { 0.0 };
+    let ic = Rect::from_center_size(pos2(crate::rtl::lead_x(rtl, r, lead / 2.0), r.center().y - lift), vec2(icon_s, icon_s));
     let (c, a) = if on { (t.icon, t.accent) } else { (t.text_disabled, t.text_disabled) };
     icons::paint(ui.painter(), ic, icon, c, a);
     if let Some(sw) = look.swatch {
         let sw = if on { sw } else { t.text_disabled };
-        let left = crate::rtl::lead_left(rtl, r, 4.0, 16.0);
-        let bar = Rect::from_min_max(pos2(left, r.max.y - 5.0), pos2(left + 16.0, r.max.y - 2.0));
+        let bw = icon_s - 1.0;
+        let left = crate::rtl::lead_left(rtl, r, (lead - bw) / 2.0, bw);
+        let bar = Rect::from_min_max(pos2(left, r.max.y - 5.0), pos2(left + bw, r.max.y - 2.0));
         ui.painter().rect_filled(bar, 0.0, sw);
         ui.painter().rect_stroke(bar, 0.0, Stroke::new(0.5, t.border), egui::StrokeKind::Inside);
     }
     if let Some(g) = label {
         let y = r.center().y - g.size().y / 2.0;
-        ui.painter().galley(pos2(crate::rtl::lead_left(rtl, r, 24.0, g.size().x), y), g, t.text);
+        ui.painter().galley(pos2(crate::rtl::lead_left(rtl, r, lead, g.size().x), y), g, t.text);
     }
     icons::paint(ui.painter(), Rect::from_center_size(ar.center(), vec2(DROPDOWN, DROPDOWN)), "dropdown", c, a);
     let resp = tooltip(app, resp, tip, id);
@@ -413,14 +441,15 @@ pub fn menu_button(ui: &mut Ui, app: &mut WordApp, options: MenuButtonOptions<'_
         resp
     } else {
         let text_w = label.map(|l| ui.ctx().fonts_mut(|f| f.layout_no_wrap(l.to_string(), regular(11.5), t.text).size().x) + 6.0).unwrap_or(0.0);
-        let (r, resp) = ui.allocate_exact_size(vec2(24.0 + text_w + 10.0, 22.0), Sense::click());
+        let (h, icon_s, lead_w) = small_metrics(ui);
+        let (r, resp) = ui.allocate_exact_size(vec2(lead_w + text_w + 10.0, h), Sense::click());
         keytip_badge(ui, r, "menu", keytip_name);
         bg_if(ui, r, &resp, false, &t, on);
         let rtl = crate::rtl::flows(ui);
         let lead = |inset: f32| crate::rtl::lead_x(rtl, r, inset);
-        icons::paint(ui.painter(), Rect::from_center_size(pos2(lead(12.0), r.center().y), vec2(17.0, 17.0)), icon, c, a);
+        icons::paint(ui.painter(), Rect::from_center_size(pos2(lead(lead_w / 2.0), r.center().y), vec2(icon_s, icon_s)), icon, c, a);
         if let Some(l) = label {
-            ui.painter().text(pos2(lead(24.0), r.center().y), crate::rtl::lead_center(rtl), l, regular(11.5), text);
+            ui.painter().text(pos2(lead(lead_w), r.center().y), crate::rtl::lead_center(rtl), l, regular(11.5), text);
         }
         let arrow = pos2(crate::rtl::trail_x(rtl, r, 6.0), r.center().y);
         icons::paint(ui.painter(), Rect::from_center_size(arrow, vec2(DROPDOWN, DROPDOWN)), "dropdown", c, c);

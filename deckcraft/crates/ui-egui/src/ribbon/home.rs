@@ -164,7 +164,13 @@ pub fn font_families(app: &SlideApp) -> Vec<String> {
 fn font_group(app: &mut SlideApp, ui: &mut Ui, st: &Value) {
     let en = enabled(app, "format.bold");
     crate::widgets::group_t(ui, "Schriftart", |ui| {
+        // Feder: two roomy rows (taller boxes, larger buttons) fill the group's height.
+        let was_roomy = widgets::set_roomy(ui, !app.phone);
         rows(ui, |ui| {
+            if !app.phone {
+                ui.spacing_mut().item_spacing.y = 6.0;
+                ui.add_space(1.0);
+            }
             crate::widgets::row(ui, |ui| {
                 ui.spacing_mut().item_spacing.x = 3.0;
                 let font = st.get("font").and_then(Value::as_str).unwrap_or("").to_string();
@@ -265,12 +271,13 @@ fn font_group(app: &mut SlideApp, ui: &mut Ui, st: &Value) {
                         run(app, "format.color", json!({"color": cref_param(&c)}));
                     }
                 });
-                if !app.phone && ui.add_enabled(en, egui::Button::new("Schriftart…").min_size(vec2(52.0, 22.0))).on_hover_text("Schriftart").clicked()
+                if !app.phone && ui.add_enabled(en, egui::Button::new("Schriftart…").min_size(vec2(52.0, 29.0))).on_hover_text("Schriftart").clicked()
                 {
                     run(app, "format.fontDialog", json!({}));
                 }
             });
         });
+        widgets::set_roomy(ui, was_roomy);
     });
 }
 
@@ -337,19 +344,7 @@ fn paragraph_group(app: &mut SlideApp, ui: &mut Ui, st: &Value) {
                 toggle(app, ui, Icon::DecreaseIndent, "Listenebene verringern", "format.outdent", false);
                 toggle(app, ui, Icon::IncreaseIndent, "Listenebene erhöhen", "format.indent", false);
                 let r = icon_toggle(ui, Icon::LineSpacing, "Zeilenabstand", en, false);
-                egui::Popup::menu(&r).show(|ui| {
-                    for v in [1.0, 1.5, 2.0, 2.5, 3.0] {
-                        if ui.button(format!("{v:.1}")).clicked() {
-                            run(app, "format.lineSpacing", json!({"lines": v}));
-                        }
-                    }
-                    if ui.button("Zeilenabstandsoptionen…").clicked() {
-                        run(app, "format.paragraphDialog", json!({}));
-                    }
-                    if ui.button("Tabulatoren…").clicked() {
-                        app.dialog = Some(crate::dialogs::Dialog::new("tabs"));
-                    }
-                });
+                egui::Popup::menu(&r).show(|ui| line_spacing_menu(app, ui));
                 let r = icon_toggle(ui, Icon::Columns, "Spalten", en, false);
                 egui::Popup::menu(&r).show(|ui| {
                     for n in 1..=3 {
@@ -482,4 +477,62 @@ pub(super) fn format_tab(app: &mut SlideApp, ui: &mut Ui) {
     font_group(app, ui, &st);
     paragraph_group(app, ui, &st);
     drawing_group(app, ui);
+}
+
+/// Feder: the Line Spacing menu, as in Feder Text: a check mark at the current spacing, the
+/// paragraph's space before and after below it, then the options.
+fn line_spacing_menu(app: &mut SlideApp, ui: &mut Ui) {
+    let t = crate::theme::Tokens::of(ui);
+    let p = deckcraft_engine::cmd::format::paragraph_state(&app.session);
+    let multiple = (p.get("lineKind").and_then(Value::as_str) == Some("multiple")).then(|| p.get("lineValue").and_then(Value::as_f64)).flatten();
+    let width_id = ui.id().with("feder_line_spacing_w");
+    let width = ui.data(|d| d.get_temp::<f32>(width_id)).unwrap_or(220.0);
+    let inset = ui.spacing().button_padding.x + 14.0 + ui.spacing().icon_spacing;
+    let item = |ui: &mut Ui, text: &str, checked: bool| {
+        let mark = egui::Atom::paint(egui::vec2(14.0, 14.0), move |ui, args| {
+            if checked {
+                let r = args.rect;
+                let pts = vec![
+                    r.min + r.size() * egui::vec2(0.15, 0.5),
+                    r.min + r.size() * egui::vec2(0.4, 0.75),
+                    r.min + r.size() * egui::vec2(0.85, 0.2),
+                ];
+                ui.painter().add(egui::Shape::line(pts, egui::Stroke::new(1.5, args.fallback_text_color)));
+            }
+        });
+        ui.add(egui::Button::new((mark, text.to_string())).selected(checked).min_size(egui::vec2(220.0, 0.0))).clicked()
+    };
+    for v in [1.0f64, 1.15, 1.5, 2.0, 2.5, 3.0] {
+        let checked = multiple.is_some_and(|m| (m - v).abs() < 0.005);
+        if item(ui, &format!("{v}").replace('.', ","), checked) {
+            run(app, "format.lineSpacing", json!({"lines": v}));
+            ui.close();
+        }
+    }
+    ui.separator();
+    let (r, _) = ui.allocate_exact_size(egui::vec2(width, 20.0), egui::Sense::hover());
+    ui.painter().text(egui::pos2(r.min.x + inset, r.center().y), egui::Align2::LEFT_CENTER, "ABSATZABSTAND", crate::theme::bold(11.0), t.text_dim);
+    for (label, key, kind) in [("Vor dem Absatz", "spaceBefore", "spaceBeforeKind"), ("Nach dem Absatz", "spaceAfter", "spaceAfterKind")] {
+        let v = p.get(key).and_then(Value::as_f64).unwrap_or(0.0);
+        let value = if p.get(kind).and_then(Value::as_str) == Some("pct") {
+            format!("{} Zeilen", format!("{}", (v * 100.0).round() / 100.0).replace('.', ","))
+        } else {
+            format!("{} pt", format!("{}", (v * 10.0).round() / 10.0).replace('.', ","))
+        };
+        let (r, _) = ui.allocate_exact_size(egui::vec2(width, 20.0), egui::Sense::hover());
+        ui.painter().text(egui::pos2(r.min.x + inset, r.center().y), egui::Align2::LEFT_CENTER, label, crate::theme::font(13.0), t.text);
+        ui.painter().text(egui::pos2(r.max.x - 8.0, r.center().y), egui::Align2::RIGHT_CENTER, value, crate::theme::bold(13.0), t.accent);
+    }
+    ui.add_space(2.0);
+    ui.separator();
+    if item(ui, "Zeilenabstandsoptionen…", false) {
+        run(app, "format.paragraphDialog", json!({}));
+        ui.close();
+    }
+    if item(ui, "Tabulatoren…", false) {
+        app.dialog = Some(crate::dialogs::Dialog::new("tabs"));
+        ui.close();
+    }
+    let w = ui.min_rect().width();
+    ui.data_mut(|d| d.insert_temp(width_id, w));
 }

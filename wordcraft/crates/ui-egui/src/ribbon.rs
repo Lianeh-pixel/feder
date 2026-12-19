@@ -164,6 +164,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
     // Tab strip.
     egui::Panel::top("tabs")
         .exact_size(30.0)
+        .show_separator_line(false)
         .frame(egui::Frame::NONE.fill(t.tab_strip).inner_margin(egui::Margin { left: 8, right: 10, top: 0, bottom: 0 }))
         .show(ui, |ui| {
             // Feder: the tab row is a paler tone of the app colour under the strong title band.
@@ -421,7 +422,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
             let fill_key = egui::Id::new("feder_ribbon_fill");
             let fill: Option<(String, f32, usize)> = ui.data(|d| d.get_temp(fill_key));
             let extra = match &fill {
-                Some((tab, natural, n)) if *tab == app.ui.tab && *n > 0 => ((view_w - 8.0 - natural) / *n as f32).clamp(0.0, 200.0),
+                Some((tab, natural, n)) if *tab == app.ui.tab && *n > 0 => ((view_w - 8.0 - natural) / *n as f32).clamp(0.0, 200.0).floor(),
                 _ => 0.0,
             };
             ui.data_mut(|d| {
@@ -489,6 +490,12 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
             }
             let groups: usize = ui.data(|d| d.get_temp(crate::widgets::group_count_id())).unwrap_or(0);
             let natural = scroll.content_size.x - extra * groups as f32;
+            // Feder: a natural width within a point of last frame's is the same layout: keep the old one,
+            // so the extra room doesn't swing by a fraction of a pixel every frame and the buttons twitch.
+            let natural = match &fill {
+                Some((t, nat, n)) if *t == app.ui.tab && *n == groups && (nat - natural).abs() < 1.0 => *nat,
+                _ => natural,
+            };
             ui.data_mut(|d| {
                 d.insert_temp(fill_key, (app.ui.tab.clone(), natural, groups));
                 d.insert_temp(crate::widgets::group_extra_id(), 0.0f32);

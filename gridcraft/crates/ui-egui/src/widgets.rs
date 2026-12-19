@@ -55,6 +55,19 @@ fn tip_text(ui: &Ui, tip: &str) -> String {
     if text.chars().any(|c| theme::symbol_fallback(c).is_some()) { theme::available_text(ui, &text) } else { text }
 }
 
+/// Feder: small buttons drawn roomier (taller, larger icons), for the Schriftart group whose two
+/// rows would otherwise leave the lower part of the ribbon empty.
+pub fn roomy(ui: &Ui) -> bool {
+    ui.ctx().data(|d| d.get_temp(egui::Id::new("feder_roomy"))).unwrap_or(false)
+}
+
+/// Feder: turns roomy small buttons on or off; returns the previous setting.
+pub fn set_roomy(ui: &Ui, on: bool) -> bool {
+    let was = roomy(ui);
+    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("feder_roomy"), on));
+    was
+}
+
 /// A flat square icon button with hover highlight and tooltip.
 pub fn icon_button(ui: &mut Ui, icon: Icon, color: Color32, tip: &str, size: egui::Vec2) -> Response {
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
@@ -91,7 +104,8 @@ pub fn glyph_button(ui: &mut Ui, ch: char, tip: &str) -> Response {
 
 /// A toggle-able small button (e.g. Bold) showing a checked state.
 pub fn toggle_button(ui: &mut Ui, icon: Icon, on: bool, tip: &str) -> Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(26.0, 24.0), Sense::click());
+    let (size, icon_s) = if roomy(ui) { (vec2(32.0, 30.0), 20.0) } else { (vec2(26.0, 24.0), 16.0) };
+    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     let t = Tokens::get(ui.ctx());
     if on {
         ui.painter().rect_filled(rect, 4.0, t.pressed);
@@ -99,7 +113,7 @@ pub fn toggle_button(ui: &mut Ui, icon: Icon, on: bool, tip: &str) -> Response {
     } else if resp.hovered() {
         ui.painter().rect_filled(rect, 4.0, t.hover);
     }
-    icons::paint(ui.painter(), Rect::from_center_size(rect.center(), vec2(16.0, 16.0)), icon, t.text);
+    icons::paint(ui.painter(), Rect::from_center_size(rect.center(), vec2(icon_s, icon_s)), icon, t.text);
     resp.on_hover_text(tip_text(ui, tip))
 }
 
@@ -287,8 +301,10 @@ pub fn small_toggle_button(ui: &mut Ui, icon: Icon, label: &str, tip: &str, on: 
 /// Returns (main clicked, arrow response).
 pub fn split_button(ui: &mut Ui, icon: Icon, accent: Option<Color32>, tip: &str) -> (bool, Response) {
     let t = Tokens::get(ui.ctx());
-    let (rect, _) = ui.allocate_exact_size(vec2(38.0, 24.0), Sense::hover());
-    let main = Rect::from_min_size(rect.min, vec2(25.0, 24.0));
+    let roomy = roomy(ui);
+    let (size, main_w, icon_s) = if roomy { (vec2(46.0, 30.0), 31.0, 20.0) } else { (vec2(38.0, 24.0), 25.0, 16.0) };
+    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+    let main = Rect::from_min_size(rect.min, vec2(main_w, size.y));
     let arrow = Rect::from_min_max(pos2(main.right(), rect.top()), rect.max);
     let m = ui.interact(main, ui.scope_id().with((tip, "main")), Sense::click());
     let a = ui.interact(arrow, ui.scope_id().with((tip, "arrow")), Sense::click());
@@ -296,9 +312,10 @@ pub fn split_button(ui: &mut Ui, icon: Icon, accent: Option<Color32>, tip: &str)
         ui.painter().rect_filled(rect, 4.0, t.hover);
         ui.painter().line_segment([pos2(main.right(), rect.top() + 3.0), pos2(main.right(), rect.bottom() - 3.0)], Stroke::new(1.0, t.separator));
     }
-    icons::paint(ui.painter(), Rect::from_center_size(main.center() - vec2(0.0, 2.0), vec2(16.0, 16.0)), icon, t.text);
+    icons::paint(ui.painter(), Rect::from_center_size(main.center() - vec2(0.0, 2.0), vec2(icon_s, icon_s)), icon, t.text);
     if let Some(c) = accent {
-        ui.painter().rect_filled(Rect::from_min_size(pos2(main.left() + 4.0, main.bottom() - 5.0), vec2(17.0, 3.0)), 0.0, c);
+        let bw = icon_s + 1.0;
+        ui.painter().rect_filled(Rect::from_min_size(pos2(main.center().x - bw / 2.0, main.bottom() - 5.0), vec2(bw, 3.0)), 0.0, c);
     }
     icons::paint(ui.painter(), Rect::from_center_size(arrow.center(), vec2(10.0, 10.0)), Icon::Chevron, t.text_dim);
     (m.on_hover_text(tip_text(ui, tip)).clicked(), a)

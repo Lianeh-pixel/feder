@@ -118,19 +118,23 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
             });
             sep_t(ui, "Zwischenablage");
         }
-        // Font
+        // Font. Feder: two roomy rows (taller boxes, larger buttons) fill the group's height.
+        let was_roomy = crate::widgets::set_roomy(ui, !app.phone);
         stack_v(ui, |ui| {
+            if !app.phone {
+                ui.add_space(4.0);
+            }
             row(ui, |ui| {
                 font_combo(app, ui, &st);
                 size_combo(app, ui, &st);
                 // Feder auf dem Handy: nur Schriftart, Größe, Fett, Kursiv, Unterstrichen, Füll- und Schriftfarbe.
                 if !app.phone {
-                    let __k = icon_button(ui, Icon::Plus, t.text, "Schriftgrad vergrößern", vec2(22.0, 23.0));
+                    let __k = icon_button(ui, Icon::Plus, t.text, "Schriftgrad vergrößern", vec2(30.0, 30.0));
                     control_keytip(app, ui, &__k, "home.increaseFontSize");
                     if __k.clicked() {
                         act(app, "home.increaseFontSize", json!({}));
                     }
-                    let __k = icon_button(ui, Icon::Minus, t.text, "Schriftgrad verkleinern", vec2(22.0, 23.0));
+                    let __k = icon_button(ui, Icon::Minus, t.text, "Schriftgrad verkleinern", vec2(30.0, 30.0));
                     control_keytip(app, ui, &__k, "home.decreaseFontSize");
                     if __k.clicked() {
                         act(app, "home.decreaseFontSize", json!({}));
@@ -257,6 +261,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
                     });
             });
         });
+        crate::widgets::set_roomy(ui, was_roomy);
         sep_t(ui, "Schriftart");
         // Alignment
         stack_v(ui, |ui| {
@@ -596,7 +601,9 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
 
 fn font_combo(app: &mut SheetApp, ui: &mut Ui, st: &Style) {
     let name = st.font.name.clone();
-    let resp = ui.add_sized([150.0, 24.0], egui::Button::new(egui::RichText::new(&name).font(theme::ui_font(12.5))));
+    let roomy = crate::widgets::roomy(ui);
+    let size = if roomy { [180.0, 30.0] } else { [150.0, 24.0] };
+    let resp = ui.add_sized(size, egui::Button::new(egui::RichText::new(&name).font(theme::ui_font(if roomy { 13.5 } else { 12.5 }))));
     control_keytip(app, ui, &resp, "home.fontName");
     let forced = invoke(app, "home.fontName");
     let items: Vec<(&str, String)> = FONTS.iter().map(|f| (*f, f.to_string())).collect();
@@ -636,7 +643,7 @@ fn size_combo(app: &mut SheetApp, ui: &mut Ui, st: &Style) {
     let mut text = ui.data_mut(|d| d.get_temp::<String>(draft)).unwrap_or_else(|| current.clone());
     // One frame like the Font name box beside it (same fill, border, height and corners), with the
     // text field and the dropdown arrow inside it, as in Excel.
-    let (frame, _) = ui.allocate_exact_size(vec2(52.0, 24.0), egui::Sense::hover());
+    let (frame, _) = ui.allocate_exact_size(if crate::widgets::roomy(ui) { vec2(58.0, 30.0) } else { vec2(52.0, 24.0) }, egui::Sense::hover());
     // Painted once the field's focus and hover are known, but beneath the field and the arrow.
     let bg = ui.painter().add(egui::Shape::Noop);
     let text_rect = Rect::from_min_max(frame.min, egui::pos2(frame.right() - 16.0, frame.bottom()));

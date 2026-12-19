@@ -15,6 +15,9 @@ pub fn key_text(sc: &str) -> String {
     }
     if cfg!(target_os = "macos") {
         sc.replace("Mod+", "⌘").replace("Shift+", "⇧").replace("Alt+", "⌥").replace("Ctrl+", "⌃")
+    } else if crate::i18n::current().code() == "de" {
+        // Feder: German keyboards say Strg and Umschalt.
+        sc.replace("Mod+", "Strg+").replace("Ctrl+", "Strg+").replace("Shift+", "Umschalt+")
     } else {
         sc.replace("Mod+", "Ctrl+")
     }
