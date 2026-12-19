@@ -172,7 +172,7 @@ fn font_group(app: &mut SlideApp, ui: &mut Ui, st: &Value) {
                 ui.add_space(1.0);
             }
             crate::widgets::row(ui, |ui| {
-                ui.spacing_mut().item_spacing.x = 3.0;
+                ui.spacing_mut().item_spacing.x = 3.0 + widgets::roomy_gap(ui);
                 let font = st.get("font").and_then(Value::as_str).unwrap_or("").to_string();
                 let size = st.get("size").and_then(Value::as_f64);
                 let fams = font_families(app);
@@ -220,7 +220,7 @@ fn font_group(app: &mut SlideApp, ui: &mut Ui, st: &Value) {
             });
             ui.add_space(3.0);
             crate::widgets::row(ui, |ui| {
-                ui.spacing_mut().item_spacing.x = 1.0;
+                ui.spacing_mut().item_spacing.x = 1.0 + widgets::roomy_gap(ui);
                 let b = |k: &str| st.get(k).and_then(Value::as_bool).unwrap_or(false);
                 toggle(app, ui, Icon::Bold, "Bold", "format.bold", b("bold"));
                 toggle(app, ui, Icon::Italic, "Kursiv", "format.italic", b("italic"));
@@ -271,6 +271,7 @@ fn font_group(app: &mut SlideApp, ui: &mut Ui, st: &Value) {
                         run(app, "format.color", json!({"color": cref_param(&c)}));
                     }
                 });
+                widgets::note_roomy_item(ui);
                 if !app.phone && ui.add_enabled(en, egui::Button::new("Schriftart…").min_size(vec2(52.0, 29.0))).on_hover_text("Schriftart").clicked()
                 {
                     run(app, "format.fontDialog", json!({}));
@@ -293,7 +294,7 @@ fn paragraph_group(app: &mut SlideApp, ui: &mut Ui, st: &Value) {
                 ui.add_space(1.0);
             }
             crate::widgets::row(ui, |ui| {
-                ui.spacing_mut().item_spacing.x = 1.0;
+                ui.spacing_mut().item_spacing.x = 1.0 + widgets::roomy_gap(ui);
                 let b = |k: &str| st.get(k).and_then(Value::as_bool).unwrap_or(false);
                 let (m, a) = small_button_named(ui, Icon::Bullets, "", "Aufzählungszeichen", en, b("bullets"), true);
                 if m.on_hover_text("Aufzählungszeichen").clicked() {
@@ -365,7 +366,7 @@ fn paragraph_group(app: &mut SlideApp, ui: &mut Ui, st: &Value) {
             });
             ui.add_space(3.0);
             crate::widgets::row(ui, |ui| {
-                ui.spacing_mut().item_spacing.x = 1.0;
+                ui.spacing_mut().item_spacing.x = 1.0 + widgets::roomy_gap(ui);
                 let al = st.get("align").and_then(Value::as_str).unwrap_or("");
                 toggle(app, ui, Icon::AlignLeft, "Linksbündig", "format.alignLeft", al == "l");
                 toggle(app, ui, Icon::AlignCenter, "Center", "format.alignCenter", al == "ctr");
@@ -394,6 +395,7 @@ fn paragraph_group(app: &mut SlideApp, ui: &mut Ui, st: &Value) {
                 });
                 let r = icon_toggle(ui, Icon::SmartArt, "In Diagramm konvertieren", enabled(app, "smartArt.fromText"), false);
                 egui::Popup::menu(&r).show(|ui| smartart_gallery(app, ui, "smartArt.fromText", json!({}), "", ("", ""), None));
+                widgets::note_roomy_item(ui);
                 if ui.add_enabled(en, egui::Button::new("Absatz…").min_size(vec2(88.0, 29.0))).on_hover_text("Absatz").clicked() {
                     run(app, "format.paragraphDialog", json!({}));
                 }

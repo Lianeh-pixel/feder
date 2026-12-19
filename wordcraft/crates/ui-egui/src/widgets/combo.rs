@@ -476,6 +476,7 @@ fn combo_impl(ui: &mut Ui, options: ComboOptions<'_>) -> Option<String> {
     let mut focused = false;
     let mut cancelled = false;
     let t = Tokens::of(ui);
+    super::buttons::note_roomy_item(ui);
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
         // The field and its arrow share one outline: rounded on the outside, square where they

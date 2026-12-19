@@ -252,13 +252,22 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
         let fill_key = egui::Id::new("feder_ribbon_fill");
         let fill: Option<(String, f32, usize)> = ui.data(|d| d.get_temp(fill_key));
         let view_w = scroll_rect.width();
+        // Roomy rows spread part of each group's room between their controls (`widgets::row`):
+        // count those gaps too, so the row still fits the window.
+        let gaps_key = egui::Id::new("feder_fill_gaps");
+        let gaps: f32 = ui.data(|d| d.get_temp(gaps_key)).unwrap_or(0.0);
         let extra = match &fill {
-            Some((ft, natural, n)) if *ft == tab && *n > 0 => ((view_w - 4.0 - natural) / *n as f32).clamp(0.0, 200.0).floor(),
+            Some((ft, natural, n)) if *ft == tab && *n > 0 => {
+                ((view_w - 4.0 - natural) / (*n as f32 + widgets::ROOMY_SHARE * gaps)).clamp(0.0, 200.0).floor()
+            }
             _ => 0.0,
         };
         ui.data_mut(|d| {
             d.insert_temp(widgets::group_extra_id(), extra);
             d.insert_temp(widgets::group_count_id(), 0usize);
+            d.insert_temp(widgets::fill_used_id(), 0.0f32);
+            d.insert_temp(widgets::fill_gaps_id(), 0usize);
+            d.insert_temp(egui::Id::new("feder_roomy_items"), 0usize);
         });
         let scroll =
             area.scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).auto_shrink([false, false]).show(&mut sui, |ui| {
@@ -292,7 +301,10 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
                 });
             });
         let groups: usize = ui.data(|d| d.get_temp(widgets::group_count_id())).unwrap_or(0);
-        let natural = scroll.content_size.x - extra * groups as f32;
+        let used: f32 = ui.data(|d| d.get_temp(widgets::fill_used_id())).unwrap_or(0.0);
+        let counted: usize = ui.data(|d| d.get_temp(widgets::fill_gaps_id())).unwrap_or(0);
+        ui.data_mut(|d| d.insert_temp(gaps_key, counted as f32));
+        let natural = scroll.content_size.x - extra * groups as f32 - used;
         // Feder: a natural width within a point of last frame's is the same layout: keep the old one,
         // so the extra room doesn't swing by a fraction of a pixel every frame and the buttons twitch.
         let natural = match &fill {

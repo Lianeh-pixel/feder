@@ -161,6 +161,7 @@ pub fn small_button_named(
     let w = lead + tw + arrow_w;
     // As in `big_button_ex`, a split row is two targets and must not add a third named node.
     let (rect, resp) = ui.allocate_exact_size(vec2(w, h), if enabled && !split { Sense::click() } else { Sense::hover() });
+    note_roomy_item(ui);
     if !name.is_empty() && !split {
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, name));
     }
@@ -285,6 +286,7 @@ pub fn icon_toggle(ui: &mut Ui, icon: Icon, tip: &str, enabled: bool, on: bool) 
     let roomy = roomy(ui);
     let size = if roomy { vec2(30.0, 29.0) } else { vec2(24.0, 22.0) };
     let (rect, resp) = ui.allocate_exact_size(size, if enabled { Sense::click() } else { Sense::hover() });
+    note_roomy_item(ui);
     let painter = ui.painter_at(rect);
     if let Some(c) = bg(ui, &resp, on, &t) {
         painter.rect_filled(rect, CornerRadius::same(4), c);
@@ -301,6 +303,7 @@ pub fn color_split(ui: &mut Ui, icon: Icon, tip: &str, color: Color32, enabled: 
     // Feder: a roomy row scales the button up (Schriftart).
     let k = if roomy(ui) { 1.3 } else { 1.0 };
     let (rect, resp) = ui.allocate_exact_size(vec2(34.0 * k, 22.0 * k), Sense::hover());
+    note_roomy_item(ui);
     let main_w = 23.0 * k;
     let main = ui.interact(
         Rect::from_min_size(rect.min, vec2(main_w, rect.height())),
@@ -382,11 +385,64 @@ pub fn stack<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
 }
 
 /// Feder: a row of small controls that stays small inside a stack.
+/// In a roomy group (Schriftart, Absatz) the controls also share some of the ribbon's spare width
+/// between them ([`roomy_gap`], added to the row's spacing), so a wide window doesn't leave them
+/// bunched with gaps between the groups.
 pub fn row<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
     let was = set_big_mode(ui, false);
-    let r = ui.horizontal(|ui| add(ui)).inner;
+    let roomy = roomy(ui);
+    let extra: f32 = ui.ctx().data(|d| d.get_temp(group_extra_id())).unwrap_or(0.0);
+    let gap = if roomy { (extra * ROOMY_SHARE).min(ROOMY_GAP_MAX).floor() } else { 0.0 };
+    let before = roomy_items(ui);
+    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("feder_roomy_gap"), gap));
+    let r = ui
+        .horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x += gap;
+            add(ui)
+        })
+        .inner;
+    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("feder_roomy_gap"), 0.0f32));
+    // What this row spread, so the ribbon can work out the groups' width without it.
+    let gaps = roomy_items(ui).saturating_sub(before).saturating_sub(1);
+    if roomy && gaps > 0 {
+        ui.ctx().data_mut(|d| {
+            *d.get_temp_mut_or_default::<f32>(fill_used_id()) += gap * gaps as f32;
+            *d.get_temp_mut_or_default::<usize>(fill_gaps_id()) += gaps;
+        });
+    }
     set_big_mode(ui, was);
     r
+}
+
+/// Feder: the spacing a roomy row adds between its controls (0 outside one).
+pub fn roomy_gap(ui: &Ui) -> f32 {
+    ui.ctx().data(|d| d.get_temp(egui::Id::new("feder_roomy_gap"))).unwrap_or(0.0)
+}
+
+/// Feder: the part of a group's spare width each gap in a roomy row gets, and its most.
+pub const ROOMY_SHARE: f32 = 0.12;
+const ROOMY_GAP_MAX: f32 = 14.0;
+
+/// Feder: counts the controls drawn in a roomy row.
+pub fn note_roomy_item(ui: &Ui) {
+    if roomy(ui) {
+        ui.ctx().data_mut(|d| *d.get_temp_mut_or_default::<usize>(egui::Id::new("feder_roomy_items")) += 1);
+    }
+}
+
+/// Feder: how many controls roomy rows drew so far in this frame.
+pub fn roomy_items(ui: &Ui) -> usize {
+    ui.ctx().data(|d| d.get_temp(egui::Id::new("feder_roomy_items"))).unwrap_or(0)
+}
+
+/// Feder: the spare width roomy rows spread between their controls in this frame.
+pub fn fill_used_id() -> egui::Id {
+    egui::Id::new("feder_fill_used")
+}
+
+/// Feder: how many gaps between controls roomy rows had in this frame.
+pub fn fill_gaps_id() -> egui::Id {
+    egui::Id::new("feder_fill_gaps_count")
 }
 
 /// Feder: the room each ribbon group gets beyond its own, to fill the width.
@@ -428,6 +484,7 @@ pub fn dropdown(ui: &mut Ui, label: &str, current: &str, width: f32, enabled: bo
     let t = Tokens::of(ui);
     let (width, h) = if roomy(ui) { (width * 1.2, 29.0) } else { (width, 22.0) };
     let (rect, resp) = ui.allocate_exact_size(vec2(width, h), if enabled { Sense::click() } else { Sense::hover() });
+    note_roomy_item(ui);
     let painter = ui.painter_at(rect);
     painter.rect(
         rect,

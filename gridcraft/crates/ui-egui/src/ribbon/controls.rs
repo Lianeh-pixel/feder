@@ -31,12 +31,33 @@ pub(super) fn stack<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> egui::Inn
 }
 
 /// Feder: a row of small controls (stays small inside a stack).
+/// In a roomy group (Schriftart, Ausrichtung) the controls also share some of the ribbon's spare
+/// width between them, so a wide window doesn't leave them bunched with gaps between the groups.
 pub(super) fn row<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> egui::InnerResponse<R> {
     let was = crate::widgets::set_big_mode(ui, false);
-    let r = ui.horizontal(|ui| add(ui));
+    let roomy = crate::widgets::roomy(ui);
+    let extra: f32 = ui.ctx().data(|d| d.get_temp(super::sep_extra_id())).unwrap_or(0.0);
+    let gap = if roomy { (extra * ROOMY_SHARE).min(ROOMY_GAP_MAX).floor() } else { 0.0 };
+    let before = crate::widgets::roomy_items(ui);
+    let r = ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x += gap;
+        add(ui)
+    });
+    // What this row spread, so the ribbon can work out the groups' width without it.
+    let gaps = crate::widgets::roomy_items(ui).saturating_sub(before).saturating_sub(1);
+    if roomy && gaps > 0 {
+        ui.ctx().data_mut(|d| {
+            *d.get_temp_mut_or_default::<f32>(super::fill_used_id()) += gap * gaps as f32;
+            *d.get_temp_mut_or_default::<usize>(super::fill_gaps_count_id()) += gaps;
+        });
+    }
     crate::widgets::set_big_mode(ui, was);
     r
 }
+
+/// Feder: the part of a separator's spare width each gap in a roomy row gets, and its most.
+pub(super) const ROOMY_SHARE: f32 = 0.12;
+const ROOMY_GAP_MAX: f32 = 14.0;
 
 /// Feder: a column of small controls as before.
 pub(super) fn stack_v<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> egui::InnerResponse<R> {

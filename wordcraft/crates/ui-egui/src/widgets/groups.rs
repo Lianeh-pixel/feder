@@ -309,14 +309,42 @@ pub fn customize_menu_items(ui: &mut Ui, app: &mut WordApp) {
 }
 
 /// A row of small buttons (used inside a vertical stack).
+/// Feder: in a roomy group (Schriftart) the controls also share some of the ribbon's spare width
+/// between them, so a wide window doesn't leave them bunched with gaps between the groups.
 pub fn row(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
     // Feder: a row of small buttons stays small inside a stack of large ones.
     let was = super::buttons::set_big_mode(ui, false);
+    let roomy = super::buttons::roomy(ui);
+    let extra: f32 = ui.ctx().data(|d| d.get_temp(group_extra_id())).unwrap_or(0.0);
+    let gap = if roomy { (extra * ROOMY_SHARE).min(ROOMY_GAP_MAX).floor() } else { 0.0 };
+    let before = super::buttons::roomy_items(ui);
     ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing = vec2(1.0, 0.0);
+        ui.spacing_mut().item_spacing = vec2(1.0 + gap, 0.0);
         add(ui);
     });
+    // What this row spread, so the ribbon can work out the groups' width without it.
+    let gaps = super::buttons::roomy_items(ui).saturating_sub(before).saturating_sub(1);
+    if roomy && gaps > 0 {
+        ui.ctx().data_mut(|d| {
+            *d.get_temp_mut_or_default::<f32>(fill_used_id()) += gap * gaps as f32;
+            *d.get_temp_mut_or_default::<usize>(fill_gaps_id()) += gaps;
+        });
+    }
     super::buttons::set_big_mode(ui, was);
+}
+
+/// Feder: the part of a group's spare width each gap in a roomy row gets, and its most.
+pub const ROOMY_SHARE: f32 = 0.12;
+const ROOMY_GAP_MAX: f32 = 14.0;
+
+/// Feder: the spare width roomy rows spread between their controls in this frame.
+pub fn fill_used_id() -> egui::Id {
+    egui::Id::new("feder_fill_used")
+}
+
+/// Feder: how many gaps between controls roomy rows had in this frame.
+pub fn fill_gaps_id() -> egui::Id {
+    egui::Id::new("feder_fill_gaps_count")
 }
 
 #[cfg(test)]

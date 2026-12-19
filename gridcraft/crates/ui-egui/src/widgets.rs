@@ -68,12 +68,26 @@ pub fn set_roomy(ui: &Ui, on: bool) -> bool {
     was
 }
 
+/// Feder: counts the controls drawn in a roomy row, so the row can say how much of the ribbon's
+/// spare width it spread between them (see `ribbon::controls::row`).
+pub fn note_roomy_item(ui: &Ui) {
+    if roomy(ui) {
+        ui.ctx().data_mut(|d| *d.get_temp_mut_or_default::<usize>(egui::Id::new("feder_roomy_items")) += 1);
+    }
+}
+
+/// Feder: how many controls roomy rows drew so far in this frame.
+pub fn roomy_items(ui: &Ui) -> usize {
+    ui.ctx().data(|d| d.get_temp(egui::Id::new("feder_roomy_items"))).unwrap_or(0)
+}
+
 /// A flat square icon button with hover highlight and tooltip.
 pub fn icon_button(ui: &mut Ui, icon: Icon, color: Color32, tip: &str, size: egui::Vec2) -> Response {
     let roomy = roomy(ui);
     let size = if roomy { vec2(size.x.max(30.0), size.y.max(30.0)) } else { size };
     let icon_s = if roomy { 20.0 } else { 16.0 };
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
+    note_roomy_item(ui);
     let t = Tokens::get(ui.ctx());
     // Feder: a light icon sits on the coloured band; it gets a translucent white hover.
     let on_band = color.r() > 0xE0 && color.g() > 0xE0 && color.b() > 0xE0;
@@ -109,6 +123,7 @@ pub fn glyph_button(ui: &mut Ui, ch: char, tip: &str) -> Response {
 pub fn toggle_button(ui: &mut Ui, icon: Icon, on: bool, tip: &str) -> Response {
     let (size, icon_s) = if roomy(ui) { (vec2(32.0, 30.0), 20.0) } else { (vec2(26.0, 24.0), 16.0) };
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
+    note_roomy_item(ui);
     let t = Tokens::get(ui.ctx());
     if on {
         ui.painter().rect_filled(rect, 4.0, t.pressed);
@@ -256,6 +271,7 @@ pub fn small_button_accent(ui: &mut Ui, icon: Icon, accent: Option<Color32>, lab
     let (lead, h, icon_s) = if roomy(ui) { (30.0, 30.0, 20.0) } else { (24.0, 23.0, 16.0) };
     let w = lead + tw + if dropdown { 12.0 } else { 0.0 };
     let (rect, resp) = ui.allocate_exact_size(vec2(w, h), Sense::click());
+    note_roomy_item(ui);
     if resp.is_pointer_button_down_on() {
         ui.painter().rect_filled(rect, 4.0, t.pressed);
     } else if resp.hovered() {
@@ -315,6 +331,7 @@ pub fn split_button(ui: &mut Ui, icon: Icon, accent: Option<Color32>, tip: &str)
     let roomy = roomy(ui);
     let (size, main_w, icon_s) = if roomy { (vec2(46.0, 30.0), 31.0, 20.0) } else { (vec2(38.0, 24.0), 25.0, 16.0) };
     let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+    note_roomy_item(ui);
     let main = Rect::from_min_size(rect.min, vec2(main_w, size.y));
     let arrow = Rect::from_min_max(pos2(main.right(), rect.top()), rect.max);
     let m = ui.interact(main, ui.scope_id().with((tip, "main")), Sense::click());
@@ -341,6 +358,7 @@ pub fn small_split_button(ui: &mut Ui, icon: Icon, label: &str, tip: &str) -> (R
     let tw = ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.text).size().x + 6.0;
     let (lead, h, icon_s) = if roomy(ui) { (30.0, 30.0, 20.0) } else { (24.0, 23.0, 16.0) };
     let (rect, _) = ui.allocate_exact_size(vec2(lead + tw + 14.0, h), Sense::hover());
+    note_roomy_item(ui);
     let main = Rect::from_min_size(rect.min, vec2(lead + tw, rect.height()));
     let arrow = Rect::from_min_max(pos2(main.right(), rect.top()), rect.max);
     let m = ui.interact(main, ui.scope_id().with((tip, "main")), Sense::click());

@@ -24,7 +24,10 @@ pub use combo::{
 #[cfg(test)]
 use combo::{Row, highlight_row, section_row, section_rows};
 pub(crate) use combo::{current_pick, note_hover, set_current_pick, swatch, take_hover};
-pub use groups::{command_icon, command_menu, customize_menu_items, group, group_count_id, group_extra_id, group_titled, row};
+pub use groups::{
+    ROOMY_SHARE, command_icon, command_menu, customize_menu_items, fill_gaps_id, fill_used_id, group, group_count_id, group_extra_id, group_titled,
+    row,
+};
 pub use icon_buttons::{
     dialog_tabs, icon_button, icon_menu_item, icon_only_button, icon_text_button, icon_text_button_width, icon_text_menu_button, primary_button,
     section,

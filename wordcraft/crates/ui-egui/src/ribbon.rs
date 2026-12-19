@@ -421,13 +421,22 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
             // the extra room) and group count give the room each group gets on both sides.
             let fill_key = egui::Id::new("feder_ribbon_fill");
             let fill: Option<(String, f32, usize)> = ui.data(|d| d.get_temp(fill_key));
+            // Roomy rows spread part of each group's room between their controls (`widgets::row`):
+            // count those gaps too, so the row still fits the window.
+            let gaps_key = egui::Id::new("feder_fill_gaps");
+            let gaps: f32 = ui.data(|d| d.get_temp(gaps_key)).unwrap_or(0.0);
             let extra = match &fill {
-                Some((tab, natural, n)) if *tab == app.ui.tab && *n > 0 => ((view_w - 8.0 - natural) / *n as f32).clamp(0.0, 200.0).floor(),
+                Some((tab, natural, n)) if *tab == app.ui.tab && *n > 0 => {
+                    ((view_w - 8.0 - natural) / (*n as f32 + crate::widgets::ROOMY_SHARE * gaps)).clamp(0.0, 200.0).floor()
+                }
                 _ => 0.0,
             };
             ui.data_mut(|d| {
                 d.insert_temp(crate::widgets::group_extra_id(), extra);
                 d.insert_temp(crate::widgets::group_count_id(), 0usize);
+                d.insert_temp(crate::widgets::fill_used_id(), 0.0f32);
+                d.insert_temp(crate::widgets::fill_gaps_id(), 0usize);
+                d.insert_temp(egui::Id::new("feder_roomy_items"), 0usize);
             });
             let scroll = area.show(ui, |ui| {
                 let size = vec2(if rtl { row_w } else { ui.available_size_before_wrap().x }, ui.available_size_before_wrap().y);
@@ -489,7 +498,10 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
                 let _ = ui.data_mut(|d| d.remove_temp::<f32>(pending_id));
             }
             let groups: usize = ui.data(|d| d.get_temp(crate::widgets::group_count_id())).unwrap_or(0);
-            let natural = scroll.content_size.x - extra * groups as f32;
+            let used: f32 = ui.data(|d| d.get_temp(crate::widgets::fill_used_id())).unwrap_or(0.0);
+            let counted: usize = ui.data(|d| d.get_temp(crate::widgets::fill_gaps_id())).unwrap_or(0);
+            ui.data_mut(|d| d.insert_temp(gaps_key, counted as f32));
+            let natural = scroll.content_size.x - extra * groups as f32 - used;
             // Feder: a natural width within a point of last frame's is the same layout: keep the old one,
             // so the extra room doesn't swing by a fraction of a pixel every frame and the buttons twitch.
             let natural = match &fill {
