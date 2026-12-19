@@ -127,6 +127,9 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
             row(ui, |ui| {
                 font_combo(app, ui, &st);
                 size_combo(app, ui, &st);
+                if !app.phone {
+                    ui.add_space(4.0);
+                }
                 // Feder auf dem Handy: nur Schriftart, Größe, Fett, Kursiv, Unterstrichen, Füll- und Schriftfarbe.
                 if !app.phone {
                     let __k = icon_button(ui, Icon::Plus, t.text, "Schriftgrad vergrößern", vec2(30.0, 30.0));
@@ -263,8 +266,12 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
         });
         crate::widgets::set_roomy(ui, was_roomy);
         sep_t(ui, "Schriftart");
-        // Alignment
+        // Alignment. Feder: roomy like Schriftart, so the two rows fill the group's height.
+        let was_roomy = crate::widgets::set_roomy(ui, !app.phone);
         stack_v(ui, |ui| {
+            if !app.phone {
+                ui.add_space(4.0);
+            }
             row(ui, |ui| {
                 for (icon, v, id, tip) in [
                     (Icon::AlignTop, VAlign::Top, "home.alignTop", "Oben ausrichten"),
@@ -346,6 +353,7 @@ pub(super) fn home(app: &mut SheetApp, ui: &mut Ui) {
                 });
             });
         });
+        crate::widgets::set_roomy(ui, was_roomy);
         super::controls::group_title(ui, "Ausrichtung");
     }
     if cells {

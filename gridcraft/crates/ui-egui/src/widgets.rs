@@ -70,6 +70,9 @@ pub fn set_roomy(ui: &Ui, on: bool) -> bool {
 
 /// A flat square icon button with hover highlight and tooltip.
 pub fn icon_button(ui: &mut Ui, icon: Icon, color: Color32, tip: &str, size: egui::Vec2) -> Response {
+    let roomy = roomy(ui);
+    let size = if roomy { vec2(size.x.max(30.0), size.y.max(30.0)) } else { size };
+    let icon_s = if roomy { 20.0 } else { 16.0 };
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     let t = Tokens::get(ui.ctx());
     // Feder: a light icon sits on the coloured band; it gets a translucent white hover.
@@ -84,7 +87,7 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, color: Color32, tip: &str, size: egu
     } else if resp.hovered() {
         ui.painter().rect_filled(rect, 4.0, hover);
     }
-    icons::paint(ui.painter(), Rect::from_center_size(rect.center(), vec2(16.0, 16.0)), icon, color);
+    icons::paint(ui.painter(), Rect::from_center_size(rect.center(), vec2(icon_s, icon_s)), icon, color);
     resp.on_hover_text(tip_text(ui, tip))
 }
 
@@ -249,16 +252,24 @@ pub fn small_button_accent(ui: &mut Ui, icon: Icon, accent: Option<Color32>, lab
     let font = theme::ui_font(12.5);
     let label = tr(ui, label);
     let tw = if label.is_empty() { 0.0 } else { ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.text).size().x + 6.0 };
-    let w = 24.0 + tw + if dropdown { 12.0 } else { 0.0 };
-    let (rect, resp) = ui.allocate_exact_size(vec2(w, 23.0), Sense::click());
+    // Feder: a roomy row (Schriftart, Ausrichtung) draws it taller with a larger icon.
+    let (lead, h, icon_s) = if roomy(ui) { (30.0, 30.0, 20.0) } else { (24.0, 23.0, 16.0) };
+    let w = lead + tw + if dropdown { 12.0 } else { 0.0 };
+    let (rect, resp) = ui.allocate_exact_size(vec2(w, h), Sense::click());
     if resp.is_pointer_button_down_on() {
         ui.painter().rect_filled(rect, 4.0, t.pressed);
     } else if resp.hovered() {
         ui.painter().rect_filled(rect, 4.0, t.hover);
     }
-    icons::paint_accent(ui.painter(), Rect::from_center_size(pos2(rect.left() + 12.0, rect.center().y), vec2(16.0, 16.0)), icon, t.text, accent);
+    icons::paint_accent(
+        ui.painter(),
+        Rect::from_center_size(pos2(rect.left() + lead / 2.0, rect.center().y), vec2(icon_s, icon_s)),
+        icon,
+        t.text,
+        accent,
+    );
     if !label.is_empty() {
-        ui.painter().text(pos2(rect.left() + 24.0, rect.center().y), Align2::LEFT_CENTER, label, font, t.text);
+        ui.painter().text(pos2(rect.left() + lead, rect.center().y), Align2::LEFT_CENTER, label, font, t.text);
     }
     if dropdown {
         icons::paint(
@@ -328,8 +339,9 @@ pub fn small_split_button(ui: &mut Ui, icon: Icon, label: &str, tip: &str) -> (R
     let font = theme::ui_font(12.5);
     let label = tr(ui, label);
     let tw = ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.text).size().x + 6.0;
-    let (rect, _) = ui.allocate_exact_size(vec2(24.0 + tw + 14.0, 23.0), Sense::hover());
-    let main = Rect::from_min_size(rect.min, vec2(24.0 + tw, rect.height()));
+    let (lead, h, icon_s) = if roomy(ui) { (30.0, 30.0, 20.0) } else { (24.0, 23.0, 16.0) };
+    let (rect, _) = ui.allocate_exact_size(vec2(lead + tw + 14.0, h), Sense::hover());
+    let main = Rect::from_min_size(rect.min, vec2(lead + tw, rect.height()));
     let arrow = Rect::from_min_max(pos2(main.right(), rect.top()), rect.max);
     let m = ui.interact(main, ui.scope_id().with((tip, "main")), Sense::click());
     let a = ui.interact(arrow, ui.scope_id().with((tip, "arrow")), Sense::click());
@@ -346,8 +358,8 @@ pub fn small_split_button(ui: &mut Ui, icon: Icon, label: &str, tip: &str) -> (R
         }
         ui.painter().line_segment([pos2(main.right(), rect.top() + 3.0), pos2(main.right(), rect.bottom() - 3.0)], Stroke::new(1.0, t.separator));
     }
-    icons::paint(ui.painter(), Rect::from_center_size(pos2(rect.left() + 12.0, rect.center().y), vec2(16.0, 16.0)), icon, t.text);
-    ui.painter().text(pos2(rect.left() + 24.0, rect.center().y), Align2::LEFT_CENTER, label, font, t.text);
+    icons::paint(ui.painter(), Rect::from_center_size(pos2(rect.left() + lead / 2.0, rect.center().y), vec2(icon_s, icon_s)), icon, t.text);
+    ui.painter().text(pos2(rect.left() + lead, rect.center().y), Align2::LEFT_CENTER, label, font, t.text);
     icons::paint(ui.painter(), Rect::from_center_size(pos2(arrow.center().x, rect.center().y + 1.0), vec2(10.0, 10.0)), Icon::Chevron, t.text_dim);
     let tip = tip_text(ui, tip);
     (m.on_hover_text(tip.clone()), a.on_hover_text(tip))

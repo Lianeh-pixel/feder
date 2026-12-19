@@ -156,9 +156,11 @@ pub fn small_button_named(
     let font = theme::font(12.0);
     let tw = if label.is_empty() { 0.0 } else { ui.fonts_mut(|f| f.layout_no_wrap(label.to_string(), font.clone(), t.text).size().x) + 5.0 };
     let arrow_w = if split { 12.0 } else { 0.0 };
-    let w = 24.0 + tw + arrow_w;
+    // Feder: a roomy row (Schriftart, Absatz) draws it taller with a larger icon.
+    let (lead, h, icon_s) = if roomy(ui) { (30.0, 29.0, 21.0) } else { (24.0, 22.0, 17.0) };
+    let w = lead + tw + arrow_w;
     // As in `big_button_ex`, a split row is two targets and must not add a third named node.
-    let (rect, resp) = ui.allocate_exact_size(vec2(w, 22.0), if enabled && !split { Sense::click() } else { Sense::hover() });
+    let (rect, resp) = ui.allocate_exact_size(vec2(w, h), if enabled && !split { Sense::click() } else { Sense::hover() });
     if !name.is_empty() && !split {
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, name));
     }
@@ -187,9 +189,9 @@ pub fn small_button_named(
     {
         painter.rect_filled(Rect::from_min_max(pos2(rect.max.x - arrow_w, rect.min.y), rect.max), CornerRadius::same(4), c);
     }
-    icons::paint(&painter, Rect::from_center_size(pos2(rect.min.x + 12.0, rect.center().y), vec2(17.0, 17.0)), icon, t.text, !enabled);
+    icons::paint(&painter, Rect::from_center_size(pos2(rect.min.x + lead / 2.0, rect.center().y), vec2(icon_s, icon_s)), icon, t.text, !enabled);
     if !label.is_empty() {
-        painter.text(pos2(rect.min.x + 24.0, rect.center().y), Align2::LEFT_CENTER, label, font, if enabled { t.text } else { t.text_faint });
+        painter.text(pos2(rect.min.x + lead, rect.center().y), Align2::LEFT_CENTER, label, font, if enabled { t.text } else { t.text_faint });
     }
     if split {
         chevron(&painter, pos2(rect.max.x - 6.0, rect.center().y), 2.8, t.text_dim);

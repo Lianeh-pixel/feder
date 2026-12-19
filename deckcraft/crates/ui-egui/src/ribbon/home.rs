@@ -285,7 +285,13 @@ fn font_group(app: &mut SlideApp, ui: &mut Ui, st: &Value) {
 fn paragraph_group(app: &mut SlideApp, ui: &mut Ui, st: &Value) {
     let en = enabled(app, "format.bullets");
     crate::widgets::group_t(ui, "Absatz", |ui| {
+        // Feder: roomy like Schriftart, so the two rows fill the group's height.
+        let was_roomy = widgets::set_roomy(ui, !app.phone);
         rows(ui, |ui| {
+            if !app.phone {
+                ui.spacing_mut().item_spacing.y = 6.0;
+                ui.add_space(1.0);
+            }
             crate::widgets::row(ui, |ui| {
                 ui.spacing_mut().item_spacing.x = 1.0;
                 let b = |k: &str| st.get(k).and_then(Value::as_bool).unwrap_or(false);
@@ -388,11 +394,12 @@ fn paragraph_group(app: &mut SlideApp, ui: &mut Ui, st: &Value) {
                 });
                 let r = icon_toggle(ui, Icon::SmartArt, "In Diagramm konvertieren", enabled(app, "smartArt.fromText"), false);
                 egui::Popup::menu(&r).show(|ui| smartart_gallery(app, ui, "smartArt.fromText", json!({}), "", ("", ""), None));
-                if ui.add_enabled(en, egui::Button::new("Absatz…").min_size(vec2(88.0, 22.0))).on_hover_text("Absatz").clicked() {
+                if ui.add_enabled(en, egui::Button::new("Absatz…").min_size(vec2(88.0, 29.0))).on_hover_text("Absatz").clicked() {
                     run(app, "format.paragraphDialog", json!({}));
                 }
             });
         });
+        widgets::set_roomy(ui, was_roomy);
     });
 }
 

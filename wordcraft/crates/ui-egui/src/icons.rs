@@ -1008,15 +1008,23 @@ fn paint_draw_to_review(pen: &Pen, name: &str) -> bool {
                 pen.line_c(&[(x0, y), (x1, y)], c);
             }
         }
-        "translate" | "language" => {
-            pen.text(6.5, 7.0, 9.0, "A", c, true);
-            // あ drawn as strokes, like the rest of the icon set: the interface fonts need not
-            // carry Japanese (craft-fonts is optional), and a letter without a glyph drew a box.
-            pen.line_c(&[(11.6, 10.8), (15.4, 10.8)], a);
-            pen.line_c(&[(13.5, 8.8), (13.5, 13.9)], a);
-            pen.line_c(&[(11.0, 13.9), (16.2, 13.9)], a);
-            pen.circle(13.5, 16.1, 1.8, a);
-            pen.line_c(&[(15.0, 17.1), (15.8, 18.0)], a);
+        // Feder: two speech bubbles, one with an A and one in the accent colour with lines of
+        // text in it, for Translate; a globe for Language. Strokes only, no font glyphs.
+        "translate" => {
+            pen.closed(&[(2.0, 2.5), (12.0, 2.5), (12.0, 10.5), (6.5, 10.5), (4.0, 13.0), (4.0, 10.5), (2.0, 10.5)], c);
+            pen.text(7.0, 6.6, 8.0, "A", c, true);
+            pen.fill(&[(8.0, 8.0), (18.0, 8.0), (18.0, 16.0), (8.0, 16.0)], a);
+            pen.fill(&[(14.0, 16.0), (16.5, 18.5), (16.5, 16.0)], a);
+            let white = Color32::WHITE;
+            pen.line_c(&[(10.0, 10.8), (16.0, 10.8)], white);
+            pen.line_c(&[(10.0, 13.3), (14.5, 13.3)], white);
+        }
+        "language" => {
+            pen.circle(10.0, 10.0, 7.5, a);
+            pen.line_c(&[(2.5, 10.0), (17.5, 10.0)], a);
+            pen.line_c(&[(3.8, 6.0), (16.2, 6.0)], a);
+            pen.line_c(&[(3.8, 14.0), (16.2, 14.0)], a);
+            pen.p.add(egui::Shape::ellipse_stroke(pen.pt(10.0, 10.0), vec2(3.4 * pen.s(), 7.5 * pen.s()), pen.stroke(a)));
         }
         "deleteComment" => {
             pen.closed(&[(2.5, 3.5), (17.5, 3.5), (17.5, 13.5), (9.0, 13.5), (5.0, 17.0), (5.0, 13.5), (2.5, 13.5)], c);
