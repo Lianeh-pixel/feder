@@ -1,4 +1,5 @@
 use super::common::{mi, mi_text, stack, stack_v};
+use super::language::mi_check;
 use super::underline::underline_menu;
 use super::{Remember, Stroke, Target, Tokens, Ui, Value, WordApp, group, json, menu_button, small, split, vec2};
 
@@ -72,7 +73,10 @@ pub(super) fn home(app: &mut WordApp, ui: &mut Ui) {
         });
     });
     group(ui, "Font", Some("format.fontDialog"), app, |ui, app| {
+        // Feder: two roomy rows (taller boxes, larger buttons) fill the group's height.
+        let was_roomy = crate::widgets::set_roomy(ui, !app.phone);
         stack_v(ui, |ui| {
+            ui.add_space(if app.phone { 0.0 } else { 2.0 });
             crate::widgets::row(ui, |ui| {
                 let font = st.get("font").and_then(Value::as_str).unwrap_or("").to_string();
                 let warning = app.font_box_warning(&font);
@@ -84,7 +88,7 @@ pub(super) fn home(app: &mut WordApp, ui: &mut Ui) {
                     ui,
                     crate::widgets::FontComboOptions {
                         id: "font",
-                        width: 150.0,
+                        width: if app.phone { 150.0 } else { 180.0 },
                         current: &font,
                         items: &fams,
                         recent: &recent,
@@ -109,7 +113,7 @@ pub(super) fn home(app: &mut WordApp, ui: &mut Ui) {
                     .unwrap_or_default();
                 let sizes: Vec<String> =
                     wordcraft_engine::cmd::format::SIZES.iter().map(|s| if s.fract() == 0.0 { format!("{s:.0}") } else { s.to_string() }).collect();
-                if let Some(v) = crate::widgets::combo_hint(ui, "size", 52.0, &size, &sizes, None, tl!("Font Size"))
+                if let Some(v) = crate::widgets::combo_hint(ui, "size", if app.phone { 52.0 } else { 58.0 }, &size, &sizes, None, tl!("Font Size"))
                     && let Ok(x) = v.trim().parse::<f64>()
                 {
                     let _ = app.run("format.size", json!({"size": x}));
@@ -136,7 +140,7 @@ pub(super) fn home(app: &mut WordApp, ui: &mut Ui) {
                     small(ui, app, "phonetic", None, "Phonetic Guide", crate::widgets::ButtonAction::new("format.phonetic", json!({}), false));
                 }
             });
-            ui.add_space(3.0);
+            ui.add_space(if app.phone { 3.0 } else { 5.0 });
             crate::widgets::row(ui, |ui| {
                 small(ui, app, "bold", None, "Bold", crate::widgets::ButtonAction::new("format.bold", json!({}), flag("bold")));
                 small(ui, app, "italic", None, "Italic", crate::widgets::ButtonAction::new("format.italic", json!({}), flag("italic")));
@@ -224,6 +228,7 @@ pub(super) fn home(app: &mut WordApp, ui: &mut Ui) {
                 );
             });
         });
+        crate::widgets::set_roomy(ui, was_roomy);
     });
     group(ui, "Styles", Some("styles.pane"), app, |ui, app| {
         crate::previews::style_gallery(app, ui, &st);
@@ -299,13 +304,64 @@ fn multilevel_menu(ui: &mut Ui, app: &mut WordApp) {
 }
 
 fn line_spacing_menu(ui: &mut Ui, app: &mut WordApp) {
-    for v in [1.0, 1.15, 1.5, 2.0, 2.5, 3.0] {
-        mi(ui, app, &format!("{v}"), "para.lineSpacing", json!({"value": v}));
+    // Feder: a check mark at the current spacing, and the paragraph spacing shown below it, so the
+    // room that "1" still leaves between paragraphs (the style's space after) can be seen.
+    let rp = app.session.doc.para_at(&app.session.sel.focus).map(|_| wordcraft_engine::cmd::para::selection_para(&app.session));
+    let current = match rp.as_ref().map(|r| r.line_spacing) {
+        Some(wordcraft_doc::props::LineSpacing::Multiple(m)) => Some(m),
+        _ => None,
+    };
+    // The menu's width as drawn last time, so the spacing values can sit at its right edge.
+    let width_id = ui.id().with("feder_line_spacing_w");
+    let width = ui.data(|d| d.get_temp::<f32>(width_id)).unwrap_or(200.0);
+    for v in [1.0f32, 1.15, 1.5, 2.0, 2.5, 3.0] {
+        let checked = current.is_some_and(|m| (m - v).abs() < 0.005);
+        mi_check(ui, app, &decimal(v), checked, "para.lineSpacing", json!({"value": v}));
+    }
+    let inset = ui.spacing().button_padding.x + 14.0 + ui.spacing().icon_spacing;
+    if let Some(rp) = &rp {
+        ui.separator();
+        let t = Tokens::of(ui);
+        let (r, _) = ui.allocate_exact_size(vec2(width, 20.0), egui::Sense::hover());
+        let head = tl!("Paragraph Spacing").to_uppercase();
+        ui.painter().text(egui::pos2(r.min.x + inset, r.center().y), egui::Align2::LEFT_CENTER, head, crate::theme::semibold(11.0), t.text_dim);
+        spacing_row(ui, (width, inset), tl!("Before Paragraph"), rp.space_before, &t);
+        spacing_row(ui, (width, inset), tl!("After Paragraph"), rp.space_after, &t);
+        ui.add_space(2.0);
     }
     ui.separator();
-    mi(ui, app, "Add Space Before Paragraph", "para.addSpaceBefore", json!({}));
-    mi(ui, app, "Remove Space After Paragraph", "para.removeSpaceAfter", json!({}));
-    mi(ui, app, "Line Spacing Options…", "para.dialog", json!({}));
+    for (label, id) in [
+        ("Add Space Before Paragraph", "para.addSpaceBefore"),
+        ("Remove Space After Paragraph", "para.removeSpaceAfter"),
+        ("Line Spacing Options…", "para.dialog"),
+    ] {
+        // Lined up with the values above (the room their check mark takes).
+        let sc = crate::widgets::shortcut_text(app, id);
+        let pad = egui::Atom::paint(vec2(14.0, 14.0), |_, _| {});
+        let enabled = crate::widgets::enabled(app, id);
+        let resp = ui.add_enabled(enabled, egui::Button::new((pad, tl!(label))).shortcut_text(sc).min_size(vec2(200.0, 0.0)));
+        if resp.clicked() {
+            crate::widgets::run_from_ribbon(app, id, json!({}));
+            ui.close();
+        }
+    }
+    let w = ui.min_rect().width();
+    ui.data_mut(|d| d.insert_temp(width_id, w));
+}
+
+/// Feder: a number with the decimal comma in a German interface (`1,15`), else the region's.
+fn decimal(v: f32) -> String {
+    let sep = if crate::i18n::current().code() == "de" { ',' } else { crate::options::decimal() };
+    format!("{v}").replace('.', &sep.to_string())
+}
+
+/// Feder: one line of the Line Spacing menu's paragraph spacing: the name, and the points at the
+/// right in the app colour. `(width, inset)`: the menu's width and where its labels start.
+fn spacing_row(ui: &mut Ui, (width, inset): (f32, f32), label: &str, pt: f32, t: &Tokens) {
+    let (r, _) = ui.allocate_exact_size(vec2(width, 20.0), egui::Sense::hover());
+    ui.painter().text(egui::pos2(r.min.x + inset, r.center().y), egui::Align2::LEFT_CENTER, label, crate::theme::regular(13.0), t.text);
+    let value = format!("{} pt", decimal((pt * 10.0).round() / 10.0));
+    ui.painter().text(egui::pos2(r.max.x - 8.0, r.center().y), egui::Align2::RIGHT_CENTER, value, crate::theme::semibold(13.0), t.accent);
 }
 
 fn shading_menu(ui: &mut Ui, app: &mut WordApp) {

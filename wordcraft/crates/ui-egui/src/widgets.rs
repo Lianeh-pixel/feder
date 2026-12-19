@@ -14,7 +14,7 @@ mod tooltip;
 
 pub use buttons::{
     BIG_ICON_Y, BIG_LABEL_Y, ButtonAction, CONTENT_H, DROPDOWN, LABEL_H, LABEL_LINE_H, LABEL_PITCH, MenuButtonOptions, big, big_mode, big_split,
-    big_toggle, enabled, label_line, menu_button, menu_enabled, set_big_mode, small, split, split_labeled, wrap2,
+    big_toggle, enabled, label_line, menu_button, menu_enabled, roomy, set_big_mode, set_roomy, small, split, split_labeled, wrap2,
 };
 pub(crate) use buttons::{bg, run_from_ribbon};
 pub use combo::{
@@ -24,7 +24,10 @@ pub use combo::{
 #[cfg(test)]
 use combo::{Row, highlight_row, section_row, section_rows};
 pub(crate) use combo::{current_pick, note_hover, set_current_pick, swatch, take_hover};
-pub use groups::{command_icon, command_menu, customize_menu_items, group, group_count_id, group_extra_id, group_titled, row};
+pub use groups::{
+    ROOMY_SHARE, command_icon, command_menu, customize_menu_items, fill_gaps_id, fill_used_id, group, group_count_id, group_extra_id, group_titled,
+    row,
+};
 pub use icon_buttons::{
     dialog_tabs, icon_button, icon_menu_item, icon_only_button, icon_text_button, icon_text_button_width, icon_text_menu_button, primary_button,
     section,

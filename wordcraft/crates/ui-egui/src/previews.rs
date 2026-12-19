@@ -636,6 +636,9 @@ const STYLE_TILES: usize = 6;
 const STYLE_TILES_COMPACT: usize = 3;
 
 /// The Home tab's Styles gallery.
+/// Feder: the largest font size a Styles gallery tile shows a style at.
+const PREVIEW_MAX_PT: f32 = 16.0;
+
 pub fn style_gallery(app: &mut WordApp, ui: &mut Ui, state: &Value) {
     let t = Tokens::of(ui);
     let current = state.get("style").and_then(Value::as_str).unwrap_or("Normal").to_string();
@@ -669,7 +672,11 @@ pub fn style_gallery(app: &mut WordApp, ui: &mut Ui, state: &Value) {
         let doc = &app.session.doc;
         let tex = app.previews.get_or(ui.ctx(), &key, || {
             // Sample letters in the interface's script (`АаБбВвГг` in Russian).
-            let mut p = Paragraph::with_text(tl!("AaBbCcDd"), CharProps::default()).styled(id);
+            // Feder: large styles (Title, Heading 1) are shown at most 16 pt, as in Word, so the
+            // tile shows the letters whole instead of a cut-off "AaB".
+            let size = doc.styles.resolve_char(Some(id), &CharProps::default()).size;
+            let chars = CharProps { size: (size > PREVIEW_MAX_PT).then_some(PREVIEW_MAX_PT), ..CharProps::default() };
+            let mut p = Paragraph::with_text(tl!("AaBbCcDd"), chars).styled(id);
             p.props.space_before = Some(0.0);
             p.props.align = Some(wordcraft_doc::Align::Left);
             // Keep hanging indents (bullets) but start the first line at the tile's left edge.

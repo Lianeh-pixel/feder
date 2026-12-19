@@ -156,9 +156,12 @@ pub fn small_button_named(
     let font = theme::font(12.0);
     let tw = if label.is_empty() { 0.0 } else { ui.fonts_mut(|f| f.layout_no_wrap(label.to_string(), font.clone(), t.text).size().x) + 5.0 };
     let arrow_w = if split { 12.0 } else { 0.0 };
-    let w = 24.0 + tw + arrow_w;
+    // Feder: a roomy row (Schriftart, Absatz) draws it taller with a larger icon.
+    let (lead, h, icon_s) = if roomy(ui) { (30.0, 29.0, 21.0) } else { (24.0, 22.0, 17.0) };
+    let w = lead + tw + arrow_w;
     // As in `big_button_ex`, a split row is two targets and must not add a third named node.
-    let (rect, resp) = ui.allocate_exact_size(vec2(w, 22.0), if enabled && !split { Sense::click() } else { Sense::hover() });
+    let (rect, resp) = ui.allocate_exact_size(vec2(w, h), if enabled && !split { Sense::click() } else { Sense::hover() });
+    note_roomy_item(ui);
     if !name.is_empty() && !split {
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, name));
     }
@@ -187,9 +190,9 @@ pub fn small_button_named(
     {
         painter.rect_filled(Rect::from_min_max(pos2(rect.max.x - arrow_w, rect.min.y), rect.max), CornerRadius::same(4), c);
     }
-    icons::paint(&painter, Rect::from_center_size(pos2(rect.min.x + 12.0, rect.center().y), vec2(17.0, 17.0)), icon, t.text, !enabled);
+    icons::paint(&painter, Rect::from_center_size(pos2(rect.min.x + lead / 2.0, rect.center().y), vec2(icon_s, icon_s)), icon, t.text, !enabled);
     if !label.is_empty() {
-        painter.text(pos2(rect.min.x + 24.0, rect.center().y), Align2::LEFT_CENTER, label, font, if enabled { t.text } else { t.text_faint });
+        painter.text(pos2(rect.min.x + lead, rect.center().y), Align2::LEFT_CENTER, label, font, if enabled { t.text } else { t.text_faint });
     }
     if split {
         chevron(&painter, pos2(rect.max.x - 6.0, rect.center().y), 2.8, t.text_dim);
@@ -264,15 +267,31 @@ pub fn check_item(ui: &mut Ui, label: &str, enabled: bool, on: bool) -> Response
     resp
 }
 
+/// Feder: small controls drawn roomier (taller, larger icons), for the Schriftart group whose two
+/// rows would otherwise leave the lower part of the ribbon empty.
+pub fn roomy(ui: &Ui) -> bool {
+    ui.ctx().data(|d| d.get_temp(egui::Id::new("feder_roomy"))).unwrap_or(false)
+}
+
+/// Feder: turns roomy controls on or off; returns the previous setting.
+pub fn set_roomy(ui: &Ui, on: bool) -> bool {
+    let was = roomy(ui);
+    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("feder_roomy"), on));
+    was
+}
+
 /// A square icon toggle (B, I, U, alignment…).
 pub fn icon_toggle(ui: &mut Ui, icon: Icon, tip: &str, enabled: bool, on: bool) -> Response {
     let t = Tokens::of(ui);
-    let (rect, resp) = ui.allocate_exact_size(vec2(24.0, 22.0), if enabled { Sense::click() } else { Sense::hover() });
+    let roomy = roomy(ui);
+    let size = if roomy { vec2(30.0, 29.0) } else { vec2(24.0, 22.0) };
+    let (rect, resp) = ui.allocate_exact_size(size, if enabled { Sense::click() } else { Sense::hover() });
+    note_roomy_item(ui);
     let painter = ui.painter_at(rect);
     if let Some(c) = bg(ui, &resp, on, &t) {
         painter.rect_filled(rect, CornerRadius::same(4), c);
     }
-    icons::paint(&painter, rect.shrink(3.0), icon, t.text, !enabled);
+    icons::paint(&painter, rect.shrink(if roomy { 5.0 } else { 3.0 }), icon, t.text, !enabled);
     // Named for screen readers (and tests) by its tooltip.
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tip));
     resp.on_hover_text(tip)
@@ -281,11 +300,19 @@ pub fn icon_toggle(ui: &mut Ui, icon: Icon, tip: &str, enabled: bool, on: bool) 
 /// Icon with a colour bar under it and a dropdown arrow (Font Color, Highlight, Shape Fill…).
 pub fn color_split(ui: &mut Ui, icon: Icon, tip: &str, color: Color32, enabled: bool) -> (Response, Response) {
     let t = Tokens::of(ui);
-    let (rect, resp) = ui.allocate_exact_size(vec2(34.0, 22.0), Sense::hover());
-    let main = ui.interact(Rect::from_min_size(rect.min, vec2(23.0, 22.0)), resp.id.with("m"), if enabled { Sense::click() } else { Sense::hover() });
+    // Feder: a roomy row scales the button up (Schriftart).
+    let k = if roomy(ui) { 1.3 } else { 1.0 };
+    let (rect, resp) = ui.allocate_exact_size(vec2(34.0 * k, 22.0 * k), Sense::hover());
+    note_roomy_item(ui);
+    let main_w = 23.0 * k;
+    let main = ui.interact(
+        Rect::from_min_size(rect.min, vec2(main_w, rect.height())),
+        resp.id.with("m"),
+        if enabled { Sense::click() } else { Sense::hover() },
+    );
     main.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tip));
     let arrow = ui.interact(
-        Rect::from_min_max(pos2(rect.min.x + 23.0, rect.min.y), rect.max),
+        Rect::from_min_max(pos2(rect.min.x + main_w, rect.min.y), rect.max),
         resp.id.with("a"),
         if enabled { Sense::click() } else { Sense::hover() },
     );
@@ -297,9 +324,9 @@ pub fn color_split(ui: &mut Ui, icon: Icon, tip: &str, color: Color32, enabled: 
     if let Some(c) = bg(ui, &arrow, false, &t) {
         painter.rect_filled(arrow.rect, CornerRadius::same(4), c);
     }
-    icons::paint(&painter, Rect::from_min_size(rect.min + vec2(3.0, 1.0), vec2(17.0, 15.0)), icon, t.text, !enabled);
+    icons::paint(&painter, Rect::from_min_size(rect.min + vec2(3.0, 1.0) * k, vec2(17.0, 15.0) * k), icon, t.text, !enabled);
     painter.rect_filled(
-        Rect::from_min_size(rect.min + vec2(4.0, 17.0), vec2(15.0, 3.5)),
+        Rect::from_min_size(rect.min + vec2(4.0, 17.0) * k, vec2(15.0 * k, 3.5)),
         CornerRadius::ZERO,
         if enabled { color } else { t.text_faint },
     );
@@ -358,11 +385,64 @@ pub fn stack<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
 }
 
 /// Feder: a row of small controls that stays small inside a stack.
+/// In a roomy group (Schriftart, Absatz) the controls also share some of the ribbon's spare width
+/// between them ([`roomy_gap`], added to the row's spacing), so a wide window doesn't leave them
+/// bunched with gaps between the groups.
 pub fn row<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
     let was = set_big_mode(ui, false);
-    let r = ui.horizontal(|ui| add(ui)).inner;
+    let roomy = roomy(ui);
+    let extra: f32 = ui.ctx().data(|d| d.get_temp(group_extra_id())).unwrap_or(0.0);
+    let gap = if roomy { (extra * ROOMY_SHARE).min(ROOMY_GAP_MAX).floor() } else { 0.0 };
+    let before = roomy_items(ui);
+    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("feder_roomy_gap"), gap));
+    let r = ui
+        .horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x += gap;
+            add(ui)
+        })
+        .inner;
+    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("feder_roomy_gap"), 0.0f32));
+    // What this row spread, so the ribbon can work out the groups' width without it.
+    let gaps = roomy_items(ui).saturating_sub(before).saturating_sub(1);
+    if roomy && gaps > 0 {
+        ui.ctx().data_mut(|d| {
+            *d.get_temp_mut_or_default::<f32>(fill_used_id()) += gap * gaps as f32;
+            *d.get_temp_mut_or_default::<usize>(fill_gaps_id()) += gaps;
+        });
+    }
     set_big_mode(ui, was);
     r
+}
+
+/// Feder: the spacing a roomy row adds between its controls (0 outside one).
+pub fn roomy_gap(ui: &Ui) -> f32 {
+    ui.ctx().data(|d| d.get_temp(egui::Id::new("feder_roomy_gap"))).unwrap_or(0.0)
+}
+
+/// Feder: the part of a group's spare width each gap in a roomy row gets, and its most.
+pub const ROOMY_SHARE: f32 = 0.12;
+const ROOMY_GAP_MAX: f32 = 14.0;
+
+/// Feder: counts the controls drawn in a roomy row.
+pub fn note_roomy_item(ui: &Ui) {
+    if roomy(ui) {
+        ui.ctx().data_mut(|d| *d.get_temp_mut_or_default::<usize>(egui::Id::new("feder_roomy_items")) += 1);
+    }
+}
+
+/// Feder: how many controls roomy rows drew so far in this frame.
+pub fn roomy_items(ui: &Ui) -> usize {
+    ui.ctx().data(|d| d.get_temp(egui::Id::new("feder_roomy_items"))).unwrap_or(0)
+}
+
+/// Feder: the spare width roomy rows spread between their controls in this frame.
+pub fn fill_used_id() -> egui::Id {
+    egui::Id::new("feder_fill_used")
+}
+
+/// Feder: how many gaps between controls roomy rows had in this frame.
+pub fn fill_gaps_id() -> egui::Id {
+    egui::Id::new("feder_fill_gaps_count")
 }
 
 /// Feder: the room each ribbon group gets beyond its own, to fill the width.
@@ -402,7 +482,9 @@ pub fn rows<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
 /// value, so an empty box is still announced by its purpose and never by an internal key (#1956).
 pub fn dropdown(ui: &mut Ui, label: &str, current: &str, width: f32, enabled: bool, add_items: impl FnOnce(&mut Ui)) -> Response {
     let t = Tokens::of(ui);
-    let (rect, resp) = ui.allocate_exact_size(vec2(width, 22.0), if enabled { Sense::click() } else { Sense::hover() });
+    let (width, h) = if roomy(ui) { (width * 1.2, 29.0) } else { (width, 22.0) };
+    let (rect, resp) = ui.allocate_exact_size(vec2(width, h), if enabled { Sense::click() } else { Sense::hover() });
+    note_roomy_item(ui);
     let painter = ui.painter_at(rect);
     painter.rect(
         rect,

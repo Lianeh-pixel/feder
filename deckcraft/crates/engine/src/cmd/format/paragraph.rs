@@ -206,6 +206,12 @@ fn spacing_parts(s: Option<Spacing>) -> (&'static str, f64) {
     }
 }
 
+/// Feder: the current paragraph's settings as the Paragraph dialog shows them (line spacing,
+/// space before and after, …), for the Line Spacing menu.
+pub fn paragraph_state(s: &Session) -> Value {
+    paragraph_dialog_params(s)
+}
+
 fn paragraph_dialog_params(s: &Session) -> Value {
     let pp = current_para(s);
     let indent = pp.indent.unwrap_or(0.0);

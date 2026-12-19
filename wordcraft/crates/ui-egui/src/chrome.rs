@@ -312,6 +312,8 @@ pub fn title_bar(app: &mut WordApp, ui: &mut Ui) {
     let control_h = if mac { 22.0 } else { 26.0 };
     egui::Panel::top("title_bar")
         .exact_size(if mac { bar.height } else { 38.0 })
+        // Feder: no light line between the coloured head and the tab row.
+        .show_separator_line(false)
         .frame(egui::Frame::NONE.fill(t.title_bar).inner_margin(egui::Margin { left, right: if mac { 10 } else { 0 }, top: 0, bottom: 0 }))
         .show(ui, |ui| {
             // Feder: the coloured head ("Farbband"), white on the app colour.

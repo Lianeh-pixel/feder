@@ -38,7 +38,7 @@ pub fn hidden_groups_id() -> egui::Id {
     egui::Id::new("feder_hidden_groups")
 }
 
-pub const REMOVED_TABS: [&str; 3] = ["Draw", "Developer", "Zotero"];
+pub const REMOVED_TABS: [&str; 4] = ["Draw", "Developer", "Zotero", "Help"];
 
 /// True when the caret/selection touches a picture (#147).
 pub fn has_picture_selected(s: &wordcraft_engine::Session) -> bool {

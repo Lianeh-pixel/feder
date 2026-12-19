@@ -30,6 +30,7 @@ use font::{
 pub use painter::Painted;
 pub(crate) use painter::apply_painted;
 use painter::{font_add, font_rescan, painter_apply, painter_pick, state};
+pub use paragraph::paragraph_state;
 use paragraph::{
     align, align_to, anchor, autofit, bullets, columns, direction, level, line_spacing, margins, numbering, paragraph, paragraph_dialog, rtl, wrap,
 };

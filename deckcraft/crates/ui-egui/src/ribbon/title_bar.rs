@@ -32,7 +32,7 @@ pub(super) fn title_geometry(integrated: bool) -> (f32, f32, f32) {
 pub fn title_bar(app: &mut SlideApp, ui: &mut Ui) {
     let t = Tokens::of(ui);
     let (height, left, control_h) = title_geometry(app.integrated_titlebar);
-    egui::Panel::top("title_bar").exact_size(height).frame(egui::Frame::NONE.fill(t.chrome)).show(ui, |ui| {
+    egui::Panel::top("title_bar").exact_size(height).show_separator_line(false).frame(egui::Frame::NONE.fill(t.chrome)).show(ui, |ui| {
         let rect = ui.max_rect();
         // Feder: the coloured head ("Farbband"), white on the app colour.
         theme::paint_band(ui.painter(), rect, 0.0, 1.0);

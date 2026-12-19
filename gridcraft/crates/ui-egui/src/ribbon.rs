@@ -148,13 +148,21 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
                 let fill_key = egui::Id::new("feder_ribbon_fill");
                 let fill: Option<(String, f32, usize)> = ui.data(|d| d.get_temp(fill_key));
                 let view_w = ui.available_width();
+                // Roomy rows spread part of each separator's room between their controls (`controls::row`):
+                // count those gaps too, so the row still fits the window.
+                let gaps: f32 = ui.data(|d| d.get_temp(fill_gaps_id())).unwrap_or(0.0);
                 let extra = match &fill {
-                    Some((ft, natural, n)) if *ft == tab && *n > 0 => ((view_w - 4.0 - natural) / *n as f32).clamp(0.0, 200.0),
+                    Some((ft, natural, n)) if *ft == tab && *n > 0 => {
+                        ((view_w - 4.0 - natural) / (*n as f32 + controls::ROOMY_SHARE * gaps)).clamp(0.0, 200.0).floor()
+                    }
                     _ => 0.0,
                 };
                 ui.data_mut(|d| {
                     d.insert_temp(sep_extra_id(), extra);
                     d.insert_temp(sep_count_id(), 0usize);
+                    d.insert_temp(fill_used_id(), 0.0f32);
+                    d.insert_temp(fill_gaps_count_id(), 0usize);
+                    d.insert_temp(egui::Id::new("feder_roomy_items"), 0usize);
                 });
                 let scroll = area.show(ui, |ui| {
                     ui.horizontal(|ui| {
@@ -179,11 +187,20 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
                     });
                 });
                 let seps: usize = ui.data(|d| d.get_temp(sep_count_id())).unwrap_or(0);
-                let natural = scroll.content_size.x - extra * seps as f32;
+                let used: f32 = ui.data(|d| d.get_temp(fill_used_id())).unwrap_or(0.0);
+                let natural = scroll.content_size.x - extra * seps as f32 - used;
+                // Feder: a natural width within a point of last frame's is the same layout: keep the old one,
+                // so the extra room doesn't swing by a fraction of a pixel every frame and the buttons twitch.
+                let natural = match &fill {
+                    Some((ft, nat, n)) if *ft == tab && *n == seps && (nat - natural).abs() < 1.0 => *nat,
+                    _ => natural,
+                };
                 if fill.as_ref().is_none_or(|(ft, nat, n)| *ft != tab || *n != seps || (nat - natural).abs() > 0.5) {
                     ui.ctx().request_repaint();
                 }
+                let counted: usize = ui.data(|d| d.get_temp(fill_gaps_count_id())).unwrap_or(0);
                 ui.data_mut(|d| {
+                    d.insert_temp(fill_gaps_id(), counted as f32);
                     d.insert_temp(fill_key, (tab.clone(), natural, seps));
                     d.insert_temp(sep_extra_id(), 0.0f32);
                 });
@@ -195,6 +212,20 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
 /// Feder: the room each separator gets beyond its own, to fill the width.
 fn sep_extra_id() -> egui::Id {
     egui::Id::new("feder_sep_extra")
+}
+
+/// Feder: the spare width roomy rows spread between their controls in this frame.
+fn fill_used_id() -> egui::Id {
+    egui::Id::new("feder_fill_used")
+}
+
+/// Feder: how many gaps between controls roomy rows had in this frame, and in the last one.
+fn fill_gaps_count_id() -> egui::Id {
+    egui::Id::new("feder_fill_gaps_count")
+}
+
+fn fill_gaps_id() -> egui::Id {
+    egui::Id::new("feder_fill_gaps")
 }
 
 /// Feder: how many separators the ribbon drew in this frame.

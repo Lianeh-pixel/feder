@@ -129,16 +129,27 @@ fn title_row(ui: &mut Ui, r: Rect, id_title: &str, title: &str, launcher: Option
     let rtl = crate::rtl::flows(ui);
     ui.painter().text(pos2(r.center().x, title_y), Align2::CENTER_CENTER, title, regular(11.0), t.group_label);
     if let Some(cmd) = launcher {
-        let lr = Rect::from_center_size(pos2(crate::rtl::trail_x(rtl, r, 6.0), title_y), vec2(11.0, 11.0));
-        let resp = ui.interact(lr, ui.scope_id().with(("launch", id_title)), Sense::click());
+        // Feder: larger and in the app colour, so it reads as a button (was a faint 11 pt mark).
+        let lr = Rect::from_center_size(pos2(crate::rtl::trail_x(rtl, r, 9.0), title_y), vec2(14.0, 14.0));
+        let resp = ui.interact(lr.expand(3.0), ui.scope_id().with(("launch", id_title)), Sense::click());
         if resp.hovered() {
-            ui.painter().rect_filled(lr.expand(2.0), 2.0, t.hover);
+            ui.painter().rect_filled(lr.expand(3.0), 3.0, t.hover);
         }
-        icons::paint(ui.painter(), lr, "launcher", t.text_dim, t.accent);
+        launcher_mark(ui.painter(), lr, rtl, t.accent);
         if resp.on_hover_text(crate::i18n::fmt(tl!("{group} settings"), &[("group", title)])).clicked() {
             let _ = app.run(cmd, serde_json::json!({}));
         }
     }
+}
+
+/// Feder: the dialog launcher, a corner with an arrow into it, drawn with a firm stroke.
+fn launcher_mark(p: &egui::Painter, r: Rect, rtl: bool, c: Color32) {
+    let stroke = Stroke::new(1.6, c);
+    // Points in a 14 × 14 box, mirrored in a right-to-left interface.
+    let at = |x: f32, y: f32| pos2(if rtl { r.max.x - x } else { r.min.x + x }, r.min.y + y);
+    p.add(egui::Shape::line(vec![at(1.5, 6.0), at(1.5, 12.5), at(8.0, 12.5)], stroke));
+    p.line_segment([at(5.0, 1.5), at(12.0, 8.5)], stroke);
+    p.add(egui::Shape::line(vec![at(12.5, 3.5), at(12.5, 9.0), at(7.0, 9.0)], stroke));
 }
 
 /// Where a collapsed group remembers whether its drop-down is open.
@@ -298,14 +309,42 @@ pub fn customize_menu_items(ui: &mut Ui, app: &mut WordApp) {
 }
 
 /// A row of small buttons (used inside a vertical stack).
+/// Feder: in a roomy group (Schriftart) the controls also share some of the ribbon's spare width
+/// between them, so a wide window doesn't leave them bunched with gaps between the groups.
 pub fn row(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
     // Feder: a row of small buttons stays small inside a stack of large ones.
     let was = super::buttons::set_big_mode(ui, false);
+    let roomy = super::buttons::roomy(ui);
+    let extra: f32 = ui.ctx().data(|d| d.get_temp(group_extra_id())).unwrap_or(0.0);
+    let gap = if roomy { (extra * ROOMY_SHARE).min(ROOMY_GAP_MAX).floor() } else { 0.0 };
+    let before = super::buttons::roomy_items(ui);
     ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing = vec2(1.0, 0.0);
+        ui.spacing_mut().item_spacing = vec2(1.0 + gap, 0.0);
         add(ui);
     });
+    // What this row spread, so the ribbon can work out the groups' width without it.
+    let gaps = super::buttons::roomy_items(ui).saturating_sub(before).saturating_sub(1);
+    if roomy && gaps > 0 {
+        ui.ctx().data_mut(|d| {
+            *d.get_temp_mut_or_default::<f32>(fill_used_id()) += gap * gaps as f32;
+            *d.get_temp_mut_or_default::<usize>(fill_gaps_id()) += gaps;
+        });
+    }
     super::buttons::set_big_mode(ui, was);
+}
+
+/// Feder: the part of a group's spare width each gap in a roomy row gets, and its most.
+pub const ROOMY_SHARE: f32 = 0.12;
+const ROOMY_GAP_MAX: f32 = 14.0;
+
+/// Feder: the spare width roomy rows spread between their controls in this frame.
+pub fn fill_used_id() -> egui::Id {
+    egui::Id::new("feder_fill_used")
+}
+
+/// Feder: how many gaps between controls roomy rows had in this frame.
+pub fn fill_gaps_id() -> egui::Id {
+    egui::Id::new("feder_fill_gaps_count")
 }
 
 #[cfg(test)]
