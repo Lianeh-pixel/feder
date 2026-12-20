@@ -24,6 +24,12 @@ pub(super) fn context_menu(app: &mut SlideApp, resp: &egui::Response) {
                 ui.close();
             }
         }
+        // Delete the selected objects, like the Del key (not while editing their text).
+        let in_text = app.session.active().is_some_and(|d| d.selection.text.is_some());
+        if has_sel && !in_text && ui.add_enabled(crate::ribbon::enabled(app, "edit.delete"), egui::Button::new("Löschen")).clicked() {
+            let _ = app.run("edit.delete", json!({}));
+            ui.close();
+        }
         ui.separator();
         // Right-clicking the text being edited keeps it (`PointerKind::ContextClick`): text items.
         let editing = app.session.active().is_some_and(|d| d.selection.text.as_ref().is_some_and(|t| !t.notes));
@@ -221,9 +227,9 @@ fn shape_items(app: &mut SlideApp, ui: &mut egui::Ui) {
         crate::ribbon::menu_item(app, ui, crate::icons::Icon::SendToBack, "In den Hintergrund", "arrange.sendToBack", json!({}));
         crate::ribbon::menu_item(app, ui, crate::icons::Icon::SendBackward, "Schrittweise nach hinten", "arrange.sendBackward", json!({}));
     });
-    ui.menu_button("Group", |ui| {
-        crate::ribbon::menu_item(app, ui, crate::icons::Icon::Group, "Group", "arrange.group", json!({}));
-        crate::ribbon::menu_item(app, ui, crate::icons::Icon::Ungroup, "Ungroup", "arrange.ungroup", json!({}));
+    ui.menu_button("Gruppieren", |ui| {
+        crate::ribbon::menu_item(app, ui, crate::icons::Icon::Group, "Gruppieren", "arrange.group", json!({}));
+        crate::ribbon::menu_item(app, ui, crate::icons::Icon::Ungroup, "Gruppierung aufheben", "arrange.ungroup", json!({}));
     });
     let locked = app.session.active().is_some_and(|d| d.selected_shapes().iter().all(|s| s.locked));
     if ui.button(if locked { "Entsperren" } else { "Sperren" }).clicked() {

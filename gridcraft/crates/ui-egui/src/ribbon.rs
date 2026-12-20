@@ -57,6 +57,7 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
     }
     egui::Panel::top("ribbon")
         .exact_size(h)
+        .show_separator_line(false)
         .frame(egui::Frame::NONE.fill(t.window).inner_margin(egui::Margin { left: 10, right: 10, top: 0, bottom: 6 }))
         .show(ui, |ui| {
             // Feder: the coloured head ("Farbband") continues behind the tabs.

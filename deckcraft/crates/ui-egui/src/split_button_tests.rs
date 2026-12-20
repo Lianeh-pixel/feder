@@ -111,15 +111,15 @@ fn shape_format_text_fill_opens_its_colour_menu_from_its_label_and_arrow() {
 #[test]
 fn shape_format_group_main_groups_and_its_arrow_opens_the_group_menu() {
     let (mut h, _) = harness("Shape Format");
-    click(&mut h, "Group");
+    click(&mut h, "Gruppieren");
     {
         let d = h.state().session.active().unwrap();
         assert_eq!(d.selection.shapes.len(), 1, "the main half grouped the two selected shapes");
         let grouped = d.shape(d.selection.shapes[0]).unwrap();
         assert!(grouped.is_group(), "the result is a group, not a menu choice");
     }
-    click(&mut h, "Group options");
-    assert!(h.query_by_label("Ungroup").is_some(), "the arrow opens the Group actions");
+    click(&mut h, "Gruppieren options");
+    assert!(h.query_by_label("Gruppierung aufheben").is_some(), "the arrow opens the Group actions");
 }
 
 /// The Rotate main area rotates while its chevron opens the rotate menu.
