@@ -612,12 +612,26 @@ fn font_combo(app: &mut SheetApp, ui: &mut Ui, st: &Style) {
     let name = st.font.name.clone();
     let roomy = crate::widgets::roomy(ui);
     let size = if roomy { [180.0, 30.0] } else { [150.0, 24.0] };
-    let resp = ui.add_sized(size, egui::Button::new(egui::RichText::new(&name).font(theme::ui_font(if roomy { 13.5 } else { 12.5 }))));
+    // Feder: type a name, the list suggests the matching fonts (Enter takes the first).
+    let t = Tokens::get(ui.ctx());
+    let w = ui.visuals().widgets.clone();
+    let look = crate::font_box::FontBoxLook {
+        size: vec2(size[0], size[1]),
+        fill: w.inactive.weak_bg_fill,
+        border: w.inactive.bg_stroke.color,
+        border_hover: w.hovered.bg_stroke.color,
+        text: t.text,
+        faint: t.text_dim,
+        font: theme::ui_font(if roomy { 13.5 } else { 12.5 }),
+    };
+    let fams = crate::fonts::families();
+    let label = |k: usize| fams.get(k).cloned().unwrap_or_default();
+    let picked = crate::font_box::font_box(ui, "tabelle_font", "Schriftart", &name, &fams, &label, true, &look);
     crate::widgets::note_roomy_item(ui);
-    control_keytip(app, ui, &resp, "home.fontName");
-    let forced = invoke(app, "home.fontName");
-    let items: Vec<(&str, String)> = FONTS.iter().map(|f| (*f, f.to_string())).collect();
-    if let ComboResult::Picked(value) = editable_combo(ui, &resp, "font", &name, &items, forced) {
+    if invoke(app, "home.fontName") {
+        ui.memory_mut(|m| m.request_focus(egui::Id::new(("feder_font_box", "tabelle_font")).with("field")));
+    }
+    if let Some(value) = picked {
         act(app, "home.fontName", json!({"name": value}));
     }
 }

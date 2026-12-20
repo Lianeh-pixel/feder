@@ -159,7 +159,7 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
         app.ui.tab = "Home".into();
     }
     let h = 28.0 + if app.ui.ribbon_collapsed { 4.0 } else { RIBBON_H + 20.0 + widgets::GROUP_TITLE_H };
-    egui::Panel::top("ribbon").exact_size(h).frame(egui::Frame::NONE.fill(t.chrome)).show(ui, |ui| {
+    egui::Panel::top("ribbon").exact_size(h).show_separator_line(false).frame(egui::Frame::NONE.fill(t.chrome)).show(ui, |ui| {
         let rect = ui.max_rect();
         // Feder: the coloured head ("Farbband") continues behind the tabs.
         ui.painter().rect_filled(Rect::from_min_max(rect.min, pos2(rect.max.x, rect.min.y + 30.0)), 0.0, theme::TAB_ROW);

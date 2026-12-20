@@ -14,8 +14,8 @@ pub fn arrange_menu(app: &mut SlideApp, ui: &mut Ui) {
     }
     ui.separator();
     ui.label(egui::RichText::new("Objekte gruppieren").font(theme::bold(12.0)));
-    menu_item(app, ui, Icon::Group, "Group", "arrange.group", json!({}));
-    menu_item(app, ui, Icon::Ungroup, "Ungroup", "arrange.ungroup", json!({}));
+    menu_item(app, ui, Icon::Group, "Gruppieren", "arrange.group", json!({}));
+    menu_item(app, ui, Icon::Ungroup, "Gruppierung aufheben", "arrange.ungroup", json!({}));
     menu_item(app, ui, Icon::Group, "Gruppierung wiederherstellen", "arrange.regroup", json!({}));
     ui.separator();
     ui.label(egui::RichText::new("Objekte positionieren").font(theme::bold(12.0)));
@@ -96,14 +96,14 @@ pub(super) fn arrange_group(app: &mut SlideApp, ui: &mut Ui) {
         let r = big_button(ui, Icon::AlignObjects, "Ausrichten", sel);
         egui::Popup::menu(&r).show(|ui| align_menu(app, ui));
         rows(ui, |ui| {
-            let (main, arrow) = small_button_ex(ui, Icon::Group, "Group", sel, false, true);
+            let (main, arrow) = small_button_ex(ui, Icon::Group, "Gruppieren", sel, false, true);
             if main.clicked() {
                 run(app, "arrange.group", json!({}));
             }
             if let Some(arrow) = arrow {
                 egui::Popup::menu(&arrow).show(|ui| {
-                    menu_item(app, ui, Icon::Group, "Group", "arrange.group", json!({}));
-                    menu_item(app, ui, Icon::Ungroup, "Ungroup", "arrange.ungroup", json!({}));
+                    menu_item(app, ui, Icon::Group, "Gruppieren", "arrange.group", json!({}));
+                    menu_item(app, ui, Icon::Ungroup, "Gruppierung aufheben", "arrange.ungroup", json!({}));
                     menu_item(app, ui, Icon::Group, "Gruppierung wiederherstellen", "arrange.regroup", json!({}));
                 });
             }

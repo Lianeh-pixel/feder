@@ -312,20 +312,41 @@ pub(super) fn insert_placeholder(s: &mut Session, p: &Value) -> Result<Value> {
         "media" => PhType::Media,
         _ => PhType::Obj,
     };
-    if !matches!(s.doc()?.selection.target, Target::Layout { .. }) {
+    let Target::Layout { master: mi, layout: li } = s.doc()?.selection.target else {
         return Err(bad("master.insertPlaceholder", "select a layout in Slide Master view"));
-    }
+    };
     let size = s.doc()?.doc.slide_size;
     let rect = rect_param(p, "rect").unwrap_or(deckcraft_geom::Xfrm::new(size.width * 0.25, size.height * 0.3, size.width * 0.5, size.height * 0.4));
     let idx = s.doc()?.shapes().iter().filter_map(|x| x.ph.as_ref().map(|p| p.idx)).max().unwrap_or(0) + 1;
     let shape = Shape {
         xfrm: Some(rect),
-        ph: Some(deckcraft_model::Placeholder { kind, idx, ..Default::default() }),
+        // Text typed into it on the layout becomes the prompt its slides show.
+        ph: Some(deckcraft_model::Placeholder { kind, idx, has_custom_prompt: true, ..Default::default() }),
         text: Some(TextBody::default()),
         ..Default::default()
     };
     let id = crate::cmd::insert::add_shape(s, "master.insertPlaceholder", shape, true)?;
+    // The slides that already use this layout get the new placeholder too, so it shows in
+    // Normal view right away (PowerPoint only adds it to new slides or on Reset).
+    add_to_slides(s, mi, li, kind, idx)?;
     Ok(json!({"id": id}))
+}
+
+fn add_to_slides(s: &mut Session, mi: usize, li: usize, kind: PhType, idx: u32) -> Result<()> {
+    let Some(layout) = s.doc()?.doc.masters.get(mi).and_then(|m| m.layouts.get(li)).map(|l| l.id) else { return Ok(()) };
+    s.edit(|doc, _| {
+        let users: Vec<usize> = doc.slides.iter().enumerate().filter(|(_, x)| x.layout == layout).map(|(i, _)| i).collect();
+        for i in users {
+            let has = doc.slides[i].shapes.iter().any(|x| x.ph.as_ref().is_some_and(|p| p.idx == idx && p.kind == kind));
+            if has {
+                continue;
+            }
+            let id = ShapeId(doc.alloc_id().ok_or_else(|| bad("master.insertPlaceholder", NO_ID_SPACE))?);
+            let ph = deckcraft_model::Placeholder { kind, idx, ..Default::default() };
+            Arc::make_mut(&mut doc.slides[i]).shapes.push(Shape { id, ph: Some(ph), text: Some(TextBody::default()), ..Default::default() });
+        }
+        Ok(())
+    })
 }
 
 pub(super) fn preserve(s: &mut Session, p: &Value) -> Result<Value> {

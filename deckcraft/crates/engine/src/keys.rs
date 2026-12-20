@@ -108,6 +108,20 @@ impl Session {
                 return Ok(json!({"handled": true}));
             }
         }
+        if !editing && has_shapes && mods.cmd && !mods.shift && !mods.alt {
+            // Ctrl+arrow nudges in fine steps, as in PowerPoint.
+            let d = match k {
+                "left" => Some((-1.0, 0.0)),
+                "right" => Some((1.0, 0.0)),
+                "up" => Some((0.0, -1.0)),
+                "down" => Some((0.0, 1.0)),
+                _ => None,
+            };
+            if let Some((dx, dy)) = d {
+                self.execute("shape.move", &json!({"dx": dx, "dy": dy}))?;
+                return Ok(json!({"handled": true}));
+            }
+        }
         if !editing && has_shapes && !mods.cmd {
             let step = if mods.alt { 1.0 } else { 6.0 };
             let d = match k {

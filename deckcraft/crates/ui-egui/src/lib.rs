@@ -24,13 +24,14 @@ pub mod doc_window;
 pub mod eyedropper;
 pub mod feder_name;
 pub mod feder_window;
+pub mod font_box;
 pub mod icons;
 pub mod media;
 pub mod menus;
 pub mod opening;
+mod phone_kit;
 pub mod presenter;
 pub mod ribbon;
-mod phone_kit;
 pub mod settings;
 pub mod show;
 pub mod sorter;
@@ -482,6 +483,8 @@ mod browsetheme_tests;
 mod compare_tests;
 #[cfg(test)]
 mod eyedropper_tests;
+#[cfg(test)]
+mod feder_keys_tests;
 #[cfg(test)]
 mod field_frame_tests;
 #[cfg(test)]

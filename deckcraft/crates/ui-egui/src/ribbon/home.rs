@@ -177,30 +177,33 @@ fn font_group(app: &mut SlideApp, ui: &mut Ui, st: &Value) {
                 let size = st.get("size").and_then(Value::as_f64);
                 let fams = font_families(app);
                 let theme_fonts: Vec<String> = fams.iter().take(2).cloned().collect();
-                dropdown(ui, "Schriftart", &font, 150.0, en, |ui| {
-                    for (k, f) in fams.iter().enumerate() {
-                        let label = if k == 0 && theme_fonts.len() == 2 {
-                            format!("{f} (Headings)")
-                        } else if k == 1 && theme_fonts.len() == 2 {
-                            format!("{f} (Body)")
-                        } else {
-                            f.clone()
-                        };
-                        if ui.button(egui::RichText::new(label)).clicked() {
-                            run(app, "format.font", json!({"family": f}));
-                            ui.close();
-                        }
-                        if k == 1 {
-                            ui.separator();
-                        }
+                let theme_n = theme_fonts.len();
+                let row_label = |k: usize| {
+                    let f = fams.get(k).cloned().unwrap_or_default();
+                    if k == 0 && theme_n == 2 {
+                        format!("{f} (Überschriften)")
+                    } else if k == 1 && theme_n == 2 {
+                        format!("{f} (Textkörper)")
+                    } else {
+                        f
                     }
-                    ui.separator();
-                    // Fonts installed while DeckCraft runs (e.g. into ~/.local/share/fonts).
-                    if ui.button("Installierte Schriftarten neu einlesen").clicked() {
-                        run(app, "font.rescan", json!({}));
-                        ui.close();
-                    }
-                });
+                };
+                // Feder: type a name, the list suggests the matching fonts (Enter takes the first).
+                let t = crate::theme::Tokens::of(ui);
+                let roomy = widgets::roomy(ui);
+                let look = crate::font_box::FontBoxLook {
+                    size: if roomy { egui::vec2(180.0, 29.0) } else { egui::vec2(150.0, 22.0) },
+                    fill: t.field_bg,
+                    border: t.border,
+                    border_hover: t.text_faint,
+                    text: t.text,
+                    faint: t.text_dim,
+                    font: crate::theme::font(if roomy { 13.0 } else { 12.0 }),
+                };
+                if let Some(f) = crate::font_box::font_box(ui, "folie_font", "Schriftart", &font, &fams, &row_label, en, &look) {
+                    run(app, "format.font", json!({"family": f}));
+                }
+                widgets::note_roomy_item(ui);
                 let size_text = size.map(|s| widgets::fmt_num(s, "")).unwrap_or_default();
                 dropdown(ui, "Schriftgröße", &size_text, 52.0, en, |ui| {
                     for s in deckcraft_engine::cmd::format::SIZES.iter() {
