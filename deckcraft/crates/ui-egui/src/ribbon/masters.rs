@@ -37,10 +37,12 @@ pub(super) fn slide_master(app: &mut SlideApp, ui: &mut Ui) {
         });
     });
     group(ui, |ui| {
-        let r = big_button(ui, Icon::Table, "Platzhalter\neinfügen", true);
+        // Feder: placeholders go on a layout; with the master itself selected the button is off.
+        let on_layout = app.session.active().is_some_and(|d| matches!(d.selection.target, deckcraft_engine::Target::Layout { .. }));
+        let r = big_button(ui, Icon::TextBox, "Platzhalter\neinfügen", on_layout);
         egui::Popup::menu(&r).show(|ui| {
             for (l, k) in
-                [("Inhalt", "content"), ("Text", "text"), ("Picture", "picture"), ("Diagramm", "chart"), ("Tabelle", "table"), ("Medien", "media")]
+                [("Inhalt", "content"), ("Text", "text"), ("Bild", "picture"), ("Diagramm", "chart"), ("Tabelle", "table"), ("Medien", "media")]
             {
                 if ui.button(l).clicked() {
                     run(app, "master.insertPlaceholder", json!({"kind": k}));
