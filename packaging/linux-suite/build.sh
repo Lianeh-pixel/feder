@@ -29,7 +29,9 @@ OUT="$(cd "$OUT" && pwd)"
 
 # Version und Architektur aus dem Namen: feder-text-1.0.0-linux-x86_64.tar.gz
 first="$(basename "${TARS[0]}")"
-VERSION="$(sed -E 's/^feder-[a-z]+-(.+)-linux-.+\.tar\.gz$/\1/' <<<"$first")"
+# FEDER_VERSION (im Build 1.0.<Laufnummer>, wie unter Windows) geht vor: Mit einer immer gleichen
+# Version hielte dnf jedes neuere Paket für schon installiert.
+VERSION="${FEDER_VERSION:-$(sed -E 's/^feder-[a-z]+-(.+)-linux-.+\.tar\.gz$/\1/' <<<"$first")}"
 ARCH="$(sed -E 's/^.*-linux-(.+)\.tar\.gz$/\1/' <<<"$first")"
 case "$ARCH" in
   x86_64) NFPM_ARCH=amd64 ;;
@@ -65,6 +67,12 @@ done
 # Eigene Dateisymbole für Dokumente (packaging/dateisymbole, packaging/feder-dateisymbole.py).
 mkdir -p "$STAGE/usr/share/icons/hicolor"
 cp -R "$HERE/../dateisymbole/hicolor/." "$STAGE/usr/share/icons/hicolor/"
+# Dazu ins GNOME-Thema Adwaita: GTK sucht erst alle Namen im aktiven Thema und nimmt dort das
+# allgemeine Symbol (x-office-document), bevor es überhaupt in hicolor nachsieht.
+for d in 16x16 scalable; do
+  mkdir -p "$STAGE/usr/share/icons/Adwaita/$d/mimetypes"
+  cp "$HERE/../dateisymbole/hicolor/$d/mimetypes/"* "$STAGE/usr/share/icons/Adwaita/$d/mimetypes/"
+done
 mkdir -p "$STAGE/usr/share/mime/packages"
 cp "$HERE/feder-dateisymbole.xml" "$STAGE/usr/share/mime/packages/feder-dateisymbole.xml"
 
