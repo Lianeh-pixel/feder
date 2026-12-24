@@ -148,6 +148,8 @@ impl StartPage {
                 let y = head.top() + 48.0;
                 style::text(ui, left, y, "Feder", style::semibold(34.0), Color32::WHITE, 200.0);
                 self.search(ui, Rect::from_min_size(pos2(left + width - 330.0, y - 21.0), vec2(330.0, 42.0)));
+                // Placing the field moved the layout back up to its lower edge.
+                ui.add_space((head.bottom() - ui.cursor().top()).max(0.0));
 
                 if self.query.trim().is_empty() {
                     let w = self.programs(ui, left, width);
