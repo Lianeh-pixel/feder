@@ -389,7 +389,11 @@ impl WordApp {
         }
         if !self.recovery_seen && self.session.recovery_ready() {
             self.recovery_seen = true;
-            if !self.session.recovery_documents().is_empty() && !self.session.dirty {
+            let lost = !self.session.recovery_documents().is_empty();
+            if !lost && feder_embed::startup() == Some(feder_embed::Startup::Recover) {
+                feder_embed::nothing_to_recover();
+            }
+            if lost && !self.session.dirty && !feder_embed::recover_in_feder() {
                 self.ui.backstage = true;
                 self.ui.backstage_page = "recover".into();
             }

@@ -20,12 +20,12 @@ pub fn missing_fonts_message(fonts: &[String]) -> Option<String> {
     let names = match fonts {
         [] => return None,
         [a] => a.clone(),
-        [a, b] => format!("{a} and {b}"),
-        [a, b, c] => format!("{a}, {b} and {c}"),
-        [a, b, c, rest @ ..] => format!("{a}, {b}, {c} and {} more", rest.len()),
+        [a, b] => format!("{a} und {b}"),
+        [a, b, c] => format!("{a}, {b} und {c}"),
+        [a, b, c, rest @ ..] => format!("{a}, {b}, {c} und {} weitere", rest.len()),
     };
-    let (it, them) = if fonts.len() == 1 { ("isn't", "it") } else { ("aren't", "them") };
-    Some(format!("{names} {it} installed on this computer. Text that uses {them} is shown in a similar font."))
+    let verb = if fonts.len() == 1 { "ist" } else { "sind" };
+    Some(format!("{names} {verb} auf diesem Computer nicht installiert. Der Text erscheint in einer ähnlichen Schrift."))
 }
 
 /// Toast the active presentation's missing fonts, once per opened document.
@@ -87,9 +87,9 @@ mod tests {
     fn the_message_names_the_fonts() {
         let f = |v: &[&str]| missing_fonts_message(&v.iter().map(|s| s.to_string()).collect::<Vec<_>>());
         assert_eq!(f(&[]), None);
-        assert_eq!(f(&["Aptos"]).unwrap(), "Aptos isn't installed on this computer. Text that uses it is shown in a similar font.");
-        assert!(f(&["Aptos", "Sora"]).unwrap().starts_with("Aptos and Sora aren't installed"));
-        assert!(f(&["A", "B", "C"]).unwrap().starts_with("A, B and C aren't"));
-        assert!(f(&["A", "B", "C", "D", "E"]).unwrap().starts_with("A, B, C and 2 more aren't"));
+        assert_eq!(f(&["Aptos"]).unwrap(), "Aptos ist auf diesem Computer nicht installiert. Der Text erscheint in einer ähnlichen Schrift.");
+        assert!(f(&["Aptos", "Sora"]).unwrap().starts_with("Aptos und Sora sind auf"));
+        assert!(f(&["A", "B", "C"]).unwrap().starts_with("A, B und C sind auf"));
+        assert!(f(&["A", "B", "C", "D", "E"]).unwrap().starts_with("A, B, C und 2 weitere sind auf"));
     }
 }

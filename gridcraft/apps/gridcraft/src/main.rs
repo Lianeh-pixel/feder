@@ -361,7 +361,14 @@ fn main() -> eframe::Result<()> {
     }
     // Feder: like Feder Text, start on the File tab's Home page (recent files and templates)
     // when no file or sample was asked for. Esc or the back arrow shows the blank workbook.
-    if files.is_empty() && sample.is_none() {
+    // Inside the shared Feder app (Linux) the start page is the app's own.
+    if let Some(start) = feder_embed::startup() {
+        if let feder_embed::Startup::Template(id) = start
+            && files.is_empty()
+        {
+            app.run_or_alert("file.new", json!({"sample": id}));
+        }
+    } else if files.is_empty() && sample.is_none() {
         app.open_backstage(gridcraft_ui_egui::backstage::Page::Home);
     }
     // Feder: crash recovery in the settings folder, also on Linux.
@@ -415,7 +422,7 @@ fn main() -> eframe::Result<()> {
     // (no graphics adapter, device or surface) leaves it here for the next attempt.
     let pending = std::cell::Cell::new(Some(app));
     let run = |options: eframe::NativeOptions| {
-        eframe::run_native(
+        feder_embed::run_native(
             "GridCraft",
             options,
             Box::new(|cc| {

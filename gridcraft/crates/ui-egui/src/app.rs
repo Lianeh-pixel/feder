@@ -23,7 +23,7 @@ mod keys;
 mod prefs;
 mod print;
 mod quit;
-mod recovery;
+pub(crate) mod recovery;
 mod view;
 
 impl SheetApp {
@@ -41,6 +41,7 @@ impl SheetApp {
             backstage: None,
             message: None,
             recovery_dir: None,
+            recovery_slot: None,
             last_recovery: 0.0,
             toast: None,
             notice: None,
@@ -174,6 +175,9 @@ impl SheetApp {
     /// Window title, next to the close/autosave state: `ViewportCommand::Title` is valid outside a
     /// pass and a control-channel rename while hidden updates it on return.
     fn update_title(&mut self, ctx: &egui::Context) {
+        if let Some(d) = self.session.active() {
+            feder_embed::show_document(&d.display_title(), d.path.as_deref(), d.is_dirty());
+        }
         // Native windows get theirs from `doc_windows`.
         if self.native_windows {
             return;

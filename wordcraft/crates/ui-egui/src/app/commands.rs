@@ -24,6 +24,19 @@ impl WordApp {
         result
     }
 
+    /// New, Open and Close go to the shared Feder app when this document is part of it. `false`: the
+    /// command is this window's to run.
+    fn hand_to_feder(&self, id: &str, params: &Value) -> bool {
+        let text = |key: &str| params.get(key).and_then(Value::as_str);
+        match id {
+            "file.new" => feder_embed::new_in_feder(text("template")),
+            // Bytes (`data`) are not a file another process could open.
+            "file.open" | "file.newFromTemplate" if params.get("data").is_none() => text("path").is_some_and(feder_embed::open_in_feder),
+            "file.close" if params.get("quit").is_none() => feder_embed::close_document(),
+            _ => false,
+        }
+    }
+
     /// Run a command the user asked for (ribbon, shortcut, Backstage, file drop). New, Open,
     /// Close, Envelopes, Labels and Finish & Merge on a document with unsaved changes first ask
     /// Save / Don't Save / Cancel, and the command runs once that is answered (`ui.saveChanges`).
@@ -31,6 +44,12 @@ impl WordApp {
         // Content controls in documents keep working (developer.toggleCheckBox, …).
         if crate::removed_command(id) && !id.starts_with("developer.") {
             return Err(format!("{id} is not available in Feder Text"));
+        }
+        // Inside the shared Feder app (Linux) every document is an entry of its own in its bar.
+        if self.hand_to_feder(id, &params) {
+            self.ui.backstage = false;
+            self.canvas.want_focus = true;
+            return Ok(json!({}));
         }
         // While Markdown Source is open, Undo and Redo work on its typing, as Ctrl+Z does there.
         if matches!(id, "edit.undo" | "edit.redo") && self.session.md_source.is_some() {

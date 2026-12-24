@@ -174,7 +174,7 @@ pub(super) fn presenter_window(ctx: &egui::Context, show: &mut Show, doc: &std::
                         if button(ui, "Weiter ▶").clicked() {
                             actions.push(show.state.next(doc));
                         }
-                        if button(ui, "◀ Previous").clicked() {
+                        if button(ui, "◀ Zurück").clicked() {
                             actions.push(show.state.prev(doc));
                         }
                     });

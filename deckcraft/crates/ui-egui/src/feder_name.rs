@@ -63,7 +63,8 @@ pub fn start() -> Option<String> {
         && path().is_some()
         && let Ok(mut p) = PROMPT.lock()
     {
-        p.open = true;
+        // In the shared Feder app every document is a process of its own: one question is enough.
+        p.open = feder_embed::first_time("name");
     }
     name
 }

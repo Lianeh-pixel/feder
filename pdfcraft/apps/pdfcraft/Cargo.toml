@@ -25,6 +25,8 @@ pdfcraft-automation = { workspace = true }
 pdfcraft-platform = { workspace = true }
 # wgpu draws; OpenGL (glow) is the fallback when wgpu can't start on an old or unusual GPU or
 # driver (#461, #435, #392), and can be chosen with PDFCRAFT_RENDERER=gl.
+# Feder on Linux: the document as part of the shared app (../../../feder).
+feder-embed = { path = "../../../feder-embed", features = ["child", "glow"] }
 eframe = { workspace = true, features = ["default_fonts", "wgpu", "glow", "accesskit", "wayland", "x11", "persistence", "links", "clipboard"] }
 egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
 serde_json = { workspace = true }

@@ -265,6 +265,8 @@ pub struct SheetApp {
     pub message: Option<(String, String)>,
     /// Feder: where unsaved workbooks are copied for crash recovery (`None`: off).
     pub recovery_dir: Option<std::path::PathBuf>,
+    /// This instance's part of it.
+    pub recovery_slot: Option<app::recovery::Slot>,
     /// When the recovery copies were last written (monotonic ms).
     pub last_recovery: f64,
     pub toast: Option<(String, f64)>,

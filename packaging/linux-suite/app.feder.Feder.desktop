@@ -1,0 +1,28 @@
+[Desktop Entry]
+Type=Application
+Name=Feder
+GenericName=Büroprogramm
+Comment=Texte, Tabellen, Präsentationen und PDFs in einem Fenster
+Exec=feder %F
+TryExec=feder
+Icon=app.feder.Feder
+Terminal=false
+StartupNotify=true
+StartupWMClass=app.feder.Feder
+SingleMainWindow=true
+Categories=Office;WordProcessor;Spreadsheet;Presentation;Viewer;
+Keywords=feder;text;tabelle;präsentation;pdf;brief;dokument;word;excel;powerpoint;office;docx;xlsx;pptx;
+MimeType=application/pdf;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.ms-word.document.macroEnabled.12;application/vnd.openxmlformats-officedocument.wordprocessingml.template;application/vnd.ms-word.template.macroEnabled.12;application/msword;application/msword-template;application/vnd.oasis.opendocument.text;application/rtf;text/rtf;text/markdown;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.ms-excel;application/vnd.ms-excel.sheet.macroEnabled.12;application/vnd.ms-excel.sheet.binary.macroEnabled.12;application/vnd.oasis.opendocument.spreadsheet;text/csv;text/tab-separated-values;application/vnd.openxmlformats-officedocument.presentationml.presentation;application/vnd.openxmlformats-officedocument.presentationml.template;application/vnd.openxmlformats-officedocument.presentationml.slideshow;application/vnd.oasis.opendocument.presentation;application/x-deckcraft;
+Actions=text;tabelle;folie;
+
+[Desktop Action text]
+Name=Leeres Dokument
+Exec=feder --neu text
+
+[Desktop Action tabelle]
+Name=Leere Tabelle
+Exec=feder --neu tabelle
+
+[Desktop Action folie]
+Name=Leere Präsentation
+Exec=feder --neu folie

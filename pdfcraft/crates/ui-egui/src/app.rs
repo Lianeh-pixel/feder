@@ -154,6 +154,10 @@ impl PdfCraftApp {
         // The web page's title is what an embedding host reads to tell which file opened, so it
         // names the file even when the document asks to show its own title.
         let page_title = titled(front.and_then(|i| self.views.get(i)).and_then(|v| self.session.get(v.id)).map(|d| d.name.clone()));
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(d) = front.and_then(|i| self.views.get(i)).and_then(|v| self.session.get(v.id)) {
+            feder_embed::show_document(&d.name, d.path.as_deref(), dirty);
+        }
         if title != self.window_title {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));
             self.window_title = title;

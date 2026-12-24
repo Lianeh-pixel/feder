@@ -9,6 +9,8 @@ description = "DeckCraft egui frontend (PowerPoint-style UI); swappable — noth
 workspace = true
 
 [dependencies]
+# Feder on Linux: hands other documents and the window's Close button to the shared app.
+feder-embed = { path = "../../../feder-embed" }
 deckcraft-geom = { workspace = true }
 deckcraft-color = { workspace = true }
 deckcraft-model = { workspace = true }

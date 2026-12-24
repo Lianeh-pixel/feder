@@ -460,6 +460,8 @@ impl PdfCraftApp {
             "file.save_as" => {
                 self.save_active(ctx, SaveTarget::As);
             }
+            // Inside the shared Feder app (Linux) the document's entry in the bar goes with it.
+            "file.close" if self.views.len() <= 1 && feder_embed::close_document() => {}
             "file.close" => match active {
                 Some(i) => self.request_close_tab(ctx, i),
                 // macOS ⌘W closes the window when no document is open (#869), through the quit guard.

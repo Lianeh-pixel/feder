@@ -389,7 +389,7 @@ fn presenter_navigation_uses_its_own_keyboard_events() {
     harness.key_press(egui::Key::ArrowRight);
     harness.run_steps(2);
     assert!(harness.state().1.ended);
-    harness.get_by_label("◀ Previous").click();
+    harness.get_by_label("◀ Zurück").click();
     harness.run_steps(2);
     assert!(!harness.state().1.ended, "the presenter Previous button also leaves the end screen");
     harness.key_press(egui::Key::Home);

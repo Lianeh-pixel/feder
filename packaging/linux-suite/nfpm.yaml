@@ -13,9 +13,8 @@ vendor: Feder
 homepage: https://github.com/Lianeh-pixel/feder
 license: MIT OR Apache-2.0
 description: |-
-  Feder Office: Feder Text (Textverarbeitung), Feder Tabelle (Tabellenkalkulation),
-  Feder Folie (Präsentationen) und Feder Leser (PDF-Leser, Standardprogramm für PDFs)
-  in einem Paket. Öffnet und speichert Word-, Excel- und PowerPoint-Dateien sowie
+  Feder: Texte, Tabellen, Präsentationen und PDFs in einem Fenster (Feder Text, Feder
+  Tabelle, Feder Folie und Feder Leser), Standardprogramm für diese Dateien. Öffnet und speichert Word-, Excel- und PowerPoint-Dateien sowie
   LibreOffice-Tabellen; enthält ein deutsches Wörterbuch.
 
 # Die Einzelpakete enthalten dieselben Dateien.

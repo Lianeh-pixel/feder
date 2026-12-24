@@ -1,0 +1,35 @@
+# Feder unter Linux: verbindet die vier Programme mit der gemeinsamen App (../feder).
+# Bewusst ohne eigenen Workspace: Jedes Programm baut die Kiste mit seinem eigenen egui-Stand.
+[package]
+name = "feder-embed"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Feder: a document window without a window of its own, shown inside the shared Feder app"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[features]
+# The wire format (used by both sides).
+proto = ["dep:egui", "dep:serde", "dep:serde_json", "dep:bytemuck"]
+# `run_native` for the four programs.
+child = ["proto", "dep:eframe", "dep:rustix", "dep:log"]
+# Set by a program whose eframe has `glow` on: `App::on_exit` then takes a GL context.
+glow = ["eframe?/glow"]
+
+[dependencies]
+log = { version = "0.4", optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+bytemuck = { version = "1", optional = true }
+egui = { version = "0.37", default-features = false, features = ["serde", "bytemuck"], optional = true }
+eframe = { version = "0.37", default-features = false, optional = true }
+rustix = { version = "1", features = ["stdio"], optional = true }
+serde_json = { version = "1", optional = true }
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+eframe = { version = "0.37", default-features = false, optional = true }
+
+[lints.rust]
+unsafe_code = "forbid"
