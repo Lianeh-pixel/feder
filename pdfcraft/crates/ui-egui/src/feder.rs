@@ -1,4 +1,4 @@
-//! Feder Leser: the Feder look of the reader. The ochre band with AutoSpeichern, Save, Undo and Redo, the file name
+//! Feder Leser: the Feder look of the reader. The anthracite band with AutoSpeichern, Save, Undo and Redo, the file name
 //! and the window buttons; the contents panel at the start (the PDF's outline or the reader's own bookmarks); the
 //! floating tool strip at the right of the pages; the page pill at the bottom; reading mode; and saving on its own.
 
@@ -19,29 +19,25 @@ use crate::{Mode, PdfCraftApp, QuickTool};
 /// Feder auf dem Handy, für Stellen ohne Zugriff auf die App (z. B. das Unterschrift-Foto).
 pub static PHONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// Ochre, the app's colour (Feder Text petrol, Feder Tabelle green, Feder Folie raspberry).
-pub(crate) const ACCENT: Color32 = Color32::from_rgb(0x94, 0x70, 0x1a);
-const BAND_TOP: Color32 = Color32::from_rgb(0xa8, 0x82, 0x1f);
-const BAND_BOTTOM: Color32 = Color32::from_rgb(0x83, 0x62, 0x0f);
-const LIGHT: Color32 = Color32::from_rgb(0xf3, 0xec, 0xd6);
-const INK: Color32 = Color32::from_rgb(0x71, 0x54, 0x10);
-const TEXT: Color32 = Color32::from_rgb(0x1c, 0x2a, 0x2c);
-const MUTED: Color32 = Color32::from_rgb(0x5d, 0x6f, 0x71);
-const LINE: Color32 = Color32::from_rgb(0xd5, 0xdf, 0xdf);
-/// The neutral grey behind the pages, the same in reading mode.
-pub(crate) const CANVAS: Color32 = Color32::from_rgb(0xe9, 0xee, 0xee);
+/// Anthracite, the app's colour (Feder Text petrol, Feder Tabelle green, Feder Folie raspberry): the band and the
+/// room behind the pages, the same in reading mode. Only the paper is white.
+pub(crate) const CANVAS: Color32 = Color32::from_rgb(0x1f, 0x2b, 0x2d);
+/// Panels and floating bars, a little lighter than the ground.
+const PANEL: Color32 = Color32::from_rgb(0x2a, 0x38, 0x3b);
+/// A row or button under the pointer, and the row that is chosen.
+const LIGHT: Color32 = Color32::from_rgb(0x3f, 0x4c, 0x4f);
+/// The tile of the tool that is on; its icon is `CANVAS`.
+const ON: Color32 = Color32::from_rgb(0xee, 0xf3, 0xf3);
+const TEXT: Color32 = ON;
+const MUTED: Color32 = Color32::from_rgb(0xa3, 0xb1, 0xb3);
+const LINE: Color32 = Color32::from_rgb(0x43, 0x53, 0x56);
 
-const BLUE: Color32 = Color32::from_rgb(0x2f, 0x6f, 0xd0);
-const GREEN: Color32 = Color32::from_rgb(0x2e, 0x9a, 0x5a);
+/// The ribbon of a bookmark.
 const RED: Color32 = Color32::from_rgb(0xd6, 0x45, 0x45);
-const AMBER: Color32 = Color32::from_rgb(0xd9, 0x9a, 0x00);
-const PURPLE: Color32 = Color32::from_rgb(0x7b, 0x4f, 0xc9);
-const TEAL: Color32 = Color32::from_rgb(0x14, 0x91, 0x9b);
-const DARK: Color32 = Color32::from_rgb(0x2f, 0x3f, 0x41);
 
 /// Width of the contents list.
 pub(crate) const LEFT_W: f32 = 270.0;
-/// Height of the ochre band.
+/// Height of the band.
 pub(crate) const BAND_H: f32 = 46.0;
 /// Seconds without a pointer move before reading mode hides the controls.
 const CALM_AFTER: f64 = 2.5;
@@ -216,17 +212,6 @@ fn doc_key(app: &PdfCraftApp) -> Option<String> {
     Some(doc.path.clone().unwrap_or_else(|| doc.name.clone()))
 }
 
-fn vertical_gradient(ui: &Ui, rect: Rect, top: Color32, bottom: Color32) {
-    let mut mesh = egui::Mesh::default();
-    mesh.colored_vertex(rect.left_top(), top);
-    mesh.colored_vertex(rect.right_top(), top);
-    mesh.colored_vertex(rect.left_bottom(), bottom);
-    mesh.colored_vertex(rect.right_bottom(), bottom);
-    mesh.add_triangle(0, 1, 2);
-    mesh.add_triangle(1, 2, 3);
-    ui.painter().add(egui::Shape::mesh(mesh));
-}
-
 /// An icon of the catalog at `rect`, in `color`.
 fn icon_at(ui: &mut Ui, rect: Rect, name: &'static str, color: Color32) {
     let spec = IconSpec::svg(IconId::new(name)).color(craft::ui::style::StyleColor(color));
@@ -248,7 +233,7 @@ fn band_icon(ui: &mut Ui, rect: Rect, icon: &'static str, label: &str, enabled: 
     resp.on_hover_text(label).clicked() && enabled
 }
 
-/// The ochre band at the top: AutoSpeichern, Save, Undo, Redo; the file name and whether it is saved; the window
+/// The band at the top: AutoSpeichern, Save, Undo, Redo; the file name and whether it is saved; the window
 /// buttons. Pressing and dragging the free band moves the window; a double click maximizes it.
 pub(crate) fn title_bar(app: &mut PdfCraftApp, ui: &mut Ui) {
     if app.feder.phone {
@@ -259,7 +244,7 @@ pub(crate) fn title_bar(app: &mut PdfCraftApp, ui: &mut Ui) {
     let top = ui.max_rect().top();
     let rect = Rect::from_min_max(pos2(full.left(), top), pos2(full.right(), top + BAND_H));
     ui.allocate_rect(Rect::from_min_max(ui.max_rect().left_top(), pos2(ui.max_rect().right(), top + BAND_H)), Sense::hover());
-    vertical_gradient(ui, rect, BAND_TOP, BAND_BOTTOM);
+    ui.painter().rect_filled(rect, 0.0, CANVAS);
 
     // The free band moves the window; widgets drawn after it take their own clicks.
     let host = WindowHost::of(&ctx);
@@ -295,7 +280,7 @@ pub(crate) fn title_bar(app: &mut PdfCraftApp, ui: &mut Ui) {
     let p = ui.painter();
     if on {
         p.rect_filled(switch, CornerRadius::same(8), Color32::WHITE);
-        p.circle_filled(pos2(switch.right() - 8.0, cy), 4.5, BAND_BOTTOM);
+        p.circle_filled(pos2(switch.right() - 8.0, cy), 4.5, CANVAS);
     } else {
         p.rect_stroke(switch, CornerRadius::same(8), Stroke::new(1.5, Color32::WHITE), egui::StrokeKind::Inside);
         p.circle_filled(pos2(switch.left() + 8.0, cy), 4.5, Color32::WHITE);
@@ -333,26 +318,25 @@ pub(crate) fn title_bar(app: &mut PdfCraftApp, ui: &mut Ui) {
     // The file name in the middle, with whether it is saved.
     if !name.is_empty() {
         let p = ui.painter();
-        let title = p.layout_no_wrap(name, FontId::proportional(15.0), Color32::WHITE);
+        let title = p.layout_no_wrap(name, FontId::new(14.5, egui::FontFamily::Name("semibold".into())), Color32::WHITE);
         let state = if dirty {
             if app.feder.autosave { "Wird gespeichert …" } else { "Nicht gespeichert" }
         } else {
-            "✓ Gespeichert"
+            "Gespeichert"
         };
-        let badge = p.layout_no_wrap(state.to_string(), FontId::proportional(12.0), Color32::WHITE);
-        let total = title.size().x + 10.0 + badge.size().x + 18.0;
+        let quiet = Color32::from_white_alpha(170);
+        let badge = p.layout_no_wrap(state.to_string(), FontId::proportional(13.0), quiet);
+        let total = title.size().x + 10.0 + badge.size().x;
         let mut left = rect.center().x - total / 2.0;
         // Keep clear of the buttons on both sides.
         left = left.max(x + 16.0).min(right - total - 16.0);
         p.galley(pos2(left, cy - title.size().y / 2.0), title.clone(), Color32::WHITE);
-        let pill = Rect::from_min_size(pos2(left + title.size().x + 10.0, cy - 10.0), vec2(badge.size().x + 18.0, 20.0));
-        p.rect_filled(pill, CornerRadius::same(10), Color32::from_white_alpha(46));
-        p.galley(pos2(pill.left() + 9.0, cy - badge.size().y / 2.0), badge, Color32::WHITE);
+        p.galley(pos2(left + title.size().x + 10.0, cy - badge.size().y / 2.0), badge, quiet);
     }
 }
 
 impl PdfCraftApp {
-    /// Feder auf dem Handy: schmale Leiste oben (Zurück, Name, Speichern, Rückgängig, Wiederholen), die Werkzeuge
+    /// Feder auf dem Handy: schmale Leiste oben (Zurück, Name, Rückgängig, Speichern), die Werkzeuge
     /// als Leiste unten, kein Inhaltsverzeichnis am Rand, bis es jemand öffnet.
     pub fn set_phone(&mut self, back: Box<dyn Fn()>, save: Box<dyn Fn()>, host: Box<dyn Fn(&str) -> String>) {
         self.feder.phone = true;
@@ -392,7 +376,7 @@ fn phone_title_bar(app: &mut PdfCraftApp, ui: &mut Ui) {
     ui.allocate_rect(Rect::from_min_max(ui.max_rect().left_top(), pos2(ui.max_rect().right(), top + PHONE_BAND_H)), Sense::hover());
     // The shell may give the title row less height than asked: centre on what is shown.
     let rect = if ui.clip_rect().bottom() > rect.top() + 24.0 / z { Rect::from_min_max(rect.min, pos2(rect.right(), rect.bottom().min(ui.clip_rect().bottom()))) } else { rect };
-    vertical_gradient(ui, rect, BAND_TOP, BAND_BOTTOM);
+    ui.painter().rect_filled(rect, 0.0, CANVAS);
     let cy = rect.center().y;
     let active = app.active_ids();
     let (dirty, can_undo, can_redo, name) = match active.and_then(|(_, id)| app.session.get(id)) {
@@ -408,11 +392,14 @@ fn phone_title_bar(app: &mut PdfCraftApp, ui: &mut Ui) {
     let mut x = rect.right() - 4.0 / z;
     let mut run = None;
     for (icon, label, id, enabled) in [
+        ("save", "Speichern", "file.save", active.is_some()),
         ("redo", "Wiederholen", "edit.redo", can_redo),
         ("undo", "Rückgängig", "edit.undo", can_undo),
-        ("save", "Speichern", "file.save", active.is_some()),
-        ("search", "Suchen", "edit.find", active.is_some()),
     ] {
+        // Wiederholen erscheint erst, wenn es etwas zu wiederholen gibt. Suchen steht unter „Mehr“.
+        if id == "edit.redo" && !enabled {
+            continue;
+        }
         let r = Rect::from_center_size(pos2(x - B / 2.0, cy), vec2(B, B));
         if band_icon(ui, r, icon, label, enabled) {
             run = Some(id);
@@ -422,10 +409,10 @@ fn phone_title_bar(app: &mut PdfCraftApp, ui: &mut Ui) {
     // Name und Speicherstand, zwischen Zurück und den Knöpfen, notfalls gekürzt.
     let left = rect.left() + 10.0 / z + B;
     let width = (x - 6.0 / z - left).max(20.0);
-    let state = if active.is_none() { "" } else if dirty { "Wird gespeichert …" } else { "Automatisch gespeichert" };
+    let state = if active.is_none() { "" } else if dirty { "Wird gespeichert …" } else { "Gespeichert" };
     let p = ui.painter();
-    let fit = |text: String, size: f32| {
-        let mut job = egui::text::LayoutJob::simple_singleline(text, FontId::proportional(size), Color32::WHITE);
+    let fit = |text: String, size: f32, color: Color32| {
+        let mut job = egui::text::LayoutJob::simple_singleline(text, FontId::proportional(size), color);
         if size > 15.0 / z {
             job.sections[0].format.font_id = FontId::new(size, egui::FontFamily::Name("semibold".into()));
         }
@@ -433,13 +420,16 @@ fn phone_title_bar(app: &mut PdfCraftApp, ui: &mut Ui) {
         p.layout_job(job)
     };
     // So groß wie in Text, Tabelle und Präsentation, soweit die Leiste es zulässt.
-    let title = fit(name, 19.0 / z);
-    let sub = fit(state.to_string(), 13.0 / z);
+    let title = fit(name, 19.0 / z, Color32::WHITE);
+    let sub = fit(state.to_string(), 13.0 / z, MUTED);
     let h = title.size().y + sub.size().y;
     let y = cy - h / 2.0;
     let th = title.size().y;
-    p.galley(pos2(left, y), title, Color32::WHITE);
-    p.galley(pos2(left, y + th), sub, Color32::from_white_alpha(0xD8));
+    // In der Mitte des Bildschirms, solange der Name dort Platz hat, sonst zwischen den Knöpfen.
+    let centre = |w: f32| (rect.center().x - w / 2.0).min(left + width - w).max(left);
+    let (title_x, sub_x) = (centre(title.size().x), centre(sub.size().x));
+    p.galley(pos2(title_x, y), title, Color32::WHITE);
+    p.galley(pos2(sub_x, y + th), sub, MUTED);
     // Antippen des Namens öffnet die Datei-Seite.
     let name_rect = Rect::from_min_max(pos2(left, rect.top()), pos2(left + width, rect.bottom()));
     if active.is_some() && ui.interact(name_rect, Id::unique("feder-phone-title"), Sense::click()).clicked() {
@@ -532,23 +522,26 @@ pub(crate) fn left_visible(app: &mut PdfCraftApp, ctx: &egui::Context) -> bool {
 /// The left panel: Inhalt (the PDF's outline) or Lesezeichen (the reader's own bookmarks).
 pub(crate) fn left_panel(app: &mut PdfCraftApp, ui: &mut Ui) {
     let rect = ui.max_rect();
-    ui.painter().rect_filled(rect, 0.0, Color32::WHITE);
+    ui.painter().rect_filled(rect, 0.0, PANEL);
     ui.painter().line_segment([rect.right_top(), rect.right_bottom()], Stroke::new(1.0, LINE));
     ui.add_space(12.0);
     // The switch between the two lists.
-    let seg = Rect::from_min_size(pos2(rect.left() + 12.0, ui.cursor().top()), vec2(rect.width() - 24.0, 34.0));
-    ui.allocate_rect(seg, Sense::hover());
-    ui.painter().rect_filled(seg, CornerRadius::same(9), Color32::from_rgb(0xee, 0xf2, 0xf2));
+    let row = Rect::from_min_size(pos2(rect.left() + 20.0, ui.cursor().top()), vec2(rect.width() - 40.0, 30.0));
+    ui.allocate_rect(row, Sense::hover());
+    let mut x = row.left();
     for (i, (tab, label)) in [(LeftTab::Contents, "Inhalt"), (LeftTab::Bookmarks, "Lesezeichen")].into_iter().enumerate() {
-        let half = Rect::from_min_size(pos2(seg.left() + 3.0 + i as f32 * (seg.width() - 6.0) / 2.0, seg.top() + 3.0), vec2((seg.width() - 6.0) / 2.0, 28.0));
-        let resp = ui.interact(half, ui.scope_id().with(("feder-left-tab", i)), Sense::click());
         let on = app.feder.left_tab == tab;
-        if on {
-            ui.painter().rect_filled(half, CornerRadius::same(7), Color32::WHITE);
+        let font = if on { FontId::new(14.0, egui::FontFamily::Name("semibold".into())) } else { FontId::proportional(14.0) };
+        let galley = ui.painter().layout_no_wrap(label.to_string(), font, if on { TEXT } else { MUTED });
+        let r = Rect::from_min_size(pos2(x, row.top()), vec2(galley.size().x, row.height()));
+        x = r.right() + 20.0;
+        let resp = ui.interact(r.expand2(vec2(8.0, 0.0)), ui.scope_id().with(("feder-left-tab", i)), Sense::click());
+        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, label));
+        let underline = if on { Some(TEXT) } else { resp.hovered().then_some(LINE) };
+        if let Some(color) = underline {
+            ui.painter().rect_filled(Rect::from_min_max(pos2(r.left(), r.bottom() - 2.0), r.right_bottom()), 0.0, color);
         }
-        let font = FontId::proportional(13.0);
-        let color = if on { INK } else { MUTED };
-        ui.painter().text(half.center(), Align2::CENTER_CENTER, label, font, color);
+        ui.painter().galley(pos2(r.left(), r.center().y - galley.size().y / 2.0 - 1.0), galley, TEXT);
         if resp.clicked() {
             app.feder.left_tab = tab;
         }
@@ -588,7 +581,7 @@ fn bookmarks(app: &mut PdfCraftApp, ui: &mut Ui) {
             if mark.page == current {
                 ui.painter().rect_filled(row, CornerRadius::same(7), LIGHT);
             } else if resp.hovered() {
-                ui.painter().rect_filled(row, CornerRadius::same(7), Color32::from_rgb(0xf4, 0xf6, 0xf6));
+                ui.painter().rect_filled(row, CornerRadius::same(7), LINE);
             }
             ui.painter().rect_filled(Rect::from_min_size(row.left_top() + vec2(0.0, 6.0), vec2(3.0, row.height() - 12.0)), 0.0, RED);
             ui.painter().text(row.left_center() + vec2(12.0, 0.0), Align2::LEFT_CENTER, format!("Seite {}", mark.page + 1), FontId::proportional(13.0), MUTED);
@@ -609,11 +602,11 @@ fn bookmarks(app: &mut PdfCraftApp, ui: &mut Ui) {
         let label = if has { "Lesezeichen entfernen" } else { "+ Lesezeichen für diese Seite" };
         let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width() - 16.0, 36.0), Sense::click());
         let r = r.translate(vec2(8.0, 0.0));
-        ui.painter().rect_stroke(r, CornerRadius::same(8), Stroke::new(1.0, ACCENT), egui::StrokeKind::Inside);
+        ui.painter().rect_stroke(r, CornerRadius::same(8), Stroke::new(1.0, LINE), egui::StrokeKind::Inside);
         if resp.hovered() {
             ui.painter().rect_filled(r.shrink(1.0), CornerRadius::same(8), LIGHT);
         }
-        ui.painter().text(r.center(), Align2::CENTER_CENTER, label, FontId::proportional(13.5), INK);
+        ui.painter().text(r.center(), Align2::CENTER_CENTER, label, FontId::proportional(13.5), TEXT);
         if resp.clicked() {
             toggle_bookmark(app);
         }
@@ -657,11 +650,10 @@ pub(crate) fn toggle_bookmark(app: &mut PdfCraftApp) {
     app.feder.left_tab = LeftTab::Bookmarks;
 }
 
-/// One tool of the strip: its icon, label, colour and what it does.
+/// One tool of the strip: its icon, its name (shown when the pointer rests on it) and what it does.
 struct Tool {
     icon: &'static str,
     label: &'static str,
-    color: Color32,
     action: Action,
 }
 
@@ -674,19 +666,19 @@ enum Action {
 
 const TOOLS: &[&[Tool]] = &[
     &[
-        Tool { icon: "mouse_pointer_2", label: "Auswählen", color: DARK, action: Action::Command("view.select_tool") },
-        Tool { icon: "highlighter", label: "Markieren", color: AMBER, action: Action::Command("comment.highlight") },
-        Tool { icon: "sticky-note", label: "Notiz", color: AMBER, action: Action::Command("comment.note") },
+        Tool { icon: "mouse_pointer_2", label: "Auswählen", action: Action::Command("view.select_tool") },
+        Tool { icon: "highlighter", label: "Markieren", action: Action::Command("comment.highlight") },
+        Tool { icon: "sticky-note", label: "Notiz", action: Action::Command("comment.note") },
     ],
     &[
-        Tool { icon: "type", label: "Ausfüllen", color: BLUE, action: Action::Command("sign.fill.text") },
-        Tool { icon: "signature", label: "Unterschreiben", color: BLUE, action: Action::Command("sign.fill.signature") },
+        Tool { icon: "type", label: "Ausfüllen", action: Action::Command("sign.fill.text") },
+        Tool { icon: "signature", label: "Unterschreiben", action: Action::Command("sign.fill.signature") },
     ],
     &[
-        Tool { icon: "book-open", label: "Lesemodus", color: PURPLE, action: Action::Reading },
-        Tool { icon: "bookmark-plus", label: "Lesezeichen", color: RED, action: Action::Bookmark },
-        Tool { icon: "search", label: "Suchen", color: PURPLE, action: Action::Command("edit.find") },
-        Tool { icon: "printer", label: "Drucken", color: BLUE, action: Action::Command("print.dialog") },
+        Tool { icon: "book-open", label: "Lesemodus", action: Action::Reading },
+        Tool { icon: "bookmark", label: "Lesezeichen", action: Action::Bookmark },
+        Tool { icon: "search", label: "Suchen", action: Action::Command("edit.find") },
+        Tool { icon: "printer", label: "Drucken", action: Action::Command("print.dialog") },
     ],
 ];
 
@@ -748,17 +740,14 @@ pub(crate) fn overlays(app: &mut PdfCraftApp, ctx: &egui::Context, area: Rect) {
 /// Feder auf dem Handy: die Werkzeuge als Leiste unten über den Seiten: Markieren, Notiz, Ausfüllen, Unterschreiben
 /// und „Mehr“. Antippen schaltet ein Werkzeug an, nochmal Antippen wieder aus. Gibt die Höhe der Leiste zurück.
 fn phone_tools(app: &mut PdfCraftApp, ctx: &egui::Context, area: Rect) -> f32 {
-    // Neuer Stil wie Text, Tabelle und Präsentation (Lias Entwurf „Leser im neuen Stil“): ein
-    // Hinweis, was gerade geht, und darunter Knöpfe als Pillen.
-    const H: f32 = 52.0;
-    const CHIP_H: f32 = 34.0;
-    let tools: [(&'static str, Option<Action>, &'static str); 6] = [
-        ("Lesen", Some(Action::Command("view.select_tool")), "Wischen zum Blättern, zwei Finger zum Vergrößern."),
-        ("Markieren", Some(Action::Command("comment.highlight")), "Mit dem Finger über den Text streichen, um ihn gelb zu markieren."),
-        ("Notiz", Some(Action::Command("comment.note")), "Auf die Stelle tippen, an die die Notiz soll."),
-        ("Ausfüllen", Some(Action::Command("sign.fill.text")), "Auf ein Feld oder eine Linie tippen und hineinschreiben."),
-        ("Unterschreiben", Some(Action::Command("sign.fill.signature")), "Auf die Stelle tippen, an die die Unterschrift soll."),
-        ("Mehr", None, ""),
+    const H: f32 = 64.0;
+    let tools: [(&'static str, &'static str, Option<Action>); 6] = [
+        ("Lesen", "book-open", Some(Action::Command("view.select_tool"))),
+        ("Markieren", "highlighter", Some(Action::Command("comment.highlight"))),
+        ("Notiz", "sticky-note", Some(Action::Command("comment.note"))),
+        ("Ausfüllen", "type", Some(Action::Command("sign.fill.text"))),
+        ("Unterschr.", "signature", Some(Action::Command("sign.fill.signature"))),
+        ("Mehr", "more", None),
     ];
     let rect = Rect::from_min_max(pos2(area.left(), area.bottom() - H), area.max);
     let mut run = None;
@@ -766,7 +755,7 @@ fn phone_tools(app: &mut PdfCraftApp, ctx: &egui::Context, area: Rect) -> f32 {
     // Welches Werkzeug an ist; keins = Lesen.
     let active: Vec<bool> = tools
         .iter()
-        .map(|(_, action, _)| match action {
+        .map(|(_, _, action)| match action {
             Some(Action::Command("view.select_tool")) => false,
             Some(a) => tool_active(app, *a),
             None => app.feder.phone_more,
@@ -775,41 +764,36 @@ fn phone_tools(app: &mut PdfCraftApp, ctx: &egui::Context, area: Rect) -> f32 {
     let any = active[1..5].iter().any(|b| *b);
     egui::Area::new(Id::unique("feder-phone-tools")).order(egui::Order::Foreground).fixed_pos(rect.min).show(ctx, |ui| {
         let p = ui.painter();
-        p.rect_filled(rect, CornerRadius::ZERO, Color32::WHITE);
+        p.rect_filled(rect, CornerRadius::ZERO, PANEL);
         p.line_segment([rect.left_top(), rect.right_top()], Stroke::new(1.0, LINE));
         ui.allocate_rect(rect, Sense::hover());
-        let row = Rect::from_min_size(pos2(rect.left() + 10.0, rect.top() + 9.0), vec2(rect.width() - 20.0, CHIP_H));
-        ui.scope_builder(egui::UiBuilder::new().max_rect(row), |ui| {
-            egui::ScrollArea::horizontal().id_salt("feder-phone-tools-row").scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 6.0;
-                    for (i, (label, action, _)) in tools.iter().enumerate() {
-                        let on = if i == 0 { !any && !app.feder.phone_more } else { active[i] };
-                        let font = FontId::proportional(13.5);
-                        let w = ui.fonts_mut(|f| f.layout_no_wrap(label.to_string(), font.clone(), Color32::WHITE).size().x) + 22.0;
-                        let (r, resp) = ui.allocate_exact_size(vec2(w, CHIP_H), Sense::click());
-                        let p = ui.painter();
-                        if on {
-                            p.rect_filled(r, CornerRadius::same(17), ACCENT);
-                        } else {
-                            p.rect_filled(r, CornerRadius::same(17), if resp.is_pointer_button_down_on() { Color32::from_rgb(0xf0, 0xf3, 0xf3) } else { Color32::WHITE });
-                            p.rect_stroke(r, CornerRadius::same(17), Stroke::new(1.0, LINE), egui::StrokeKind::Inside);
-                        }
-                        p.text(r.center(), Align2::CENTER_CENTER, *label, font, if on { Color32::WHITE } else { TEXT });
-                        let l = *label;
-                        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, l));
-                        if resp.clicked() {
-                            match action {
-                                // Ein Werkzeug, das an ist, geht beim zweiten Antippen aus (zurück zum Lesen).
-                                Some(_) if on && i > 0 => run = Some(Action::Command("view.select_tool")),
-                                Some(a) => run = Some(*a),
-                                None => more = true,
-                            }
-                        }
-                    }
-                });
-            });
-        });
+        let w = (rect.width() - 8.0) / tools.len() as f32;
+        for (i, (label, icon, action)) in tools.iter().enumerate() {
+            // Ist „Mehr“ offen, leuchtet nur „Mehr“.
+            let more_open = app.feder.phone_more;
+            let on = if i == 0 { !any && !more_open } else { active[i] && (action.is_none() || !more_open) };
+            let cell = Rect::from_min_size(pos2(rect.left() + 4.0 + i as f32 * w, rect.top()), vec2(w, H));
+            let resp = ui.interact(cell, Id::unique(("feder-phone-tool", i)), Sense::click());
+            let pill = Rect::from_center_size(pos2(cell.center().x, cell.top() + 23.0), vec2(48.0_f32.min(w - 4.0), 29.0));
+            if on {
+                ui.painter().rect_filled(pill, CornerRadius::same(14), ON);
+            } else if resp.is_pointer_button_down_on() {
+                ui.painter().rect_filled(pill, CornerRadius::same(14), LIGHT);
+            }
+            icon_at(ui, Rect::from_center_size(pill.center(), vec2(20.0, 20.0)), icon, if on { CANVAS } else { TEXT });
+            let font = if on { FontId::new(10.5, egui::FontFamily::Name("semibold".into())) } else { FontId::proportional(10.5) };
+            ui.painter().text(pos2(cell.center().x, cell.top() + 47.0), Align2::CENTER_CENTER, *label, font, if on { TEXT } else { MUTED });
+            let name = if *label == "Unterschr." { "Unterschreiben" } else { *label };
+            resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, name));
+            if resp.clicked() {
+                match action {
+                    // Ein Werkzeug, das an ist, geht beim zweiten Antippen aus (zurück zum Lesen).
+                    Some(_) if on && i > 0 => run = Some(Action::Command("view.select_tool")),
+                    Some(a) => run = Some(*a),
+                    None => more = true,
+                }
+            }
+        }
     });
     if more {
         app.feder.phone_more = !app.feder.phone_more;
@@ -848,40 +832,42 @@ fn page_badge(app: &mut PdfCraftApp, ctx: &egui::Context, area: Rect) {
     });
 }
 
-/// Feder auf dem Handy: das Fenster „Mehr“ über der Werkzeugleiste: Suchen, Lesezeichen, Inhalt, Teilen, Drucken.
+/// Feder auf dem Handy: das Fenster „Mehr“ über der Werkzeugleiste: Suchen, Inhalt, Lesezeichen, Teilen, Drucken.
 fn phone_more(app: &mut PdfCraftApp, ctx: &egui::Context, area: Rect, bar: f32) {
     use crate::phone_kit as kit;
-    let k = kit::Kit::new(ACCENT, LIGHT);
-    let h = 2.0 * 74.0 + 34.0;
+    let k = kit::Kit::new(TEXT, LIGHT);
+    const ROW: f32 = 52.0;
+    let items = [("Suchen", "search"), ("Inhalt", "list"), ("Lesezeichen", "bookmark"), ("Teilen", "share-2"), ("Drucken", "printer")];
+    let h = items.len() as f32 * ROW + 32.0;
     let rect = Rect::from_min_max(pos2(area.left(), area.bottom() - bar - h), pos2(area.right(), area.bottom() - bar));
     let mut hit = None;
     // Das Dokument dahinter abdunkeln (Entwurf A „Mehr“-Fenster, wie in Text, Tabelle und Präsentation).
     ctx.layer_painter(egui::LayerId::new(egui::Order::Middle, Id::new("feder-sheet-scrim")))
-        .rect_filled(ctx.content_rect(), CornerRadius::ZERO, Color32::from_rgba_premultiplied(6, 9, 10, 80));
+        .rect_filled(ctx.content_rect(), CornerRadius::ZERO, Color32::from_rgba_unmultiplied(10, 16, 17, 140));
     egui::Area::new(Id::unique("feder-phone-more")).order(egui::Order::Foreground).fixed_pos(rect.min).show(ctx, |ui| {
         ui.set_width(rect.width());
         let p = ui.painter();
-        p.rect_filled(rect.translate(vec2(0.0, -2.0)).expand2(vec2(0.0, 2.0)), CornerRadius { nw: 22, ne: 22, sw: 0, se: 0 }, Color32::from_black_alpha(18));
-        p.rect_filled(rect, CornerRadius { nw: 22, ne: 22, sw: 0, se: 0 }, Color32::from_rgb(0xe9, 0xee, 0xef));
+        p.rect_filled(rect, CornerRadius { nw: 22, ne: 22, sw: 0, se: 0 }, PANEL);
         ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
             if kit::grab(ui, &k) {
                 app.feder.phone_more = false;
             }
-            // Die Symbole kommen aus dem Katalog der App (icon_at braucht eine Ui); die Kacheln zeichnen sie danach.
-            let none = |_: &egui::Painter, _: Rect, _: Color32| {};
-            let items: [(&dyn Fn(&egui::Painter, Rect, Color32), &str, bool); 5] =
-                [(&none, "Suchen", true), (&none, "Lesezeichen", true), (&none, "Inhalt", true), (&none, "Teilen", true), (&none, "Drucken", true)];
             let top = ui.cursor().top();
-            hit = kit::tiles(ui, &k, "leser-more", &items).map(|(i, _)| i);
-            // Symbole in die Kacheln (vier pro Zeile, wie kit::tiles sie legt).
-            let icons = ["search", "bookmark-plus", "book-open", "share-2", "printer"];
-            let row_w = rect.width() - 28.0;
-            let w = (row_w - 3.0 * 8.0) / 4.0;
-            for (i, name) in icons.iter().enumerate() {
-                let (line, col) = (i / 4, i % 4);
-                let x = rect.left() + 14.0 + col as f32 * (w + 8.0) + w / 2.0;
-                let y = top + line as f32 * 74.0 + 24.0;
-                icon_at(ui, Rect::from_center_size(pos2(x, y), vec2(24.0, 24.0)), name, ACCENT);
+            for (i, (label, icon)) in items.iter().enumerate() {
+                let row = Rect::from_min_size(pos2(rect.left() + 14.0, top + i as f32 * ROW), vec2(rect.width() - 28.0, ROW));
+                let resp = ui.interact(row, Id::unique(("feder-phone-more", i)), Sense::click());
+                if resp.is_pointer_button_down_on() {
+                    ui.painter().rect_filled(row, CornerRadius::same(10), LIGHT);
+                }
+                if i > 0 {
+                    ui.painter().line_segment([row.left_top(), row.right_top()], Stroke::new(1.0, LINE));
+                }
+                icon_at(ui, Rect::from_center_size(pos2(row.left() + 20.0, row.center().y), vec2(22.0, 22.0)), icon, TEXT);
+                ui.painter().text(pos2(row.left() + 48.0, row.center().y), Align2::LEFT_CENTER, *label, FontId::proportional(16.0), TEXT);
+                resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, *label));
+                if resp.clicked() {
+                    hit = Some(i);
+                }
             }
         });
     });
@@ -894,12 +880,12 @@ fn phone_more(app: &mut PdfCraftApp, ctx: &egui::Context, area: Rect, bar: f32) 
     match i {
         0 => drop(app.execute(ctx, "edit.find")),
         1 => {
-            app.feder.left_open = !(app.feder.left_open && app.feder.left_tab == LeftTab::Bookmarks);
-            app.feder.left_tab = LeftTab::Bookmarks;
-        }
-        2 => {
             app.feder.left_open = !(app.feder.left_open && app.feder.left_tab == LeftTab::Contents);
             app.feder.left_tab = LeftTab::Contents;
+        }
+        2 => {
+            app.feder.left_open = !(app.feder.left_open && app.feder.left_tab == LeftTab::Bookmarks);
+            app.feder.left_tab = LeftTab::Bookmarks;
         }
         3 => phone_share(app, ctx),
         _ => {
@@ -913,21 +899,21 @@ fn phone_more(app: &mut PdfCraftApp, ctx: &egui::Context, area: Rect, bar: f32) 
 /// Leser hier nur kurz; erst wenn nach ein paar Sekunden nichts kommt, gibt es einen Knopf zum Öffnen.
 pub(crate) fn phone_empty(app: &mut PdfCraftApp, ui: &mut Ui) {
     let rect = ui.max_rect();
-    ui.painter().rect_filled(rect, 0.0, Color32::from_rgb(0xe9, 0xee, 0xee));
+    ui.painter().rect_filled(rect, 0.0, CANVAS);
     let time = ui.ctx().input(|i| i.time);
     if time < 4.0 {
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
         return;
     }
-    let ink = Color32::from_rgb(0x1c, 0x2a, 0x2c);
+    let ink = TEXT;
     let c = rect.center();
     ui.painter().text(pos2(c.x, c.y - 40.0), Align2::CENTER_CENTER, "Kein PDF geöffnet", FontId::proportional(17.0), ink);
     let label = "PDF öffnen";
     let b = Rect::from_center_size(pos2(c.x, c.y + 10.0), vec2(160.0, 44.0));
     let resp = ui.interact(b, Id::unique("feder-phone-open"), Sense::click());
-    let fill = if resp.is_pointer_button_down_on() { Color32::from_rgb(0x83, 0x62, 0x0f) } else { Color32::from_rgb(0x94, 0x70, 0x1a) };
+    let fill = if resp.is_pointer_button_down_on() { MUTED } else { ON };
     ui.painter().rect_filled(b, CornerRadius::same(22), fill);
-    ui.painter().text(b.center(), Align2::CENTER_CENTER, label, FontId::proportional(16.0), Color32::WHITE);
+    ui.painter().text(b.center(), Align2::CENTER_CENTER, label, FontId::proportional(16.0), CANVAS);
     if resp.clicked() {
         phone_host(app, "openFile");
     }
@@ -953,7 +939,7 @@ fn phone_share(app: &mut PdfCraftApp, ctx: &egui::Context) {
 /// Feder auf dem Handy: die Datei-Seite (wie in Text, Tabelle und Präsentation, ohne „Als PDF“).
 fn phone_file_page(app: &mut PdfCraftApp, ctx: &egui::Context) {
     use crate::phone_kit::{self as kit, FileAction};
-    let k = kit::Kit::new(ACCENT, LIGHT);
+    let k = kit::Kit::new(TEXT, LIGHT);
     let place = phone_host(app, "fileInfo");
     let (name, dirty) = match app.active_ids().and_then(|(_, id)| app.session.get(id)) {
         Some(d) => (d.display_name(), d.dirty),
@@ -966,14 +952,7 @@ fn phone_file_page(app: &mut PdfCraftApp, ctx: &egui::Context) {
         ui.set_min_size(full.size());
         ui.scope_builder(egui::UiBuilder::new().max_rect(full), |ui| {
             let band = |p: &egui::Painter, r: Rect| {
-                let mut mesh = egui::Mesh::default();
-                mesh.colored_vertex(r.left_top(), BAND_TOP);
-                mesh.colored_vertex(r.right_top(), BAND_TOP);
-                mesh.colored_vertex(r.left_bottom(), BAND_BOTTOM);
-                mesh.colored_vertex(r.right_bottom(), BAND_BOTTOM);
-                mesh.add_triangle(0, 1, 2);
-                mesh.add_triangle(1, 2, 3);
-                p.add(egui::Shape::mesh(mesh));
+                p.rect_filled(r, 0.0, CANVAS);
             };
             action = kit::file_page(ui, &k, &band, BAND_H, &name, &place, saved, false);
         });
@@ -1005,37 +984,53 @@ fn phone_file_page(app: &mut PdfCraftApp, ctx: &egui::Context) {
     }
 }
 
+/// The soft shadow under a floating bar.
+fn soft_shadow(rect: Rect, radius: u8) -> egui::Shape {
+    egui::Shadow { offset: [0, 3], blur: 14, spread: 0, color: Color32::from_black_alpha(90) }.as_shape(rect, CornerRadius::same(radius)).into()
+}
+
+/// The strip: icons only, in one colour; the tool that is on is a light tile. The name shows on hover.
 fn strip(app: &mut PdfCraftApp, ctx: &egui::Context, area: Rect) {
-    const W: f32 = 96.0;
-    const ROW: f32 = 58.0;
+    const W: f32 = 58.0;
+    const ROW: f32 = 47.0;
     let rows: f32 = TOOLS.iter().map(|g| g.len() as f32).sum();
     let gaps = (TOOLS.len() - 1) as f32;
-    let h = rows * ROW + gaps * 13.0 + 16.0;
-    let rect = Rect::from_min_size(pos2(area.right() - W - 20.0, area.top() + 20.0), vec2(W, h));
+    let h = rows * ROW + gaps * 13.0 + 11.0;
+    // In the middle of the height, or from the top when the window is low.
+    let top = (area.center().y - h / 2.0).max(area.top() + 12.0);
+    let rect = Rect::from_min_size(pos2(area.right() - W - 20.0, top), vec2(W, h));
     let mut run = None;
     egui::Area::new(Id::unique("feder-strip")).order(egui::Order::Foreground).fixed_pos(rect.min).show(ctx, |ui| {
         let p = ui.painter();
-        p.add(egui::Shape::rect_filled(rect.translate(vec2(0.0, 3.0)).expand(2.0), CornerRadius::same(16), Color32::from_black_alpha(22)));
-        p.rect_filled(rect, CornerRadius::same(14), Color32::WHITE);
+        p.add(soft_shadow(rect, 16));
+        p.rect_filled(rect, CornerRadius::same(16), PANEL);
         ui.allocate_rect(rect, Sense::hover());
-        let mut y = rect.top() + 8.0;
+        let mut y = rect.top() + 7.0;
         for (g, group) in TOOLS.iter().enumerate() {
             if g > 0 {
-                ui.painter().line_segment([pos2(rect.left() + 18.0, y + 6.0), pos2(rect.right() - 18.0, y + 6.0)], Stroke::new(1.0, LINE));
+                ui.painter().line_segment([pos2(rect.left() + 16.0, y + 5.0), pos2(rect.right() - 16.0, y + 5.0)], Stroke::new(1.0, LINE));
                 y += 13.0;
             }
             for tool in group.iter() {
-                let r = Rect::from_min_size(pos2(rect.left() + 6.0, y), vec2(W - 12.0, ROW - 4.0));
+                let r = Rect::from_min_size(pos2(rect.left() + 7.0, y), vec2(44.0, 44.0));
                 let resp = ui.interact(r, Id::unique(("feder-tool", tool.label)), Sense::click());
                 let on = tool_active(app, tool.action);
                 if on {
-                    ui.painter().rect_filled(r, CornerRadius::same(9), LIGHT);
+                    ui.painter().rect_filled(r, CornerRadius::same(11), ON);
                 } else if resp.hovered() {
-                    ui.painter().rect_filled(r, CornerRadius::same(9), Color32::from_rgb(0xf4, 0xf6, 0xf6));
+                    ui.painter().rect_filled(r, CornerRadius::same(11), LIGHT);
                 }
-                icon_at(ui, Rect::from_center_size(pos2(r.center().x, r.top() + 18.0), vec2(26.0, 26.0)), tool.icon, tool.color);
-                let font = FontId::proportional(12.5);
-                ui.painter().text(pos2(r.center().x, r.bottom() - 13.0), Align2::CENTER_CENTER, tool.label, font, if on { INK } else { TEXT });
+                icon_at(ui, Rect::from_center_size(r.center(), vec2(22.0, 22.0)), tool.icon, if on { CANVAS } else { TEXT });
+                resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, tool.label));
+                // The name stands left of the strip, so it covers none of the other tools.
+                if resp.hovered() {
+                    let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Tooltip, Id::unique("feder-tool-name")));
+                    let galley = p.layout_no_wrap(tool.label.to_string(), FontId::proportional(13.0), CANVAS);
+                    let size = galley.size() + vec2(22.0, 12.0);
+                    let tip = Rect::from_min_size(pos2(rect.left() - 10.0 - size.x, r.center().y - size.y / 2.0), size);
+                    p.rect_filled(tip, CornerRadius::same(8), ON);
+                    p.galley(tip.min + vec2(11.0, 6.0), galley, CANVAS);
+                }
                 if resp.clicked() {
                     run = Some(tool.action);
                 }
@@ -1069,10 +1064,19 @@ fn page_pill(app: &mut PdfCraftApp, ctx: &egui::Context, area: Rect) {
     let Some(view) = app.views.get(index) else { return };
     let (current, count) = (view.current(), view.page_count());
     let two = app.feder.reading;
-    let pages = if two && current + 1 < count && !(current == 0 && view.view.cover) {
-        format!("{}–{} / {}", current + 1, current + 2, count)
+    // Reading mode names both pages of the spread; with a title page the pairs are 2–3, 4–5 …
+    let cover = view.view.cover;
+    let first = if !two || current == 0 {
+        current
+    } else if cover {
+        (current - 1) / 2 * 2 + 1
     } else {
-        format!("{} / {}", current + 1, count)
+        current / 2 * 2
+    };
+    let pages = if two && first + 1 < count && !(first == 0 && cover) {
+        format!("{}–{} / {}", first + 1, first + 2, count)
+    } else {
+        format!("{} / {}", first + 1, count)
     };
     let zoom = format!("{:.0} %", view.zoom() * 100.0);
     // Auf schmalen Bildschirmen (Handy) rückt alles enger zusammen.
@@ -1082,29 +1086,29 @@ fn page_pill(app: &mut PdfCraftApp, ctx: &egui::Context, area: Rect) {
     let mut run = None;
     egui::Area::new(Id::unique("feder-pill")).order(egui::Order::Foreground).fixed_pos(rect.min).show(ctx, |ui| {
         let p = ui.painter();
-        p.rect_filled(rect.translate(vec2(0.0, 3.0)).expand(2.0), CornerRadius::same(24), Color32::from_black_alpha(22));
-        p.rect_filled(rect, CornerRadius::same(22), Color32::WHITE);
+        p.add(soft_shadow(rect, 22));
+        p.rect_filled(rect, CornerRadius::same(22), PANEL);
         ui.allocate_rect(rect, Sense::hover());
         let cy = rect.center().y;
-        let mut button = |ui: &mut Ui, x: f32, icon: &'static str, label: &str, color: Color32, id: &'static str| {
+        let mut button = |ui: &mut Ui, x: f32, icon: &'static str, label: &str, id: &'static str| {
             let r = Rect::from_center_size(pos2(x, cy), vec2(32.0, 32.0));
             let resp = ui.interact(r, Id::unique(("feder-pill", id)), Sense::click());
             if resp.hovered() {
-                ui.painter().rect_filled(r, CornerRadius::same(16), Color32::from_rgb(0xf0, 0xf3, 0xf3));
+                ui.painter().rect_filled(r, CornerRadius::same(16), LIGHT);
             }
-            icon_at(ui, r.shrink(5.0), icon, color);
+            icon_at(ui, r.shrink(6.0), icon, TEXT);
             if resp.on_hover_text(label).clicked() {
                 run = Some(id);
             }
         };
         let l = rect.left();
-        button(ui, l + 26.0 * k, "chevron_left", "Vorherige Seite", TEAL, "view.previous_page");
+        button(ui, l + 26.0 * k, "chevron_left", "Vorherige Seite", "view.previous_page");
         ui.painter().text(pos2(l + 92.0 * k, cy), Align2::CENTER_CENTER, &pages, FontId::proportional(14.5), TEXT);
-        button(ui, l + 158.0 * k, "chevron_right", "Nächste Seite", TEAL, "view.next_page");
+        button(ui, l + 158.0 * k, "chevron_right", "Nächste Seite", "view.next_page");
         ui.painter().line_segment([pos2(l + 184.0 * k, cy - 12.0), pos2(l + 184.0 * k, cy + 12.0)], Stroke::new(1.0, LINE));
-        button(ui, l + 208.0 * k, "zoom_out", "Verkleinern", BLUE, "view.zoom.out");
+        button(ui, l + 208.0 * k, "minus", "Verkleinern", "view.zoom.out");
         ui.painter().text(pos2(l + 254.0 * k, cy), Align2::CENTER_CENTER, &zoom, FontId::proportional(14.5), TEXT);
-        button(ui, l + 300.0 * k, "zoom_in", "Vergrößern", BLUE, "view.zoom.in");
+        button(ui, l + 300.0 * k, "plus", "Vergrößern", "view.zoom.in");
     });
     if let Some(id) = run {
         app.execute(ctx, id);
@@ -1239,7 +1243,7 @@ pub(crate) fn autosave(app: &mut PdfCraftApp, ctx: &egui::Context) {
     }
 }
 
-/// The Feder theme: ochre on the neutral greys of the other Feder apps, light only.
+/// The Feder theme: anthracite, always dark; the paper stays white.
 pub(crate) fn theme() -> Option<std::sync::Arc<craft::theme::ThemeDef>> {
     static THEME: std::sync::OnceLock<Option<std::sync::Arc<craft::theme::ThemeDef>>> = std::sync::OnceLock::new();
     THEME

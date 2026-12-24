@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="4 4 273.8 273.8" width="256" height="256">
-<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8821f"/><stop offset="1" stop-color="#83620f"/></linearGradient></defs>
+<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b5e62"/><stop offset="1" stop-color="#2c3b3e"/></linearGradient></defs>
 <path d="M52.5 10.0H171.5L211.5 50.0V238.0Q211.5 246.0 203.5 246.0H52.5Q44.5 246.0 44.5 238.0V18.0Q44.5 10.0 52.5 10.0Z" transform="translate(0 5)" fill="#0b2a2c" opacity="0.06"/>
 <path d="M52.5 10.0H171.5L211.5 50.0V238.0Q211.5 246.0 203.5 246.0H52.5Q44.5 246.0 44.5 238.0V18.0Q44.5 10.0 52.5 10.0Z" transform="translate(0 3)" fill="#0b2a2c" opacity="0.07"/>
 <path d="M52.5 10.0H171.5L211.5 50.0V238.0Q211.5 246.0 203.5 246.0H52.5Q44.5 246.0 44.5 238.0V18.0Q44.5 10.0 52.5 10.0Z" transform="translate(0 1.5)" fill="#0b2a2c" opacity="0.08"/>
 <path d="M52.5 10.0H171.5L211.5 50.0V238.0Q211.5 246.0 203.5 246.0H52.5Q44.5 246.0 44.5 238.0V18.0Q44.5 10.0 52.5 10.0Z" fill="#fff" stroke="#d5dfdf" stroke-width="1.5"/>
-<path d="M171.5 10.0V44.0Q171.5 50.0 177.5 50.0H211.5Z" fill="#a8821f"/>
-<rect x="71.22" y="54.0" width="56.78" height="11" rx="5.5" fill="#94721a"/>
-<rect x="71.22" y="80.0" width="113.56" height="34" rx="5" fill="#f4ecd6"/>
-<rect x="71.22" y="124.0" width="113.56" height="6" rx="3" fill="#94721a" opacity=".42"/>
-<rect x="71.22" y="138.0" width="102.20400000000001" height="6" rx="3" fill="#94721a" opacity=".42"/>
-<rect x="71.22" y="152.0" width="113.56" height="6" rx="3" fill="#94721a" opacity=".42"/>
-<rect x="71.22" y="166.0" width="68.136" height="6" rx="3" fill="#94721a" opacity=".42"/>
+<path d="M171.5 10.0V44.0Q171.5 50.0 177.5 50.0H211.5Z" fill="#4b5e62"/>
+<rect x="71.22" y="54.0" width="56.78" height="11" rx="5.5" fill="#3b4c50"/>
+<rect x="71.22" y="80.0" width="113.56" height="34" rx="5" fill="#e3e9e9"/>
+<rect x="71.22" y="124.0" width="113.56" height="6" rx="3" fill="#3b4c50" opacity=".42"/>
+<rect x="71.22" y="138.0" width="102.20400000000001" height="6" rx="3" fill="#3b4c50" opacity=".42"/>
+<rect x="71.22" y="152.0" width="113.56" height="6" rx="3" fill="#3b4c50" opacity=".42"/>
+<rect x="71.22" y="166.0" width="68.136" height="6" rx="3" fill="#3b4c50" opacity=".42"/>
 <g transform="translate(167.3 201.8) scale(0.1328125)">
 <rect x="0" y="16" width="512" height="512" rx="120" fill="#0b2a2c" opacity=".18"/>
 <rect width="512" height="512" rx="120" fill="url(#b)"/>

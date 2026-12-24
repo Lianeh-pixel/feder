@@ -4,7 +4,7 @@
 # Windows: <name>-dokument.ico, Linux: hicolor/<größe>/mimetypes/<name>-dokument.png.
 # Für 16/20/24 Pixel gibt es eine vereinfachte Fassung ohne App-Symbol, damit es scharf bleibt.
 # Braucht: pip install cairosvg pillow
-#   python3 packaging/feder-dateisymbole.py .
+#   python3 packaging/feder-dateisymbole.py . [feder-leser …]
 import cairosvg, io, os, re, sys
 from PIL import Image
 
@@ -19,7 +19,7 @@ APPS = {
                       '<rect x="132" y="132" width="248" height="248" rx="28"/><path d="M132 215h248M132 298h248M215 132v248"/>'),
     'feder-folie': ('#a8324f', '#c2425f', '#9c2f4a', '#f7e3e8', True,
                     '<rect x="116" y="140" width="280" height="190" rx="26"/><path d="M256 330v52M196 382h120"/><path d="M170 280l52-52 36 36 70-70"/>'),
-    'feder-leser': ('#94721a', '#a8821f', '#83620f', '#f4ecd6', False,
+    'feder-leser': ('#3b4c50', '#4b5e62', '#2c3b3e', '#e3e9e9', False,
                     '<path d="M256 172c-38-28-86-36-136-30v214c50-6 98 2 136 30 38-28 86-36 136-30V142c-50-6-98 2-136 30z"/><path d="M256 172v214"/>'),
 }
 
@@ -173,7 +173,7 @@ def png(s, size):
 
 
 os.makedirs(OUT, exist_ok=True)
-for app in APPS:
+for app in sys.argv[2:] or APPS:
     full, small = svg_full(app), svg_small(app)
     open(os.path.join(OUT, f'{app}-dokument.svg'), 'w').write(full)
     open(os.path.join(OUT, f'{app}-dokument-klein.svg'), 'w').write(small)
