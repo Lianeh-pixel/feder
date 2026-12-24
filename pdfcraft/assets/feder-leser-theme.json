@@ -4,52 +4,55 @@
   "id": "feder.leser",
   "name": "Feder Leser",
   "version": 1,
-  "variants": "light",
+  "variants": "dark",
   "contrast_intent": "standard",
   "seeds": {
-    "accent": "#94701a",
-    "neutral": "#1c2a2c",
+    "accent": "#66868d",
+    "neutral": "#1f2b2d",
     "status": {
-      "bad": "#c42b1c",
-      "good": "#2e9a5a",
-      "info": "#2f6fd0",
-      "warn": "#d99a00"
+      "bad": "#e0675a",
+      "good": "#5fbf86",
+      "info": "#8fa3a7",
+      "warn": "#e0b040"
     }
   },
   "shape": null,
-  "light": {
-    "accent.solid": "#94701a",
-    "line.border": "#d5dfdf",
-    "line.focus": "#94701a",
-    "state.selected": "#f3ecd6",
-    "surface.background": "#f2f5f5",
-    "surface.panel": "#ffffff",
-    "surface.raised": "#ffffff",
-    "text.muted": "#5d6f71",
-    "text.normal": "#1c2a2c",
-    "text.on_accent": "#ffffff"
-  },
   "apps": {
     "pdfcraft": {
-      "light": {
-        "accent.soft": "#f3ecd6",
-        "accent.solid": "#94701a",
-        "accent.text": "#715410",
-        "line.border": "#d5dfdf",
-        "line.divider": "#e6ecec",
-        "state.hover": "#f4f6f6",
-        "state.pressed": "#e6ecec",
-        "state.selected": "#f3ecd6",
-        "surface.background": "#e9eeee",
-        "surface.canvas": "#e9eeee",
-        "surface.chrome": "#ffffff",
-        "surface.panel": "#ffffff",
-        "surface.raised": "#ffffff",
-        "surface.sunken": "#ffffff",
-        "text.faint": "#5d6f71",
-        "text.muted": "#5d6f71",
-        "text.normal": "#1c2a2c"
+      "dark": {
+        "accent.soft": "#3f4c4f",
+        "accent.solid": "#66868d",
+        "accent.text": "#eef3f3",
+        "line.border": "#435356",
+        "line.divider": "#3a4a4d",
+        "state.hover": "#354447",
+        "state.pressed": "#435356",
+        "state.selected": "#3f4c4f",
+        "surface.background": "#1f2b2d",
+        "surface.canvas": "#1f2b2d",
+        "surface.chrome": "#2a383b",
+        "surface.panel": "#2a383b",
+        "surface.raised": "#2a383b",
+        "surface.sunken": "#243134",
+        "text.faint": "#a3b1b3",
+        "text.muted": "#a3b1b3",
+        "text.normal": "#eef3f3",
+        "status.info.bg": "#2a383b",
+        "status.info.border": "#435356",
+        "status.info.fg": "#eef3f3"
       }
     }
+  },
+  "dark": {
+    "accent.solid": "#66868d",
+    "line.border": "#435356",
+    "line.focus": "#eef3f3",
+    "state.selected": "#3f4c4f",
+    "surface.background": "#1f2b2d",
+    "surface.panel": "#2a383b",
+    "surface.raised": "#2a383b",
+    "text.muted": "#a3b1b3",
+    "text.normal": "#eef3f3",
+    "text.on_accent": "#ffffff"
   }
 }

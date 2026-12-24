@@ -1707,7 +1707,7 @@ pub fn document_area_at(app: &mut PdfCraftApp, index: usize, rect: Rect, ui: &mu
         view,
         doc,
         // Feder Leser's reading mode shows the pages alone.
-        bars::NoticeFlags { show_form_field_reminder: app.show_form_field_reminder && !app.feder.reading, secured: secured && !app.feder.reading, repaired: repaired && !app.feder.reading, lock_offer },
+        bars::NoticeFlags { show_form_field_reminder: app.show_form_field_reminder && !app.feder.reading && !app.feder.phone, secured: secured && !app.feder.reading, repaired: repaired && !app.feder.reading, lock_offer },
         crate::sign_ui::banner(&doc.signatures),
         ui,
     );

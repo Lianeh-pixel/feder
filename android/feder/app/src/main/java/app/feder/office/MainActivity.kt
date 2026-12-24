@@ -945,7 +945,7 @@ class MainActivity : Activity() {
             "text" to 0xFF146F74.toInt(),
             "tabelle" to 0xFF18765A.toInt(),
             "folie" to 0xFF9C2F4A.toInt(),
-            "leser" to 0xFF83620F.toInt(),
+            "leser" to 0xFF1F2B2D.toInt(),
         )
 
         /** Das Programm für eine Datei, nach Endung oder Dateityp. */

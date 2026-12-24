@@ -1,5 +1,6 @@
 //! Feder auf dem Handy: die Bausteine des Fensters „Alle Funktionen“ (▲), in allen Programmen gleich:
 //! Reiter als runde Knöpfe, kleine Überschriften, eine Reihe großer Knöpfe, Kacheln mit Symbol und Namen,
+//! In Feder Leser in Anthrazit wie die Startseite, in den anderen Programmen hell.
 //! Auswahlfelder (Schriftart, Größe) und eine Reihe von Karten (Formatvorlagen, Designs).
 
 use egui::{Align2, Color32, CornerRadius, FontId, Id, Painter, Rect, Sense, Stroke, Ui, pos2, vec2};
@@ -20,10 +21,10 @@ impl Kit {
         Self {
             accent,
             light,
-            text: Color32::from_rgb(0x25, 0x33, 0x35),
-            muted: Color32::from_rgb(0x6b, 0x78, 0x7a),
-            fill: Color32::WHITE,
-            line: Color32::from_rgb(0xd3, 0xdc, 0xdd),
+            text: Color32::from_rgb(0xee, 0xf3, 0xf3),
+            muted: Color32::from_rgb(0xa3, 0xb1, 0xb3),
+            fill: Color32::from_rgb(0x2a, 0x38, 0x3b),
+            line: Color32::from_rgb(0x43, 0x53, 0x56),
         }
     }
 
@@ -455,7 +456,7 @@ pub fn file_page(ui: &mut Ui, kit: &Kit, band: &dyn Fn(&Painter, Rect), top_h: f
     let mut hit = None;
     let full = ui.max_rect();
     let p = ui.painter().clone();
-    p.rect_filled(full, CornerRadius::ZERO, Color32::from_rgb(0xf3, 0xf6, 0xf6));
+    p.rect_filled(full, CornerRadius::ZERO, Color32::from_rgb(0x1f, 0x2b, 0x2d));
     // Die Leiste oben.
     let bar = Rect::from_min_size(full.min, vec2(full.width(), top_h));
     band(&p, bar);
@@ -476,7 +477,7 @@ pub fn file_page(ui: &mut Ui, kit: &Kit, band: &dyn Fn(&Painter, Rect), top_h: f
     let mut y = bar.bottom() + 14.0;
     // Das Dokument: Symbol, Name, Ort, Speicherstand.
     let card = Rect::from_min_size(pos2(x0, y), vec2(w, 84.0));
-    p.rect_filled(card, CornerRadius::same(18), Color32::WHITE);
+    p.rect_filled(card, CornerRadius::same(18), kit.fill);
     let ic = Rect::from_min_size(pos2(card.left() + 16.0, card.center().y - 26.0), vec2(52.0, 52.0));
     p.rect_filled(ic, CornerRadius::same(14), kit.light);
     line_icon(&p, Rect::from_center_size(ic.center(), vec2(28.0, 28.0)), "file", kit.accent);
@@ -494,7 +495,7 @@ pub fn file_page(ui: &mut Ui, kit: &Kit, band: &dyn Fn(&Painter, Rect), top_h: f
         Some(false) => ("Wird gespeichert …", false),
         None => ("Noch nicht gespeichert", false),
     };
-    let state_color = if green { Color32::from_rgb(0x2e, 0x7d, 0x4f) } else { kit.muted };
+    let state_color = if green { Color32::from_rgb(0x7f, 0xc9, 0x9c) } else { kit.muted };
     let mut ty = card.top() + 12.0;
     let th = title.size().y;
     p.galley(pos2(tx, ty), title, kit.text);
@@ -514,15 +515,15 @@ pub fn file_page(ui: &mut Ui, kit: &Kit, band: &dyn Fn(&Painter, Rect), top_h: f
     let mut rows = |y: &mut f32, items: &[(&str, &str, &str, FileAction)]| {
         let rh = 56.0;
         let card = Rect::from_min_size(pos2(x0, *y), vec2(w, rh * items.len() as f32 + 8.0));
-        p.rect_filled(card, CornerRadius::same(18), Color32::WHITE);
+        p.rect_filled(card, CornerRadius::same(18), kit.fill);
         for (i, (icon, label, sub, action)) in items.iter().enumerate() {
             let r = Rect::from_min_size(pos2(card.left(), card.top() + 4.0 + i as f32 * rh), vec2(w, rh));
             let resp = ui.interact(r, Id::new(("feder-file-row", *label)), Sense::click());
             if resp.is_pointer_button_down_on() {
-                p.rect_filled(r.shrink2(vec2(6.0, 2.0)), CornerRadius::same(10), Color32::from_rgb(0xf1, 0xf4, 0xf4));
+                p.rect_filled(r.shrink2(vec2(6.0, 2.0)), CornerRadius::same(10), kit.light);
             }
             if i > 0 {
-                p.line_segment([pos2(r.left() + 20.0, r.top()), pos2(r.right() - 20.0, r.top())], Stroke::new(1.0, Color32::from_rgb(0xee, 0xf2, 0xf2)));
+                p.line_segment([pos2(r.left() + 20.0, r.top()), pos2(r.right() - 20.0, r.top())], Stroke::new(1.0, kit.line));
             }
             line_icon(&p, Rect::from_center_size(pos2(r.left() + 32.0, r.center().y), vec2(23.0, 23.0)), icon, kit.accent);
             let lx = r.left() + 62.0;

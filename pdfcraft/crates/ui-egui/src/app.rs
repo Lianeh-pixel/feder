@@ -623,8 +623,8 @@ impl PdfCraftApp {
         let system = craft::ui::runtime::env::system_text_scale(ctx).unwrap_or(1.0);
         let native = ctx.native_pixels_per_point().unwrap_or(1.0);
         let mut root = RootEnv::new()
-            // Feder Leser is light only, like every Feder app.
-            .mode(craft::theme::ModeChoice::Light)
+            // Feder Leser is always anthracite; only the paper is white.
+            .mode(craft::theme::ModeChoice::Dark)
             .density(craft::theme::Size::Comfortable)
             .direction(direction)
             .scale(Scale::new(crate::ui_scale::zoom(self.ui_scale, system, native)))
