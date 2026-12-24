@@ -189,12 +189,22 @@ pub fn list(dir: &Path) -> Vec<(u64, Value)> {
 /// opened documents' indices. At most [`MAX_REOPEN`] are opened per start, the newest first; the rest
 /// wait for the next one.
 pub fn open(s: &mut Session, dir: &Path) -> Result<Vec<usize>> {
+    open_some(s, dir, MAX_REOPEN)
+}
+
+/// Whether an instance that is no longer running left entries.
+pub fn pending(dir: &Path) -> bool {
+    list(dir).iter().any(|(_, meta)| meta.get("owner").and_then(Value::as_u64).is_none_or(|o| o != instance_id() && !owner_alive(dir, o)))
+}
+
+/// [`open`], but at most `max` entries.
+pub fn open_some(s: &mut Session, dir: &Path, max: usize) -> Result<Vec<usize>> {
     let me = instance_id();
     let mut opened = Vec::new();
     let mut entries = list(dir);
     entries.sort_by_key(|(uid, meta)| std::cmp::Reverse((meta.get("saved").and_then(Value::as_u64).unwrap_or(0), *uid)));
     for (uid, mut meta) in entries {
-        if opened.len() >= MAX_REOPEN {
+        if opened.len() >= max {
             break;
         }
         if s.documents().iter().any(|d| d.uid == uid) {
@@ -221,7 +231,7 @@ pub fn open(s: &mut Session, dir: &Path) -> Result<Vec<usize>> {
         if let Err(e) = write_atomic(&meta_path, meta.to_string().as_bytes()) {
             log::warn!("recovery: {e}");
         }
-        let mut st = DocState::new(d, path, format!("{title} (Recovered)"));
+        let mut st = DocState::new(d, path, format!("{title} (wiederhergestellt)"));
         st.uid = uid;
         // Unsaved: the copy on disk (if any) is older than what was recovered.
         st.saved_doc = std::sync::Arc::new((*st.doc).clone());
@@ -285,7 +295,7 @@ mod tests {
         let st = s2.doc().unwrap();
         assert!(st.is_dirty());
         assert_eq!(st.doc.slides.len(), 2);
-        assert!(st.title().ends_with("(Recovered)"));
+        assert!(st.title().ends_with("(wiederhergestellt)"));
         assert_eq!(list(&dir).len(), 1, "the snapshot stays until it is replaced or saved");
         // A second "crash" before any checkpoint: the presentation is recovered again.
         let mut s3 = Session::new();

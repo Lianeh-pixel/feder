@@ -3502,6 +3502,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b97b65636e5b9ef369943878ac74335ba1c55c1cb6adbf1e2c293c624248d693"
 
 [[package]]
+name = "feder-embed"
+version = "1.0.0"
+dependencies = [
+ "bytemuck",
+ "eframe",
+ "egui",
+ "log",
+ "rustix 1.1.6",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ff"
 version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6193,6 +6206,7 @@ dependencies = [
  "eframe",
  "egui",
  "egui_kittest",
+ "feder-embed",
  "fmv-macos-events",
  "log",
  "pdfcraft-automation",
@@ -6718,6 +6732,7 @@ dependencies = [
  "egui",
  "egui_extras",
  "egui_kittest",
+ "feder-embed",
  "flate2",
  "getrandom 0.4.3",
  "image",

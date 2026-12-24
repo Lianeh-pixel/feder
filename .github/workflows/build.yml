@@ -372,12 +372,24 @@ jobs:
         run: |
           echo 'deb [trusted=yes] https://repo.goreleaser.com/apt/ /' | sudo tee /etc/apt/sources.list.d/goreleaser.list
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends nfpm
+          sudo apt-get install -y --no-install-recommends nfpm libxkbcommon-dev libwayland-dev pkg-config
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: feder
+          key: linux-feder
+      # Das gemeinsame Fenster mit der Leiste links (feder/), in dem die vier Programme laufen.
+      - name: Feder bauen und prüfen
+        working-directory: feder
+        run: |
+          cargo test --release --locked
+          cargo build --release --locked
+          cargo test --release --manifest-path ../feder-embed/Cargo.toml --features proto
       - name: Gemeinsames Paket bauen
         env:
           FEDER_VERSION: 1.0.${{ github.run_number }}
         run: |
-          packaging/linux-suite/build.sh \
+          packaging/linux-suite/build.sh --feder feder/target/release/feder \
             einzeln/feder-text-*-linux-x86_64.tar.gz \
             einzeln/feder-tabelle-*-linux-x86_64.tar.gz \
             einzeln/feder-folie-*-linux-x86_64.tar.gz \

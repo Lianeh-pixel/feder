@@ -23,6 +23,17 @@ impl SheetApp {
         if id.starts_with("file.") || switches_window {
             self.settle_drafts()?;
         }
+        // Inside the shared Feder app (Linux) every workbook is an entry of its own in its bar.
+        let text = |key: &str| params.get(key).and_then(Json::as_str);
+        let handed = match id {
+            "file.new" => feder_embed::new_in_feder(text("sample")),
+            "file.open" if params.get("password").is_none() => text("path").is_some_and(feder_embed::open_in_feder),
+            _ => false,
+        };
+        if handed {
+            self.backstage = None;
+            return Ok(json!({}));
+        }
         if matches!(id, "file.save" | "file.saveAs" | "file.saveBytes") {
             self.store_view_state();
         }

@@ -14,6 +14,8 @@
 //! 3. displays on only one GPU: that GPU;
 //! 4. otherwise (displays on several GPUs, or nothing readable): the discrete GPU, as before.
 
+// The path is spelled out because feder/ uses this file too.
+#[path = "linux_gpu/drm.rs"]
 mod drm;
 
 use drm::DisplayCard;

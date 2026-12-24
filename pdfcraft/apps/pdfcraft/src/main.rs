@@ -429,7 +429,7 @@ fn main() -> eframe::Result {
     let started = Rc::new(Cell::new(false));
     let first = if choice == RendererChoice::Gl { eframe::Renderer::Glow } else { eframe::Renderer::Wgpu };
     startup_stage(startup_time, if choice == RendererChoice::Gl { "initializing OpenGL" } else { "initializing wgpu" });
-    let result = eframe::run_native(
+    let result = feder_embed::run_native(
         app_title(),
         native_options(launch.integrated(), first),
         app_creator(
@@ -448,7 +448,7 @@ fn main() -> eframe::Result {
             // usually still works there, so that's better than quitting.
             log::error!("the GPU renderer (wgpu) didn't start: {e}. Starting with OpenGL instead; set PDFCRAFT_RENDERER=gl to skip wgpu.");
             startup_stage(startup_time, "retrying with OpenGL");
-            eframe::run_native(
+            feder_embed::run_native(
                 app_title(),
                 native_options(launch.integrated(), eframe::Renderer::Glow),
                 app_creator(

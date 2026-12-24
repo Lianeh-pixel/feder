@@ -189,6 +189,8 @@ impl WordApp {
             }
             self.sent_title = title;
         }
+        let path = self.session.path.as_deref().map(std::path::Path::to_string_lossy);
+        feder_embed::show_document(&self.title_stem(), path.as_deref(), self.session.dirty);
         self.sync_full_screen(ctx);
         self.frame_ms = now_ms() - t0;
         // Typing and formatting land here, after `logic` has reported.

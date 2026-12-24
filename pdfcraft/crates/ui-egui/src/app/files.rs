@@ -961,6 +961,10 @@ impl PdfCraftApp {
         display_override: Option<(canvas::PageDisplay, bool)>,
         target_group: Option<(crate::tab_group::TabGroupId, crate::panes::Place)>,
     ) -> OpenOutcome {
+        // Inside the shared Feder app (Linux) a second document is an entry of its own in its bar.
+        if self.active.is_some() && then.is_none() && self.tab_showing(path).is_none() && feder_embed::open_in_feder(path) {
+            return OpenOutcome::Pending;
+        }
         // `manual.pdf#nameddest=Intro`, as a help system starts a PDF reader (#3425): the file,
         // shown at that destination once open. A path that names a file is never split.
         match pdfcraft_engine::open_parameters::split(path, |p| std::path::Path::new(p).is_file()) {

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Ein gemeinsames Linux-Paket "feder-office" für Feder Text, Feder Tabelle, Feder Folie und
-# Feder Leser (.rpm für Fedora, dazu .deb), aus den .tar.gz, die <app>/packaging/linux/package.sh baut.
+# Das Linux-Paket "feder-office" (.rpm für Fedora, dazu .deb): die App "Feder" (feder/), die Feder
+# Text, Feder Tabelle, Feder Folie und Feder Leser in einem Fenster zeigt, und die vier Programme
+# dazu aus den .tar.gz, die <app>/packaging/linux/package.sh baut. Im Startmenü steht nur Feder.
 #
-#   packaging/linux-suite/build.sh <feder-text…tar.gz> <feder-tabelle…tar.gz> <feder-folie…tar.gz> [<feder-leser…tar.gz>] [--out DIR]
+#   packaging/linux-suite/build.sh --feder <feder/target/release/feder> <feder-text…tar.gz> <feder-tabelle…tar.gz> <feder-folie…tar.gz> <feder-leser…tar.gz> [--out DIR]
 #
 # Das deutsche Wörterbuch liegt nur einmal im Paket (/usr/share/feder/woerterbuch); jedes
 # Programm findet es über einen Verweis an seinem gewohnten Ort (/usr/share/<programm>/woerterbuch).
@@ -12,17 +13,20 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 OUT="$PWD/dist"
 TARS=()
+FEDER=
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --out) OUT="$2"; shift 2 ;;
-    -h | --help) sed -n '2,10p' "$0"; exit 0 ;;
+    --feder) FEDER="$2"; shift 2 ;;
+    -h | --help) sed -n '2,11p' "$0"; exit 0 ;;
     *) TARS+=("$1"); shift ;;
   esac
 done
-if [[ ${#TARS[@]} -lt 3 || ${#TARS[@]} -gt 4 ]]; then
-  echo "drei oder vier .tar.gz erwartet (Text, Tabelle, Folie, optional Leser)" >&2
+if [[ ${#TARS[@]} -ne 4 ]]; then
+  echo "vier .tar.gz erwartet (Text, Tabelle, Folie, Leser)" >&2
   exit 2
 fi
+[[ -x "$FEDER" ]] || { echo "--feder: das gebaute Programm feder/target/release/feder fehlt" >&2; exit 2; }
 command -v "${NFPM:-nfpm}" >/dev/null || { echo "nfpm fehlt (https://nfpm.goreleaser.com/install/)" >&2; exit 1; }
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
@@ -53,6 +57,14 @@ done
 
 # Die Kommandozeilen-Werkzeuge (*-cli) braucht das Büropaket nicht; sie machen es nur doppelt so groß.
 rm -f "$STAGE"/usr/bin/*-cli
+
+# Die App Feder. Die vier Programme laufen in ihr, also keine eigenen Einträge und Symbole für sie.
+rm -f "$STAGE"/usr/share/applications/ai.storyteller.* "$STAGE"/usr/share/metainfo/ai.storyteller.*
+find "$STAGE/usr/share/icons" -path '*/apps/ai.storyteller.*' -delete
+install -Dm755 "$FEDER" "$STAGE/usr/bin/feder"
+install -Dm644 "$HERE/app.feder.Feder.desktop" "$STAGE/usr/share/applications/app.feder.Feder.desktop"
+install -Dm644 "$HERE/app.feder.Feder.svg" "$STAGE/usr/share/icons/hicolor/scalable/apps/app.feder.Feder.svg"
+install -Dm644 "$HERE/../../feder/assets/feder-256.png" "$STAGE/usr/share/icons/hicolor/256x256/apps/app.feder.Feder.png"
 
 # Das Wörterbuch einmal, die Programme verweisen darauf.
 DICT=/usr/share/feder/woerterbuch

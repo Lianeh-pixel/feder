@@ -208,7 +208,7 @@ impl View {
         ui.horizontal_wrapped(|ui| {
             ui.heading(&snapshot.elapsed);
             ui.label(format!("Folie {} von {}", snapshot.slide.saturating_add(1), snapshot.total));
-            for (label, name) in [("◀ Previous", "ArrowLeft"), ("Weiter ▶", "ArrowRight")] {
+            for (label, name) in [("◀ Zurück", "ArrowLeft"), ("Weiter ▶", "ArrowRight")] {
                 if ui.button(label).clicked() {
                     commands.push(key(name));
                 }

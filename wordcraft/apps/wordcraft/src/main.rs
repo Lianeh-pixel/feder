@@ -715,7 +715,7 @@ fn main() -> eframe::Result {
     let apple_events = apple_events::AppleEvents::install();
     #[cfg(target_os = "macos")]
     let apple_events = &apple_events;
-    eframe::run_native(
+    feder_embed::run_native(
         "WordCraft",
         options,
         Box::new(move |cc| {
@@ -774,7 +774,15 @@ fn main() -> eframe::Result {
             // Nothing to open (no files, no sample, no control channel driving the editor): start
             // on File › Home, as Word does (#766), unless the Start screen option is off. Files
             // macOS hands over later open on top of it and close it (`apple_events`).
-            if files.is_empty() && other_files.is_empty() && !sample && control_port.is_none() {
+            // Inside the shared Feder app (Linux) the start page is the app's own.
+            if let Some(start) = feder_embed::startup() {
+                if let feder_embed::Startup::Template(id) = start
+                    && files.is_empty()
+                    && let Err(e) = app.run("file.new", serde_json::json!({"template": id}))
+                {
+                    log::warn!("template {id}: {e}");
+                }
+            } else if files.is_empty() && other_files.is_empty() && !sample && control_port.is_none() {
                 app.start_screen();
             }
             // Files given here open in the interface's language (the first frame sets it too late).

@@ -18,6 +18,12 @@ impl SlideApp {
     /// Run a command by id (UI commands here, everything else in the engine). Errors show in the
     /// status bar and are returned.
     pub fn run(&mut self, id: &str, params: Value) -> Result<Value, String> {
+        // Inside the shared Feder app (Linux) every presentation is an entry of its own in its bar.
+        // A new one with a theme only has a form no other process could be asked for by name.
+        if id == "file.new" && params.get("theme").is_none() && feder_embed::new_in_feder(params.get("template").and_then(Value::as_str)) {
+            self.backstage = None;
+            return Ok(json!({}));
+        }
         let r = if UI_COMMANDS.iter().any(|c| c.0 == id) {
             self.run_ui(id, &params)
         } else if id == "file.save" && self.services.host_save.is_some() && params.get("path").is_none() {

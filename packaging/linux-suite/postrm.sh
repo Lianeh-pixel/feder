@@ -1,10 +1,10 @@
 #!/bin/sh
-# Nach dem Entfernen: den PDF-Eintrag von Feder Leser zurücknehmen (nur beim echten Entfernen,
+# Nach dem Entfernen: die Einträge als Standardprogramm zurücknehmen (nur beim echten Entfernen,
 # nicht beim Aktualisieren) und die Zwischenspeicher auffrischen.
 case "$1" in
   0 | remove | purge)
     if [ -f /etc/xdg/mimeapps.list ]; then
-      sed -i '/^application\/pdf=ai\.storyteller\.pdfcraft\.desktop;$/d' /etc/xdg/mimeapps.list || true
+      sed -i '/=app\.feder\.Feder\.desktop;$/d' /etc/xdg/mimeapps.list || true
     fi
     ;;
 esac

@@ -48,6 +48,9 @@ impl eframe::App for App {
         #[cfg(target_os = "macos")]
         apple_events::poll(&self.1, &mut self.0, ctx);
         self.0.logic(ctx);
+        if let Some(d) = self.0.session.active() {
+            feder_embed::show_document(&d.title(), d.path.as_deref(), d.is_dirty());
+        }
     }
     /// Forward native raw input to the wrapped application once per pass.
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
@@ -176,6 +179,29 @@ Usage: deckcraft [--control PORT] [--sample] [--show] [FILE...]
 A PowerPoint Show (.ppsx) given last starts its slide show.
 ";
 
+/// Reopens what a crash left unsaved. Inside the shared Feder app every presentation is an entry of
+/// its own, so one started for it opens one and the others only say that there is something.
+fn recover(app: &mut SlideApp, dir: &std::path::Path) {
+    use deckcraft_engine::recovery;
+    let one = feder_embed::startup() == Some(feder_embed::Startup::Recover);
+    if feder_embed::embedded() && !one {
+        if recovery::pending(dir) {
+            feder_embed::recover_in_feder();
+        }
+        return;
+    }
+    let opened = recovery::open_some(&mut app.session, dir, if one { 1 } else { recovery::MAX_REOPEN }).map_or(0, |o| o.len());
+    match opened {
+        0 if one => feder_embed::nothing_to_recover(),
+        0 => {}
+        1 => app.set_status("Eine nicht gespeicherte Präsentation wurde wiederhergestellt".to_string()),
+        n => app.set_status(format!("{n} nicht gespeicherte Präsentationen wurden wiederhergestellt")),
+    }
+    if one && recovery::pending(dir) {
+        feder_embed::recover_next();
+    }
+}
+
 enum Startup {
     Help,
     Version,
@@ -295,7 +321,7 @@ fn main() -> eframe::Result {
     let apple_events = apple_events::AppleEvents::install();
     #[cfg(target_os = "macos")]
     let apple_events = &apple_events;
-    eframe::run_native(
+    feder_embed::run_native(
         "DeckCraft",
         options,
         Box::new(move |cc| {
@@ -306,6 +332,11 @@ fn main() -> eframe::Result {
             if let Some(window) = cc.winit_window().cloned() {
                 app.services.displays = Some(Box::new(move || display_count(&window)));
             }
+            // In the shared Feder app there is one window, which the show fills: Presenter View would
+            // cover the slides.
+            if feder_embed::embedded() {
+                app.services.displays = Some(Box::new(|| Some(1)));
+            }
             load_prefs(&mut app);
             // Feder: the user name all three apps share (asked once on first start).
             if let Some(name) = deckcraft_ui_egui::feder_name::start() {
@@ -315,10 +346,8 @@ fn main() -> eframe::Result {
             // AutoRecover: reopen what a previous run left unsaved, then keep it current.
             if std::env::var_os("DECKCRAFT_NO_RECOVERY").is_none() {
                 app.session.recovery_dir = deckcraft_engine::recovery::default_dir();
-                if let Ok(v) = app.session.execute("file.recovery.open", &serde_json::json!({}))
-                    && let Some(n) = v.get("opened").and_then(|o| o.as_array()).map(Vec::len).filter(|n| *n > 0)
-                {
-                    app.set_status(format!("Recovered {n} unsaved presentation{} from the last session", if n == 1 { "" } else { "s" }));
+                if let Some(dir) = app.session.recovery_dir.clone() {
+                    recover(&mut app, &dir);
                 }
             }
             app.integrated_titlebar = cfg!(target_os = "macos");
@@ -328,6 +357,19 @@ fn main() -> eframe::Result {
             }
             if sample && let Err(e) = deckcraft_engine::sample::open_sample(&mut app.session) {
                 log::error!("sample: {e}");
+            }
+            // Inside the shared Feder app (Linux): a new presentation, blank or from a template.
+            if let Some(start) = feder_embed::startup()
+                && files.is_empty()
+                && start != feder_embed::Startup::Recover
+            {
+                let params = match start {
+                    feder_embed::Startup::Template(name) => serde_json::json!({"template": name}),
+                    _ => serde_json::json!({}),
+                };
+                if let Err(e) = app.run("file.new", params) {
+                    log::error!("new presentation: {e}");
+                }
             }
             // A .ppsx opened last starts its slide show (#862).
             for (f, e) in app.open_from_system(&files) {

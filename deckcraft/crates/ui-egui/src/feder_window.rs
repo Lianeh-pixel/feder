@@ -63,6 +63,9 @@ pub fn buttons(ui: &mut Ui, h: f32, ink: Color32) -> f32 {
             }
         }
         if resp.on_hover_text(label).clicked() {
+            if kind == "close" && feder_embed::close_window() {
+                continue;
+            }
             let cmd = match kind {
                 "minimize" => egui::ViewportCommand::Minimized(true),
                 "maximize" => egui::ViewportCommand::Maximized(!maximized),

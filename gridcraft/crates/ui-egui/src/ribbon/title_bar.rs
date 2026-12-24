@@ -232,6 +232,7 @@ pub fn window_frame(app: &mut SheetApp, ctx: &egui::Context) {
                     match kind {
                         "minimize" => app.run_or_alert("ui.window.minimize", json!({})),
                         "maximize" => app.run_or_alert("ui.window.maximize", json!({"on": !maximized})),
+                        "close" if feder_embed::close_window() => {}
                         "close" => app.run_or_alert("ui.window.close", json!({})),
                         _ => {}
                     }
