@@ -20,10 +20,10 @@ pub fn about(_app: &mut SlideApp, ui: &mut Ui) {
     ui.vertical_centered(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(64.0, 64.0), Sense::hover());
         paint_logo(ui.painter(), r);
-        ui.label(egui::RichText::new("Feder Folie").font(theme::bold(22.0)));
+        ui.label(egui::RichText::new("Folie").font(theme::bold(22.0)));
         ui.label(egui::RichText::new(version_line()).color(t.text_dim));
         ui.add_space(6.0);
-        ui.label("Feder Folie ist ein freies Präsentationsprogramm.");
+        ui.label("Folie ist ein freies Präsentationsprogramm.");
         ui.add_space(6.0);
         // Feder: the licence notices of the original authors ship as LICENSE files in the program folder.
         ui.label(

@@ -141,7 +141,7 @@ pub const UI_COMMANDS: &[(&str, &str, Option<&str>, &str)] = &[
         Some("Cmd+P"),
         "{layout?, perPage?, slides?, includeHidden?, frame?, paper?: letter|a4|legal|a3, orientation?: portrait|landscape}",
     ),
-    ("app.about", "Über Feder Folie", None, "{}"),
+    ("app.about", "Über Folie", None, "{}"),
     ("app.checkUpdates", "Nach Updates suchen…", None, "{}"),
     ("app.palette", "Befehlspalette", Some("Cmd+Shift+P"), "{}"),
     ("app.preferences", "Voreinstellungen…", Some("Cmd+,"), "{}"),

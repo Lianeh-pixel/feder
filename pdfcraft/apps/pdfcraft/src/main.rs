@@ -86,7 +86,7 @@ fn app_id() -> &'static str {
 }
 
 fn app_title() -> &'static str {
-    if is_nightly() { "Feder Leser Nightly" } else { "Feder Leser" }
+    if is_nightly() { "Leser Nightly" } else { "Leser" }
 }
 
 fn app_icon_png() -> &'static [u8] {
@@ -719,7 +719,7 @@ fn app_creator<'a>(
         {
             app.os_events = Some(apple_events_poll);
         }
-        // First start (or settings from before Units existed): Feder Leser measures in centimetres.
+        // First start (or settings from before Units existed): Leser measures in centimetres.
         app.units = pdfcraft_ui_egui::units::Unit::Centimetres;
         // The system's reopen-windows choice (macOS) starts the preference; a saved choice replaces it.
         app.reopen_last_session = reopen::system_default();

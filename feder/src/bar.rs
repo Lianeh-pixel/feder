@@ -47,7 +47,7 @@ pub fn show(ui: &mut Ui, rect: Rect, open: bool, docs: &[Doc], active: Option<u6
     }
     if open {
         Icon::Feder.paint(ui, pos2(home.left() + 23.0, home.center().y), 34.0, Color32::WHITE);
-        style::text(ui, home.left() + 49.0, home.center().y, "Feder", style::semibold(17.0), Color32::WHITE, 90.0);
+        style::text(ui, home.left() + 49.0, home.center().y, "Office", style::semibold(17.0), Color32::WHITE, 90.0);
     } else {
         Icon::Feder.paint(ui, home.center(), 38.0, Color32::WHITE);
         r.on_hover_ui_at_pointer(|ui| tip(ui, "Startseite"));

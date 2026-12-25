@@ -522,8 +522,8 @@ pub(super) fn font_definitions_impl(
     // script faces: whatever a cell can draw, the formula bar can draw too, even where no script
     // fallback face was found (#349: macOS UI font without Hebrew, cells in Arial with it).
     bind_cell_fallback(&mut fonts, &fallback);
-    // Feder: the interface uses Inter, like Feder Text and Feder Folie (OFL-1.1, the files
-    // Feder Text ships in wordcraft/assets/fonts with their licence).
+    // Feder: the interface uses Inter, like Text and Folie (OFL-1.1, the files
+    // Text ships in wordcraft/assets/fonts with their licence).
     use_feder_inter(&mut fonts);
     // Default proportional text in widgets uses the UI font.
     if let Some(ui) = fonts.families.get(&FontFamily::Name(UI.into())).cloned() {

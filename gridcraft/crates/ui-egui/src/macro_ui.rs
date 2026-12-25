@@ -514,7 +514,7 @@ pub fn macros_dialog(app: &mut SheetApp, ui: &mut Ui, d: &mut Dialog, open: &mut
     if vba {
         ui.add_space(6.0);
         ui.label(
-            egui::RichText::new("Diese Arbeitsmappe hat auch ein VBA-Projekt. Feder Tabelle behält es beim Speichern, führt es aber nicht aus.")
+            egui::RichText::new("Diese Arbeitsmappe hat auch ein VBA-Projekt. Tabelle behält es beim Speichern, führt es aber nicht aus.")
                 .color(t.text_dim),
         );
     }

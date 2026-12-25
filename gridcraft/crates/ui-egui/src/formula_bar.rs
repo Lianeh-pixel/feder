@@ -11,7 +11,7 @@ use crate::icons::{self, Icon};
 use crate::theme::{self, Tokens};
 use egui::Color32;
 
-/// Feder Tabelle: die App-Farbe (kühles Grün) für die Handy-Eingabe.
+/// Tabelle: die App-Farbe (kühles Grün) für die Handy-Eingabe.
 const PHONE_GREEN: Color32 = Color32::from_rgb(0x1d, 0x7a, 0x5f);
 
 /// Lines the formula bar (and the in-cell editor) grows to before it scrolls.
@@ -539,7 +539,7 @@ fn name_box(app: &mut SheetApp, ui: &mut egui::Ui, t: &Tokens) -> Rect {
                     app.run("formulas.defineName", json!({"name": target}))
                 };
                 if let Err(e) = r {
-                    app.message = Some(("Feder Tabelle".into(), crate::clean_error(&e)));
+                    app.message = Some(("Tabelle".into(), crate::clean_error(&e)));
                 }
                 app.grid.ensure_visible = true;
             }

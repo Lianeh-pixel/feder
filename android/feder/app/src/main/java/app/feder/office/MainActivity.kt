@@ -122,7 +122,7 @@ class MainActivity : Activity() {
         page = Page(null).also { pages[START] = it; box.addView(it.web) }
         current = null
         showStart()
-        toast("Feder hat die Programme neu geladen.")
+        toast("Office hat die Programme neu geladen.")
     }
 
     /** Die Seite für `folder` (null = Startseite) holen oder anlegen und zeigen. Gibt zurück, ob sie neu ist. */
@@ -414,7 +414,7 @@ class MainActivity : Activity() {
                 val folder = appFor(name, contentResolver.getType(uri))
                 main.post {
                     if (folder == null) {
-                        toast("Diese Datei kann Feder nicht öffnen: $name")
+                        toast("Diese Datei kann Office nicht öffnen: $name")
                         showStartIfBlank()
                         return@post
                     }
@@ -608,7 +608,7 @@ class MainActivity : Activity() {
 
     private fun printBytes(name: String, bytes: ByteArray) {
         val manager = getSystemService(PRINT_SERVICE) as? android.print.PrintManager ?: return
-        val job = name.ifEmpty { "Feder" }
+        val job = name.ifEmpty { "Office" }
         manager.print(job, object : android.print.PrintDocumentAdapter() {
             override fun onLayout(
                 old: android.print.PrintAttributes?,
@@ -686,7 +686,7 @@ class MainActivity : Activity() {
         }
         if (!readable) {
             forget(uri)
-            toast("Die Datei ist nicht mehr da oder Feder darf sie nicht mehr öffnen.")
+            toast("Die Datei ist nicht mehr da oder Office darf sie nicht mehr öffnen.")
             web.evaluateJavascript("window.federRecent && window.federRecent()", null)
             return
         }
@@ -731,7 +731,7 @@ class MainActivity : Activity() {
         fun setClipboard(text: String) {
             main.post {
                 val cm = getSystemService(android.content.ClipboardManager::class.java)
-                cm?.setPrimaryClip(android.content.ClipData.newPlainText("Feder", text))
+                cm?.setPrimaryClip(android.content.ClipData.newPlainText("Office", text))
             }
         }
 

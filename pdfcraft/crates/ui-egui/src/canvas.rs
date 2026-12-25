@@ -1706,7 +1706,7 @@ pub fn document_area_at(app: &mut PdfCraftApp, index: usize, rect: Rect, ui: &mu
     let notice = notices(
         view,
         doc,
-        // Feder Leser's reading mode shows the pages alone.
+        // Leser's reading mode shows the pages alone.
         bars::NoticeFlags { show_form_field_reminder: app.show_form_field_reminder && !app.feder.reading && !app.feder.phone, secured: secured && !app.feder.reading, repaired: repaired && !app.feder.reading, lock_offer },
         crate::sign_ui::banner(&doc.signatures),
         ui,

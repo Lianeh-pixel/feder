@@ -22,7 +22,7 @@ mod tools;
 
 pub use bookmarks::BmAction;
 
-/// Feder Leser's contents list: the PDF's outline, and a click on an entry goes there.
+/// Leser's contents list: the PDF's outline, and a click on an entry goes there.
 pub(crate) fn outline_body(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     let Some((index, id)) = app.active_ids() else { return };

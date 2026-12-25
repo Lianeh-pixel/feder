@@ -5,7 +5,7 @@ use std::sync::Arc;
 use egui::{Align2, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Rect, Stroke, Visuals};
 
 /// WordCraft's app colour (and its darker ink for text on light backgrounds).
-/// Feder Text: Petrol (Entwurf C "Farbband").
+/// Text: Petrol (Entwurf C "Farbband").
 pub const APP_COLOR: Color32 = Color32::from_rgb(0x17, 0x79, 0x7E);
 pub const APP_INK: Color32 = Color32::from_rgb(0x14, 0x6F, 0x74);
 /// Feder "Farbband": the coloured head (title bar and tabs), a vertical gradient from top to bottom.

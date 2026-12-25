@@ -142,7 +142,7 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     let pinned_tools: Vec<&'static ToolGroup> = app.pinned_tools.iter().filter_map(|id| catalog::group(id)).collect();
     let recommended: Vec<&'static ToolGroup> = RECOMMENDED.iter().filter(|id| !app.is_tool_pinned(id)).filter_map(|id| catalog::group(id)).collect();
     // Embedded mode (#2490) leaves the community card out, as closing it does.
-    // Feder Leser: no community card, no tool tiles; open a PDF or pick a recent one.
+    // Leser: no community card, no tool tiles; open a PDF or pick a recent one.
     let community_card = false;
     let _ = (&pinned_tools, &recommended);
     let asked = RefCell::new(Vec::new());
@@ -160,7 +160,7 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         .pinned_title(tl!("Folders").to_string())
         .drop_hint("PDFs, die du öffnest, erscheinen hier. Zieh ein PDF in das Fenster, um es zu öffnen.".to_string())
         .section(StartPlace::BeforeRecent, |ui, _| {
-            let _ = Text::new("Willkommen bei Feder Leser".to_string()).role(TypeRole::Display).show(ui);
+            let _ = Text::new("Willkommen bei Leser".to_string()).role(TypeRole::Display).show(ui);
             let _ = Text::new("PDFs lesen, markieren, ausfüllen und unterschreiben.".to_string()).show(ui);
             if clicked(&Button::new("PDF öffnen …".to_string()).variant(craft::theme::Variant::PRIMARY).icon(IconId::new("folder_open")).show(ui)) {
                 asked.borrow_mut().push(Asked::Open);
@@ -194,9 +194,9 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         })
         .section(StartPlace::AfterSections, |ui, _| {
             let _ = Text::new("DATENSCHUTZ".to_string()).role(TypeRole::Label).show(ui);
-            let _ = Text::new("Feder Leser arbeitet ohne Internet: keine Datenübertragung, kein Konto.".to_string()).show(ui);
+            let _ = Text::new("Leser arbeitet ohne Internet: keine Datenübertragung, kein Konto.".to_string()).show(ui);
         });
-    // Feder Leser keeps the start page to the recent files.
+    // Leser keeps the start page to the recent files.
     #[cfg(not(target_arch = "wasm32"))]
     let _ = &pinned_folders;
     let actions = screen.show(ui).actions;

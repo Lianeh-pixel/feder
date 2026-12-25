@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Feder Leser
+Name=Leser
 GenericName=PDF-Leser
 Comment=PDFs lesen, markieren, ausfüllen und unterschreiben
 Exec=pdfcraft %U

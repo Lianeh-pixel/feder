@@ -42,7 +42,7 @@ pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         // macOS with a right-to-left system language puts the traffic lights at the right: the title bar mirrors
         // with them, Home beside the lights and the tabs reading from the right (production 4448ee940).
         .title_follows_lights(true)
-        // Feder Leser: the anthracite band with AutoSpeichern, the file name and the window buttons.
+        // Leser: the anthracite band with AutoSpeichern, the file name and the window buttons.
         // Auf dem Handy so hoch wie die Leiste es braucht (wie in Text: 56 CSS-Pixel).
         .title(
             Slot::new("title").reveal().size(if app.feder.phone { SlotSize::Content } else { SlotSize::TitleBar }),
@@ -81,7 +81,7 @@ fn window_body(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     });
     let veil = DropVeil::new(tl!("Drop to open the files"));
     let veil = if organize { veil.positional() } else { veil };
-    // Feder Leser's contents list stands at the start of the pages, when there is one to show.
+    // Leser's contents list stands at the start of the pages, when there is one to show.
     let full = ui.max_rect();
     let mut pages = full;
     app.feder.list = egui::Rect::NOTHING;

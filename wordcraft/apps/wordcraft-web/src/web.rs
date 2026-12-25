@@ -674,7 +674,7 @@ const PRINT_FRAME_ID: &str = "wordcraft-print-frame";
 /// document's PDF stays in the page (the last one may still be printing).
 fn print_pdf(bytes: &[u8]) -> Result<(), String> {
     // In der Android-App: der Druckdialog von Android.
-    if feder_android_bytes("printPdf", "Feder Text", bytes) {
+    if feder_android_bytes("printPdf", "Text", bytes) {
         return Ok(());
     }
     let js = |e: wasm_bindgen::JsValue| format!("{e:?}");

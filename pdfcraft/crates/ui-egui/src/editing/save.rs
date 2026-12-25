@@ -516,7 +516,7 @@ impl PdfCraftApp {
             if cfg!(target_arch = "wasm32") {
                 self.notify_fmt("Downloaded {name}", &[("name", &short)]);
             } else if !std::mem::take(&mut self.feder.quiet_save) {
-                // Feder Leser's AutoSpeichern saves without a notice: the band says "Gespeichert".
+                // Leser's AutoSpeichern saves without a notice: the band says "Gespeichert".
                 self.notify_fmt("Saved {name}", &[("name", &short)]);
             }
         }

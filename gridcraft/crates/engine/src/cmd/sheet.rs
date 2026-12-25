@@ -305,7 +305,7 @@ fn check_push_off_sheet(s: &Session, sheet: usize, axis: Axis, at: u32, count: u
         let last = if axis == Axis::Rows { u.end.row } else { u.end.col };
         if last >= at && last as u64 + count as u64 >= limit as u64 {
             return Err(EngineError::Other(
-                "Um Datenverlust zu vermeiden, kann Feder Tabelle keine gefüllten Zellen über den Rand des Tabellenblatts verschieben.".into(),
+                "Um Datenverlust zu vermeiden, kann Tabelle keine gefüllten Zellen über den Rand des Tabellenblatts verschieben.".into(),
             ));
         }
     }
@@ -528,7 +528,7 @@ fn insert_cells(s: &mut Session, p: &Json) -> Result<Json> {
         };
         if sh.cells.iter_range(doomed).any(|(_, x)| x.has_content()) {
             return Err(EngineError::Other(
-                "Um Datenverlust zu vermeiden, kann Feder Tabelle keine gefüllten Zellen über den Rand des Tabellenblatts verschieben.".into(),
+                "Um Datenverlust zu vermeiden, kann Tabelle keine gefüllten Zellen über den Rand des Tabellenblatts verschieben.".into(),
             ));
         }
     }

@@ -359,7 +359,7 @@ fn main() -> eframe::Result<()> {
     for f in &files {
         app.open_path(f);
     }
-    // Feder: like Feder Text, start on the File tab's Home page (recent files and templates)
+    // Feder: like Text, start on the File tab's Home page (recent files and templates)
     // when no file or sample was asked for. Esc or the back arrow shows the blank workbook.
     // Inside the shared Feder app (Linux) the start page is the app's own.
     if let Some(start) = feder_embed::startup() {
@@ -381,7 +381,7 @@ fn main() -> eframe::Result<()> {
     // Feder: Windows too — the window buttons sit on the coloured band instead of a system title bar.
     app.window_controls = cfg!(not(target_os = "macos")) && std::env::var_os("FEDER_SYSTEM_TITLEBAR").is_none();
     let mut viewport = egui::ViewportBuilder::default()
-        .with_title("Feder Tabelle")
+        .with_title("Tabelle")
         .with_inner_size([1440.0, 900.0])
         .with_min_inner_size([640.0, 420.0])
         .with_app_id("ai.storyteller.gridcraft")

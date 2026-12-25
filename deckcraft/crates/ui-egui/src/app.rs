@@ -138,7 +138,7 @@ impl SlideApp {
     }
 
     pub fn set_status(&mut self, msg: impl Into<String>) {
-        self.status = Some((msg.into().replace("DeckCraft", "Feder Folie").replace("ArtCraft", "Feder"), now_ms()));
+        self.status = Some((msg.into().replace("DeckCraft", "Folie").replace("ArtCraft", "Feder"), now_ms()));
     }
 
     /// Turn on the automatic check for a newer release at start-up (desktop shell only; tests and

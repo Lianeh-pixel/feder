@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Das Linux-Paket "feder-office" (.rpm für Fedora, dazu .deb): die App "Feder" (feder/), die Feder
 # Text, Feder Tabelle, Feder Folie und Feder Leser in einem Fenster zeigt, und die vier Programme
-# dazu aus den .tar.gz, die <app>/packaging/linux/package.sh baut. Im Startmenü steht nur Feder.
+# dazu aus den .tar.gz, die <app>/packaging/linux/package.sh baut. Im Startmenü steht nur Office (Paket und App-ID bleiben feder).
 #
 #   packaging/linux-suite/build.sh --feder <feder/target/release/feder> <feder-text…tar.gz> <feder-tabelle…tar.gz> <feder-folie…tar.gz> <feder-leser…tar.gz> [--out DIR]
 #

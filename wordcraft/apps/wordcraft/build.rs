@@ -14,8 +14,8 @@ fn main() {
     }
     let mut res = winresource::WindowsResource::new();
     res.set_icon("../../assets/app-icon/wordcraft.ico")
-        .set("ProductName", "Feder Text")
-        .set("FileDescription", "Feder Text")
+        .set("ProductName", "Text")
+        .set("FileDescription", "Text")
         .set("CompanyName", "Feder")
         .set("LegalCopyright", "Copyright (c) the WordCraft authors. MIT OR Apache-2.0.")
         .set("OriginalFilename", "wordcraft.exe")
