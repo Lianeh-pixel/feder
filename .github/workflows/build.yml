@@ -337,7 +337,7 @@ jobs:
           foreach ($p in @('Feder Text\wordcraft.exe','Feder Tabelle\gridcraft.exe','Feder Folie\deckcraft.exe','Feder Leser\pdfcraft.exe','Feder Text\neu.docx','Feder Leser\dokument.ico','Feder deinstallieren.exe')) {
             if (-not (Test-Path "$ziel\$p")) { throw "Nach der Installation fehlt $p" }
           }
-          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Feder\Feder Text.lnk")) { throw 'Startmenü-Verknüpfung fehlt' }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Feder\Text.lnk")) { throw 'Startmenü-Verknüpfung fehlt' }
           foreach ($e in @('.docx','.xlsx','.pptx')) {
             $n = (Get-ItemProperty "HKCU:\Software\Classes\$e\ShellNew" -ErrorAction SilentlyContinue).FileName
             if (-not $n -or -not (Test-Path $n)) { throw "Explorer-Neu fehlt für $e" }

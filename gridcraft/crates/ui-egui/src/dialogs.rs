@@ -1014,7 +1014,7 @@ impl Dialog {
             "commandSearch" => Dialog::custom("commandSearch", "Befehle suchen", json!({})),
             "agents" => Dialog::custom("agents", "Agentensteuerung", json!({})),
             "about" => {
-                let mut d = Dialog::custom("about", "Info zu Feder Tabelle", json!({}));
+                let mut d = Dialog::custom("about", "Info zu Tabelle", json!({}));
                 d.tab = match p("tab").as_str() {
                     Some(t @ ("Contributors" | "Models")) => t.to_string(),
                     _ => "Über".into(),
@@ -1117,7 +1117,7 @@ impl Dialog {
             "controlQuestion" => return crate::control_ui::open_question(&params),
             "saveCopy" => Dialog::custom("saveCopy", "Kopie speichern", json!({"format": p("format")})),
             "saveChanges" => Dialog::custom("saveChanges", "Änderungen speichern?", json!({"title": p("title"), "quit": p("quit")})),
-            "start" => Dialog::custom("start", "Feder Tabelle", json!({})),
+            "start" => Dialog::custom("start", "Tabelle", json!({})),
             "comments" => {
                 app.grid.pane = None;
                 app.run_or_alert("review.showComments", json!({"on": true}));

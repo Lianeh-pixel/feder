@@ -321,7 +321,7 @@ impl FederSetup {
         p.rect_filled(r, CornerRadius::same(12), app_farbe(i, if dunkel { 0.18 } else { 0.30 }));
         let s = 32.0;
         bild(p, &self.bilder.apps[i], Rect::from_min_size(pos2(r.min.x + 10.0, r.center().y - s / 2.0), vec2(s, s)), 1.0);
-        text(p, pos2(r.min.x + 52.0, r.center().y - 9.0), Align2::LEFT_CENTER, APPS[i].name, halbfett(14.0), WEISS);
+        text(p, pos2(r.min.x + 52.0, r.center().y - 9.0), Align2::LEFT_CENTER, APPS[i].kurz, halbfett(14.0), WEISS);
         text(p, pos2(r.min.x + 52.0, r.center().y + 9.0), Align2::LEFT_CENTER, APPS[i].beschreibung, normal(12.0), gedimmt(0.72));
     }
 
@@ -433,7 +433,7 @@ impl FederSetup {
         ring(&p, m, 64.0, self.angezeigt);
         bild(&p, &self.bilder.apps[st.app], Rect::from_center_size(m, vec2(56.0, 56.0)), 1.0);
         let wort = if self.entfernen_modus() { "wird entfernt" } else { "wird eingerichtet" };
-        text(&p, pos2(B / 2.0, 258.0), Align2::CENTER_CENTER, &format!("{} {wort}", APPS[st.app].name), fett(20.0), WEISS);
+        text(&p, pos2(B / 2.0, 258.0), Align2::CENTER_CENTER, &format!("{} {wort}", APPS[st.app].kurz), fett(20.0), WEISS);
         text(&p, pos2(B / 2.0, 284.0), Align2::CENTER_CENTER, &format!("{} %", (self.angezeigt * 100.0).round() as i32), normal(13.0), gedimmt(0.7));
         let s = 26.0;
         let x0 = B / 2.0 - (4.0 * s + 3.0 * 10.0) / 2.0;

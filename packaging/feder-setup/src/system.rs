@@ -95,7 +95,7 @@ fn installieren_inner(p: &Paket, o: &Optionen, stand: &Geteilt) -> io::Result<()
         if exe.exists() && std::fs::OpenOptions::new().write(true).open(&exe).is_err() {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
-                format!("{} ist noch geöffnet", app.name),
+                format!("{} ist noch geöffnet", app.kurz),
             ));
         }
     }
@@ -158,7 +158,7 @@ fn entfernen_inner(ordner: &Path, stand: &Geteilt) -> io::Result<()> {
         if exe.exists() && std::fs::OpenOptions::new().write(true).open(&exe).is_err() {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
-                format!("{} ist noch geöffnet", app.name),
+                format!("{} ist noch geöffnet", app.kurz),
             ));
         }
     }
@@ -310,12 +310,12 @@ mod windows {
 
     // (ProgId, Beschreibung, App)
     const PROGIDS: &[(&str, &str, &str)] = &[
-        ("FederText.Document", "Feder Textdokument", "Feder Text"),
+        ("FederText.Document", "Textdokument", "Feder Text"),
         ("FederText.OpenDocumentText", "OpenDocument-Text", "Feder Text"),
         ("FederText.RichText", "Rich-Text-Dokument", "Feder Text"),
-        ("FederTabelle.Workbook", "Feder Tabelle", "Feder Tabelle"),
+        ("FederTabelle.Workbook", "Tabelle", "Feder Tabelle"),
         ("FederTabelle.TextData", "Text mit Trennzeichen", "Feder Tabelle"),
-        ("FederFolie.Presentation", "Feder Präsentation", "Feder Folie"),
+        ("FederFolie.Presentation", "Präsentation", "Feder Folie"),
         ("FederLeser.Document", "PDF-Dokument", "Feder Leser"),
     ];
     const BESCHREIBUNG: &[(&str, &str)] = &[
@@ -357,9 +357,12 @@ mod windows {
                 l.set_working_dir(Some(d.join(app.name).display().to_string()));
                 l.create_lnk(ziel).map_err(io::Error::other)
             };
-            lnk(sm.join(format!("{}.lnk", app.name)))?;
+            // Verknüpfungen heißen nur „Text“, „Tabelle“ … (Lia 25.12.); die alten „Feder …“ weg.
+            let _ = std::fs::remove_file(sm.join(format!("{}.lnk", app.name)));
+            lnk(sm.join(format!("{}.lnk", app.kurz)))?;
             if let Some(dt) = &desktop {
-                let ziel = dt.join(format!("{}.lnk", app.name));
+                let _ = std::fs::remove_file(dt.join(format!("{}.lnk", app.name)));
+                let ziel = dt.join(format!("{}.lnk", app.kurz));
                 if o.desktop {
                     lnk(ziel)?;
                 } else {
@@ -395,7 +398,9 @@ mod windows {
         }
         for (app, desc) in BESCHREIBUNG {
             let (k, _) = h.create_subkey(format!("Software\\{app}\\Capabilities"))?;
-            k.set_value("ApplicationName", app)?;
+            // Angezeigt wird nur der kurze Name; der Registry-Pfad bleibt für Updates gleich.
+            let kurz = APPS.iter().find(|a| a.name == *app).map_or(*app, |a| a.kurz);
+            k.set_value("ApplicationName", &kurz)?;
             k.set_value("ApplicationDescription", desc)?;
             let (r, _) = h.create_subkey("Software\\RegisteredApplications")?;
             r.set_value(app, &format!("Software\\{app}\\Capabilities"))?;
@@ -413,7 +418,7 @@ mod windows {
             let (k, _) = h.create_subkey(format!("Software\\Classes\\Applications\\{}\\DefaultIcon", app.exe))?;
             k.set_value("", &format!("\"{}\",0", ico.display()))?;
         }
-        // Explorer „Neu“ (Lia 16.12.): „Feder Textdokument“, „Feder Tabelle“, „Feder Präsentation“.
+        // Explorer „Neu“ (Lia 16.12., gekürzt 25.12.): „Textdokument“, „Tabelle“, „Präsentation“.
         // Windows zeigt „Neu“-Einträge nur für den Standard-Typ der Endung, daher wird Feder
         // Standard-Typ von .docx/.xlsx/.pptx (das Programm von vorher merken wir uns fürs
         // Entfernen). Eine vom Benutzer in Windows bestätigte Wahl (UserChoice) gilt weiter
@@ -448,12 +453,14 @@ mod windows {
         if let Some(sm) = startmenue() {
             for app in APPS {
                 let _ = std::fs::remove_file(sm.join(format!("{}.lnk", app.name)));
+                let _ = std::fs::remove_file(sm.join(format!("{}.lnk", app.kurz)));
             }
             let _ = std::fs::remove_dir(&sm);
         }
         if let Some(dt) = dirs::desktop_dir() {
             for app in APPS {
                 let _ = std::fs::remove_file(dt.join(format!("{}.lnk", app.name)));
+                let _ = std::fs::remove_file(dt.join(format!("{}.lnk", app.kurz)));
             }
         }
         for (ext, id, _, _) in NEU {

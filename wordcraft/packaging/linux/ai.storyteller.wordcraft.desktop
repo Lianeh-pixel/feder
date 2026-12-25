@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Feder Text
+Name=Text
 GenericName=Textverarbeitung
 Comment=Dokumente schreiben und gestalten, Word-Dateien öffnen und speichern
 Exec=wordcraft %F

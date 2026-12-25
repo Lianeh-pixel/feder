@@ -48,7 +48,7 @@ fn title(id: &str) -> &'static str {
         "paragraph" => "Absatz",
         "tabs" => "Tabulatoren",
         "font" => "Schriftart",
-        "about" => "Über Feder Folie",
+        "about" => "Über Folie",
         "preferences" => "Voreinstellungen",
         "autocorrect" => "AutoKorrektur",
         "gridOptions" => "Rasteroptionen",
@@ -70,10 +70,10 @@ fn title(id: &str) -> &'static str {
         "smartart" => "Diagrammgrafik auswählen",
         "bullets" => "Aufzählungszeichen und Nummerierung",
         "action" => "Aktionseinstellungen",
-        "quit" => "Feder Folie",
+        "quit" => "Folie",
         "themeColors" => "Neue Designfarben erstellen",
         "themeFonts" => "Neue Designschriftarten erstellen",
-        _ => "Feder Folie",
+        _ => "Folie",
     }
 }
 

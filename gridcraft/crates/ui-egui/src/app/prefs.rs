@@ -56,7 +56,7 @@ impl SheetApp {
         updates_ui::start(self, true);
         #[cfg(target_arch = "wasm32")]
         {
-            self.message = Some(("Feder Tabelle".into(), "Die Webversion ist immer die neueste Version.".into()));
+            self.message = Some(("Tabelle".into(), "Die Webversion ist immer die neueste Version.".into()));
         }
     }
 

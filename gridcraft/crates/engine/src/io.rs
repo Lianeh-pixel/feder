@@ -56,7 +56,7 @@ pub const PASSWORD_REQUIRED: &str = "is password-protected. Enter its password t
 /// The error for a wrong password contains this.
 pub const WRONG_PASSWORD: &str = "The password is incorrect.";
 /// The first open warning of a workbook decrypted with its password.
-pub const DECRYPTED_NOTICE: &str = "Diese Arbeitsmappe war mit einem Kennwort geschützt. Feder Tabelle speichert sie ohne Kennwort.";
+pub const DECRYPTED_NOTICE: &str = "Diese Arbeitsmappe war mit einem Kennwort geschützt. Tabelle speichert sie ohne Kennwort.";
 
 /// Parses a file's bytes into a workbook. `name` picks the format by extension when the bytes
 /// don't say. An encrypted workbook needs [`open_bytes_with_password`].
@@ -130,7 +130,7 @@ fn decrypt_message(name: &str, e: gridcraft_xlsx::DecryptError) -> String {
         gridcraft_xlsx::DecryptError::WrongPassword => format!("{WRONG_PASSWORD} Check that Caps Lock is off and try again."),
         gridcraft_xlsx::DecryptError::Unsupported(scheme) => {
             format!(
-                "„{name}“ ist mit {scheme} verschlüsselt, das Feder Tabelle noch nicht öffnen kann. Bitte das Kennwort in Excel entfernen und erneut versuchen."
+                "„{name}“ ist mit {scheme} verschlüsselt, das Tabelle noch nicht öffnen kann. Bitte das Kennwort in Excel entfernen und erneut versuchen."
             )
         }
         gridcraft_xlsx::DecryptError::Malformed(detail) => format!("We can't open '{name}': the encrypted file is damaged ({detail})."),
@@ -284,7 +284,7 @@ fn read_plain(name: &str, bytes: &[u8], csv_as_text: bool) -> Result<(Workbook, 
     }
     if sniffed == gridcraft_xlsx::Format::LegacyBinary {
         return Err(EngineError::Other(format!(
-            "„{name}“ ist eine alte Binärdatei, aber keine Excel-Arbeitsmappe. Feder Tabelle kann sie nicht öffnen."
+            "„{name}“ ist eine alte Binärdatei, aber keine Excel-Arbeitsmappe. Tabelle kann sie nicht öffnen."
         )));
     }
     // Content wins over the extension: an ODS or XLSB package is imported as what it is,

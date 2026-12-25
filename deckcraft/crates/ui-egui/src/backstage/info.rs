@@ -4,7 +4,7 @@ use super::{Backstage, Icon, Outcome, Page, RichText, Sense, SlideApp, Tokens, U
 /// Save As and Change File Type: (id for [`SlideApp::export_as`], label, detail).
 pub const SAVE_TYPES: [(&str, &str, &str); 9] = [
     ("pptx", "PowerPoint Presentation (*.pptx)", "Opens in PowerPoint and other presentation apps"),
-    ("deckcraft", "Feder Folie Presentation (*.deckcraft)", "Feder Folie's own format: everything is kept"),
+    ("deckcraft", "Folie Presentation (*.deckcraft)", "Folie's own format: everything is kept"),
     ("pdf", "PDF (*.pdf)", "A fixed copy that keeps its layout on any device"),
     ("outline", "Outline (*.txt)", "The slide titles and bullet text as plain text"),
     ("rtf", "Outline/RTF (*.rtf)", "The slide titles and bullet text for word processors"),
@@ -232,7 +232,7 @@ fn save_tile(ui: &mut Ui, icon: Icon, color: egui::Color32, title: &str, note: &
     ui.painter().rect(
         r,
         8.0,
-        // Feder: the same filled tiles as Feder Text and Feder Tabelle.
+        // Feder: the same filled tiles as Text and Tabelle.
         if hot { band.gamma_multiply(0.10) } else { egui::Color32::from_rgb(0xF0, 0xF4, 0xF4) },
         egui::Stroke::new(1.0, if hot { band } else { egui::Color32::from_rgb(0xD5, 0xDF, 0xDF) }),
         egui::StrokeKind::Inside,
@@ -259,7 +259,7 @@ pub(super) fn about(_app: &mut SlideApp, ui: &mut Ui) {
             ui.horizontal(|ui| {
                 let (r, _) = ui.allocate_exact_size(vec2(40.0, 40.0), Sense::hover());
                 crate::dialogs::paint_logo(ui.painter(), r);
-                ui.label(RichText::new("Feder Folie").font(theme::bold(24.0)).color(t.text));
+                ui.label(RichText::new("Folie").font(theme::bold(24.0)).color(t.text));
             });
             dim(ui, &crate::dialogs::version_line());
             dim(ui, "Open Source unter MIT OR Apache-2.0. Nicht mit Microsoft verbunden.");

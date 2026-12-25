@@ -209,7 +209,7 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                 "formatControl" => crate::control_ui::format_dialog(app, ui, &mut d, &mut open),
                 "controlQuestion" => crate::control_ui::question_dialog(app, ui, &mut d, &mut open),
                 "agents" => {
-                    ui.label("Feder Tabelle lässt sich vollständig von Agenten steuern. Jeder Menüeintrag, jede Schaltfläche und jede Geste ist ein Befehl:");
+                    ui.label("Tabelle lässt sich vollständig von Agenten steuern. Jeder Menüeintrag, jede Schaltfläche und jede Geste ist ein Befehl:");
                     ui.add_space(4.0);
                     ui.monospace("gridcraft --control 7979        # JSON-lines control channel\ngridcraft-cli mcp --connect 7979   # MCP bridged to this window\ngridcraft-cli mcp                   # headless MCP server");
                     ui.add_space(4.0);

@@ -64,7 +64,7 @@ pub fn title_bar(app: &mut SlideApp, ui: &mut Ui) {
             .session
             .active()
             .map(|d| format!("{}{}", d.title(), if dirty { " — Bearbeitet" } else { "" }))
-            .unwrap_or_else(|| "Feder Folie".into());
+            .unwrap_or_else(|| "Folie".into());
         ui.painter().text(rect.center(), Align2::CENTER_CENTER, title, theme::bold(13.5), t.text);
         // Right side.
         let mut right = ui.new_child(
@@ -93,7 +93,7 @@ pub fn title_bar(app: &mut SlideApp, ui: &mut Ui) {
     });
 }
 
-/// Feder: "Automatisch speichern" with a switch, as in Feder Text and Feder Tabelle.
+/// Feder: "Automatisch speichern" with a switch, as in Text and Tabelle.
 fn autosave_switch(app: &mut SlideApp, ui: &mut Ui) {
     let t = Tokens::of(ui);
     let on = app.ui.autosave;

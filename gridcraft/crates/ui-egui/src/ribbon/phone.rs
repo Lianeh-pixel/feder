@@ -61,7 +61,7 @@ fn css_per_point(ctx: &egui::Context) -> f32 {
 enum Face {
     Icon(Icon),
     Text(RichText),
-    /// Ein Strich-Symbol wie in Feder Text (Rückgängig, Wiederholen).
+    /// Ein Strich-Symbol wie in Text (Rückgängig, Wiederholen).
     Line(&'static str),
 }
 

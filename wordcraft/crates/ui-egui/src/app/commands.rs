@@ -43,7 +43,7 @@ impl WordApp {
     pub fn run(&mut self, id: &str, params: Value) -> Result<Value, String> {
         // Content controls in documents keep working (developer.toggleCheckBox, …).
         if crate::removed_command(id) && !id.starts_with("developer.") {
-            return Err(format!("{id} is not available in Feder Text"));
+            return Err(format!("{id} is not available in Text"));
         }
         // Inside the shared Feder app (Linux) every document is an entry of its own in its bar.
         if self.hand_to_feder(id, &params) {

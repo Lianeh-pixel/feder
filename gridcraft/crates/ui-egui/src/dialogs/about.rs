@@ -15,10 +15,10 @@ pub(super) fn about(ui: &mut egui::Ui, d: &mut Dialog) {
         "Contributors" => crate::credits::contributors_ui(ui),
         "Models" => crate::credits::models_ui(ui),
         _ => {
-            ui.heading("Feder Tabelle");
+            ui.heading("Tabelle");
             ui.label(concat!("Feder ", env!("CARGO_PKG_VERSION_MAJOR"), ".", env!("CARGO_PKG_VERSION_MINOR")));
             ui.add_space(4.0);
-            ui.label("Feder Tabelle ist eine freie Tabellenkalkulation.");
+            ui.label("Tabelle ist eine freie Tabellenkalkulation.");
             ui.add_space(4.0);
             // Feder: the licence notices of the original authors ship as LICENSE files in the program folder.
             ui.label(

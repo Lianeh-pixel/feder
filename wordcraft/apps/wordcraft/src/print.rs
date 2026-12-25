@@ -91,7 +91,7 @@ pub fn submit() -> Submit {
                 grayscale: settings.grayscale,
                 grey_pages: false,
                 scaling: craft_print::Scaling::ShrinkToFit,
-                title: "Feder Text-Dokument".into(),
+                title: "Text-Dokument".into(),
                 options,
                 driver_settings: None,
             };
