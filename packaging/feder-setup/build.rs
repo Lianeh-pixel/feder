@@ -11,8 +11,8 @@ fn main() {
         let mut res = winresource::WindowsResource::new();
         res.set_icon("assets/symbole/feder-office.ico")
             .set_manifest_file("feder-setup.manifest")
-            .set("ProductName", "Feder Office")
-            .set("FileDescription", "Feder Office einrichten")
+            .set("ProductName", "Office")
+            .set("FileDescription", "Office einrichten")
             .set("CompanyName", "Feder")
             .set("LegalCopyright", "MIT OR Apache-2.0")
             .set("ProductVersion", &version)

@@ -245,6 +245,7 @@ mod windows {
     use winreg::RegKey;
     use winreg::enums::HKEY_CURRENT_USER;
 
+    // Die Schlüssel behalten den alten Namen, damit Updates die installierte Version finden.
     const UNINST: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Feder Office";
     const EIGEN: &str = "Software\\Feder\\Feder Office";
 
@@ -372,7 +373,7 @@ mod windows {
         let (eigen, _) = h.create_subkey(EIGEN)?;
         eigen.set_value("InstallDir", &d.display().to_string())?;
         let (u, _) = h.create_subkey(UNINST)?;
-        u.set_value("DisplayName", &"Feder Office (Text, Tabelle, Folie, Leser)")?;
+        u.set_value("DisplayName", &"Office (Text, Tabelle, Folie, Leser)")?;
         u.set_value("DisplayVersion", &p.version)?;
         u.set_value("Publisher", &"Feder")?;
         u.set_value("DisplayIcon", &format!("{},0", d.join(DEINSTALLIERER).display()))?;

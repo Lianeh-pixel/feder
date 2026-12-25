@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Feder
+Name=Office
 GenericName=Büroprogramm
 Comment=Texte, Tabellen, Präsentationen und PDFs in einem Fenster
 Exec=feder %F
