@@ -9,7 +9,7 @@ pub struct AudioInfo {
     pub codec: String,
     pub sample_rate: u32,
     pub channels: u16,
-    /// Feder Folie can decode it.
+    /// Folie can decode it.
     pub decodable: bool,
 }
 

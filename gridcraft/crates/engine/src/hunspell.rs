@@ -1,5 +1,5 @@
-//! Feder: Hunspell-format dictionaries (`.aff` + `.dic`), copied from Feder Folie's engine
-//! (deckcraft `spell.rs`), so Feder Tabelle checks German with the dictionary that comes with the app.
+//! Feder: Hunspell-format dictionaries (`.aff` + `.dic`), copied from Folie's engine
+//! (deckcraft `spell.rs`), so Tabelle checks German with the dictionary that comes with the app.
 #![allow(dead_code, unused_imports)]
 
 use std::collections::{HashMap, HashSet};

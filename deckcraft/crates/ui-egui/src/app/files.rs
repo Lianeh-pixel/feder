@@ -123,7 +123,7 @@ fn command_for(purpose: FilePurpose, name: &str, bytes: &[u8]) -> Result<&'stati
         FilePurpose::Open => open_command(name),
         FilePurpose::Infer => infer_command(name, bytes),
     };
-    cmd.ok_or_else(|| format!("{name}: Feder Folie can't open this kind of file"))
+    cmd.ok_or_else(|| format!("{name}: Folie can't open this kind of file"))
 }
 
 impl SlideApp {
@@ -203,7 +203,7 @@ impl SlideApp {
             "deckcraft" => ("deckcraft", "deckcraft", false),
             "gif" => ("gif", "gif", false),
             other => {
-                self.set_status(format!("Feder Folie kann nicht als „{other}“ speichern"));
+                self.set_status(format!("Folie kann nicht als „{other}“ speichern"));
                 return false;
             }
         };

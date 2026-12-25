@@ -1207,7 +1207,7 @@ fn about_dialog(ui: &mut Ui, d: &mut Dialog) -> bool {
             ui.label(egui::RichText::new(tl!("WordCraft")).font(semibold(22.0)));
             let build = option_env!("WORDCRAFT_BUILD_SHA").map(|s| s.get(..8).unwrap_or(s)).unwrap_or(tl!("development build"));
             ui.label(format!("{} ({build})", concat!("Feder ", env!("CARGO_PKG_VERSION_MAJOR"), ".", env!("CARGO_PKG_VERSION_MINOR"))));
-            ui.label("Feder Text ist ein freies Textverarbeitungsprogramm.");
+            ui.label("Text ist ein freies Textverarbeitungsprogramm.");
             ui.add_space(6.0);
             // Feder: the licence notices of the original authors ship as LICENSE files in the program folder.
             ui.label(

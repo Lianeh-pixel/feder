@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Feder Folie
+Name=Folie
 GenericName=Präsentation
 Comment=Präsentationen erstellen und vorführen, PowerPoint-Dateien öffnen und speichern
 Exec=deckcraft %F

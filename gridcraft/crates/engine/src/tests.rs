@@ -2322,7 +2322,7 @@ fn inserting_a_column_next_to_far_right_data_names_gridcraft_in_the_refusal() {
     let mut sess = s();
     sess.execute("cell.set", json!({"cell": "XFD1", "input": "2"})).unwrap();
     let e = sess.execute("home.insertColumns", json!({"cols": "A:A"})).unwrap_err();
-    assert!(e.to_string().contains("Feder Tabelle keine gefüllten Zellen"), "{e}");
+    assert!(e.to_string().contains("Tabelle keine gefüllten Zellen"), "{e}");
     assert!(!e.to_string().contains("Excel"), "{e}");
 }
 
@@ -2334,7 +2334,7 @@ fn inserting_cells_refuses_to_push_values_off_the_sheet() {
         sess.execute("cell.set", json!({"cell": edge, "input": "2"})).unwrap();
         let e = sess.execute("home.insertCells", json!({"range": "A1", "shift": shift})).unwrap_err();
         assert!(e.to_string().contains("Datenverlust"), "{e}");
-        assert!(e.to_string().contains("Feder Tabelle") && !e.to_string().contains("Excel"), "{e}");
+        assert!(e.to_string().contains("Tabelle") && !e.to_string().contains("Excel"), "{e}");
         assert_eq!(v(&sess, "A1"), Value::Number(1.0));
         assert_eq!(v(&sess, edge), Value::Number(2.0));
         // A value that still fits moves to the last valid cell.

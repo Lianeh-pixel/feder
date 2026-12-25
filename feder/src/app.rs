@@ -118,7 +118,7 @@ impl App {
             return;
         }
         let Some(kind) = Kind::of(path) else {
-            self.say(format!("„{name}“ kann Feder nicht öffnen."));
+            self.say(format!("„{name}“ kann Office nicht öffnen."));
             return;
         };
         self.begin(kind, Start::File(path.to_path_buf()), ctx);
@@ -154,7 +154,7 @@ impl App {
                 Kind::Leser => "PDF öffnen",
             };
             let all: Vec<&str> = Kind::ALL.iter().flat_map(|k| k.extensions()).copied().collect();
-            let files = rfd::FileDialog::new().set_title(title).add_filter(kind.name(), kind.extensions()).add_filter("Alle Dateien für Feder", &all).pick_files();
+            let files = rfd::FileDialog::new().set_title(title).add_filter(kind.name(), kind.extensions()).add_filter("Alle Dateien für Office", &all).pick_files();
             let _ = tx.send(files.unwrap_or_default());
             ctx.request_repaint();
         });
@@ -587,8 +587,8 @@ impl eframe::App for App {
             }
         }
         let title = match self.active.and_then(|a| self.docs.iter().find(|d| d.id == a)) {
-            Some(d) => format!("{} – Feder", d.name),
-            None => "Feder".to_string(),
+            Some(d) => format!("{} – Office", d.name),
+            None => "Office".to_string(),
         };
         if title != self.title {
             ctx.send_viewport_cmd(ViewportCommand::Title(title.replace('\0', "")));

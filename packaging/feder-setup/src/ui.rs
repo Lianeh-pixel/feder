@@ -321,7 +321,7 @@ impl FederSetup {
         p.rect_filled(r, CornerRadius::same(12), app_farbe(i, if dunkel { 0.18 } else { 0.30 }));
         let s = 32.0;
         bild(p, &self.bilder.apps[i], Rect::from_min_size(pos2(r.min.x + 10.0, r.center().y - s / 2.0), vec2(s, s)), 1.0);
-        text(p, pos2(r.min.x + 52.0, r.center().y - 9.0), Align2::LEFT_CENTER, APPS[i].name, halbfett(14.0), WEISS);
+        text(p, pos2(r.min.x + 52.0, r.center().y - 9.0), Align2::LEFT_CENTER, APPS[i].kurz, halbfett(14.0), WEISS);
         text(p, pos2(r.min.x + 52.0, r.center().y + 9.0), Align2::LEFT_CENTER, APPS[i].beschreibung, normal(12.0), gedimmt(0.72));
     }
 
@@ -347,7 +347,7 @@ impl FederSetup {
                 None => "Vier Programme. Ein Klick.".to_string(),
             }
         };
-        self.kopf_titel(&p, if entfernen { "Feder Office entfernen" } else { "Feder Office" }, &unter);
+        self.kopf_titel(&p, if entfernen { "Office entfernen" } else { "Office" }, &unter);
 
         let bw = (B - 2.0 * RAND - 8.0) / 2.0;
         for i in 0..4 {
@@ -433,7 +433,7 @@ impl FederSetup {
         ring(&p, m, 64.0, self.angezeigt);
         bild(&p, &self.bilder.apps[st.app], Rect::from_center_size(m, vec2(56.0, 56.0)), 1.0);
         let wort = if self.entfernen_modus() { "wird entfernt" } else { "wird eingerichtet" };
-        text(&p, pos2(B / 2.0, 258.0), Align2::CENTER_CENTER, &format!("{} {wort}", APPS[st.app].name), fett(20.0), WEISS);
+        text(&p, pos2(B / 2.0, 258.0), Align2::CENTER_CENTER, &format!("{} {wort}", APPS[st.app].kurz), fett(20.0), WEISS);
         text(&p, pos2(B / 2.0, 284.0), Align2::CENTER_CENTER, &format!("{} %", (self.angezeigt * 100.0).round() as i32), normal(13.0), gedimmt(0.7));
         let s = 26.0;
         let x0 = B / 2.0 - (4.0 * s + 3.0 * 10.0) / 2.0;
@@ -463,7 +463,7 @@ impl FederSetup {
         p.circle_filled(m, 32.0, gedimmt(0.12));
         haken(&p, m, 30.0, WEISS, 3.0);
         if self.entfernen_modus() {
-            text(&p, pos2(B / 2.0, 156.0), Align2::CENTER_CENTER, "Feder Office wurde entfernt", fett(24.0), WEISS);
+            text(&p, pos2(B / 2.0, 156.0), Align2::CENTER_CENTER, "Office wurde entfernt", fett(24.0), WEISS);
             text(&p, pos2(B / 2.0, 186.0), Align2::CENTER_CENTER, "Ihre Dokumente sind weiterhin da.", normal(14.0), gedimmt(0.75));
             let r = Rect::from_center_size(pos2(B / 2.0, H - RAND - 22.0), vec2(170.0, 44.0));
             if knopf(ui, r, "Schließen", "zu2") {
@@ -516,12 +516,12 @@ impl FederSetup {
 
     fn seite_nichts(&mut self, ui: &mut egui::Ui) {
         let p = ui.painter().clone();
-        self.kopf_titel(&p, "Feder Office", "Hier ist nichts zu tun.");
+        self.kopf_titel(&p, "Office", "Hier ist nichts zu tun.");
         umbrochen(
             &p,
             pos2(RAND, 140.0),
             B - 2.0 * RAND,
-            "Feder Office ist auf diesem Computer nicht installiert, und diese Datei enthält kein Installationspaket. Laden Sie die aktuelle Setup-Datei von der Feder-Download-Seite.",
+            "Office ist auf diesem Computer nicht installiert, und diese Datei enthält kein Installationspaket. Laden Sie die aktuelle Setup-Datei von der Feder-Download-Seite.",
             normal(14.0),
             gedimmt(0.8),
             false,
@@ -584,7 +584,7 @@ fn runde_ecken(cc: &eframe::CreationContext<'_>) {
 
 pub fn starten(modus: Modus) {
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/symbole/feder-app.png")).ok();
-    let titel = if matches!(modus, Modus::Entfernen(_)) { "Feder Office entfernen" } else { "Feder Office einrichten" };
+    let titel = if matches!(modus, Modus::Entfernen(_)) { "Office entfernen" } else { "Office einrichten" };
     let mut vp = egui::ViewportBuilder::default()
         .with_title(titel)
         .with_inner_size(vec2(B, H))

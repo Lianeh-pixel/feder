@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Feder Tabelle
+Name=Tabelle
 GenericName=Tabellenkalkulation
 Comment=Tabellen berechnen, Excel-Dateien öffnen und speichern
 Exec=gridcraft %F

@@ -311,11 +311,11 @@ impl PdfCraftApp {
             typing_refused: false,
             mode: Mode::AllTools,
             default_mode: Mode::AllTools,
-            // Feder Leser starts with the whole page in view.
+            // Leser starts with the whole page in view.
             view_defaults: crate::canvas::ViewDefaults::default().with_zoom("fit-page").unwrap_or_default(),
             show_form_field_reminder: true,
             highlight_fields: true,
-            // Feder Leser measures in centimetres.
+            // Leser measures in centimetres.
             units: crate::persist::units::Unit::Centimetres,
             show_page_boxes: false,
             blank_paper: crate::paper::Paper::system(),
@@ -627,7 +627,7 @@ impl PdfCraftApp {
         let system = craft::ui::runtime::env::system_text_scale(ctx).unwrap_or(1.0);
         let native = ctx.native_pixels_per_point().unwrap_or(1.0);
         let mut root = RootEnv::new()
-            // Feder Leser is always anthracite; only the paper is white.
+            // Leser is always anthracite; only the paper is white.
             .mode(craft::theme::ModeChoice::Dark)
             .density(craft::theme::Size::Comfortable)
             .direction(direction)

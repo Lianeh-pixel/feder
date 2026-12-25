@@ -6,7 +6,7 @@ impl SheetApp {
             Ok(r) => self.after_open(Some(path), &r),
             // A password-protected workbook: ask for the password; the dialog opens it.
             Err(e) if e.contains(gridcraft_engine::io::PASSWORD_REQUIRED) => self.open_dialog("openPassword", json!({"path": path})),
-            Err(e) => self.message = Some(("Feder Tabelle".into(), clean_error(&e))),
+            Err(e) => self.message = Some(("Tabelle".into(), clean_error(&e))),
         }
         self.after_engine();
     }
@@ -48,7 +48,7 @@ impl SheetApp {
             let text = if dropped {
                 "Die VBA-Makros dieser Arbeitsmappe konnten nicht geladen werden und fehlen in der gespeicherten Datei. Bitte die Originaldatei aufbewahren."
             } else {
-                "Diese Arbeitsmappe enthält VBA-Makros. Feder Tabelle behält sie beim Speichern als .xlsm, führt sie aber nicht aus."
+                "Diese Arbeitsmappe enthält VBA-Makros. Tabelle behält sie beim Speichern als .xlsm, führt sie aber nicht aus."
             };
             self.notice = Some(Notice { text: text.into(), kind: NoticeKind::Warning, action: Some(("Was das bedeutet".into(), "macros".into())) });
         } else {
@@ -95,7 +95,7 @@ impl SheetApp {
                     self.backstage = None;
                     self.open_dialog("openPassword", json!({"name": name, "base64": b64}));
                 }
-                Err(e) => self.message = Some(("Feder Tabelle".into(), clean_error(&e))),
+                Err(e) => self.message = Some(("Tabelle".into(), clean_error(&e))),
             }
             self.after_engine();
         }

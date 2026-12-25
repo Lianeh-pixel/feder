@@ -84,9 +84,9 @@ pub(super) fn print(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage) {
             dim(
                 ui,
                 if app.services.pick_save.is_some() {
-                    "Feder Folie druckt über ein PDF: Es öffnet sich im PDF-Programm, dort wählen Sie den Drucker."
+                    "Folie druckt über ein PDF: Es öffnet sich im PDF-Programm, dort wählen Sie den Drucker."
                 } else {
-                    "Feder Folie druckt über ein PDF: Es wird heruntergeladen und kann im Browser oder PDF-Programm gedruckt werden."
+                    "Folie druckt über ein PDF: Es wird heruntergeladen und kann im Browser oder PDF-Programm gedruckt werden."
                 },
             );
             ui.add_space(14.0);

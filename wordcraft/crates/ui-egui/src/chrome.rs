@@ -407,7 +407,7 @@ pub fn title_bar(app: &mut WordApp, ui: &mut Ui) {
             // Centred title.
             let title = if !app.has_document() {
                 // No document open (#1129): the app's name alone.
-                "Feder Text".to_string()
+                "Text".to_string()
             } else {
                 format!(
                     "{} — {}",

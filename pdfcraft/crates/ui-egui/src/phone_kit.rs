@@ -1,6 +1,6 @@
 //! Feder auf dem Handy: die Bausteine des Fensters „Alle Funktionen“ (▲), in allen Programmen gleich:
 //! Reiter als runde Knöpfe, kleine Überschriften, eine Reihe großer Knöpfe, Kacheln mit Symbol und Namen,
-//! In Feder Leser in Anthrazit wie die Startseite, in den anderen Programmen hell.
+//! In Leser in Anthrazit wie die Startseite, in den anderen Programmen hell.
 //! Auswahlfelder (Schriftart, Größe) und eine Reihe von Karten (Formatvorlagen, Designs).
 
 use egui::{Align2, Color32, CornerRadius, FontId, Id, Painter, Rect, Sense, Stroke, Ui, pos2, vec2};
@@ -398,7 +398,7 @@ pub fn line_icon(p: &Painter, r: Rect, name: &str, c: Color32) {
     match name {
         "back" => line(&[(15.0, 18.0), (9.0, 12.0), (15.0, 6.0)]),
         "undo" | "redo" => {
-            // Gebogener Pfeil wie in Feder Text (für Wiederholen gespiegelt).
+            // Gebogener Pfeil wie in Text (für Wiederholen gespiegelt).
             let m = |x: f32| if name == "redo" { 24.0 - x } else { x };
             line(&[(m(9.0), 14.0), (m(4.0), 9.0), (m(9.0), 4.0)]);
             let mut pts = vec![(m(4.0), 9.0), (m(14.5), 9.0)];

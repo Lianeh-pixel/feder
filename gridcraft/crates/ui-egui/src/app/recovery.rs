@@ -88,10 +88,10 @@ impl SheetApp {
         }
         if found > 0 {
             let text = if found == 1 {
-                "Feder Tabelle wurde unerwartet beendet. Eine Arbeitsmappe mit ungespeicherten Änderungen wurde wiederhergestellt. Bitte speichern Sie sie.".to_string()
+                "Tabelle wurde unerwartet beendet. Eine Arbeitsmappe mit ungespeicherten Änderungen wurde wiederhergestellt. Bitte speichern Sie sie.".to_string()
             } else {
                 format!(
-                    "Feder Tabelle wurde unerwartet beendet. {found} Arbeitsmappen mit ungespeicherten Änderungen wurden wiederhergestellt. Bitte speichern Sie sie."
+                    "Tabelle wurde unerwartet beendet. {found} Arbeitsmappen mit ungespeicherten Änderungen wurden wiederhergestellt. Bitte speichern Sie sie."
                 )
             };
             self.message = Some(("Wiederherstellung".into(), text));

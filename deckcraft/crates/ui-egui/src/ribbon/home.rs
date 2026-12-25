@@ -214,7 +214,7 @@ fn font_group(app: &mut SlideApp, ui: &mut Ui, st: &Value) {
                     }
                 });
                 // Feder auf dem Handy: nur Schriftart, Größe, Fett, Kursiv, Unterstrichen,
-                // Markieren und Farbe (wie in Feder Text).
+                // Markieren und Farbe (wie in Text).
                 if !app.phone {
                     toggle(app, ui, Icon::FontGrow, "Schriftgrad erhöhen", "format.grow", false);
                     toggle(app, ui, Icon::FontShrink, "Schriftgrad verringern", "format.shrink", false);
@@ -491,7 +491,7 @@ pub(super) fn format_tab(app: &mut SlideApp, ui: &mut Ui) {
     drawing_group(app, ui);
 }
 
-/// Feder: the Line Spacing menu, as in Feder Text: a check mark at the current spacing, the
+/// Feder: the Line Spacing menu, as in Text: a check mark at the current spacing, the
 /// paragraph's space before and after below it, then the options.
 fn line_spacing_menu(app: &mut SlideApp, ui: &mut Ui) {
     let t = crate::theme::Tokens::of(ui);

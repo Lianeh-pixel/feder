@@ -335,7 +335,7 @@ fn copy_html(html: &str, text: &str) -> Result<(), String> {
 /// them.
 fn print_pdf(bytes: &[u8]) -> Result<(), String> {
     // In der Android-App: der Druckdialog von Android.
-    if feder_android_bytes("printPdf", "Feder Tabelle", bytes) {
+    if feder_android_bytes("printPdf", "Tabelle", bytes) {
         return Ok(());
     }
     let js = |e: wasm_bindgen::JsValue| format!("{e:?}");

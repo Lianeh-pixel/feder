@@ -30,7 +30,7 @@ impl PdfCraftApp {
         {
             view.find = None;
         } else if self.feder.reading {
-            // Feder Leser: Escape leaves reading mode.
+            // Leser: Escape leaves reading mode.
             crate::feder::set_reading(self, _ctx, false);
         } else if self.full_screen() && self.full_screen_escape_exits && self.combine_tab.preview.is_none() {
             self.set_full_screen(false);

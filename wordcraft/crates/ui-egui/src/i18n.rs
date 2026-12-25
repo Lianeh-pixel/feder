@@ -468,7 +468,7 @@ fn feder_de<'a>(lang: Lang, source: &str, found: &'a str) -> &'a str {
     rows.get(source).map_or(found, |de| de.as_str())
 }
 
-/// Shows the app's own name (Feder Text) wherever a UI string or its translation still names
+/// Shows the app's own name (Text) wherever a UI string or its translation still names
 /// WordCraft. The translation catalogs keep the original English keys, so lookups still match.
 pub fn brand(s: &str) -> &str {
     use std::collections::HashMap;
@@ -488,9 +488,9 @@ pub fn brand(s: &str) -> &str {
 
 /// Feder: every Craft name shown to people becomes its Feder name ("ArtCraft" becomes "Feder").
 pub fn feder_names(s: &str) -> String {
-    s.replace("WordCraft", "Feder Text")
-        .replace("GridCraft", "Feder Tabelle")
-        .replace("DeckCraft", "Feder Folie")
+    s.replace("WordCraft", "Text")
+        .replace("GridCraft", "Tabelle")
+        .replace("DeckCraft", "Folie")
         .replace("ArtCraft Team", "Feder")
         .replace("ArtCraft-Team", "Feder")
         .replace("ArtCraft", "Feder")

@@ -1,4 +1,4 @@
-//! Feder: one user name for Feder Text, Feder Tabelle and Feder Folie. It is kept in a small
+//! Feder: one user name for Text, Tabelle and Folie. It is kept in a small
 //! file every app reads (`Feder/benutzername.txt` in the user's settings folder); when it is
 //! missing, the desktop app asks for it once on first start.
 

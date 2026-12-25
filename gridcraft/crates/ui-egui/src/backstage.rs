@@ -806,13 +806,13 @@ pub fn export_as(app: &mut SheetApp, fmt: &str) -> bool {
         return match app.run(id, json!({"path": path})) {
             Ok(_) => true,
             Err(e) => {
-                app.message = Some(("Feder Tabelle".into(), crate::clean_error(&e)));
+                app.message = Some(("Tabelle".into(), crate::clean_error(&e)));
                 false
             }
         };
     }
     if app.services.download.is_none() {
-        app.message = Some(("Feder Tabelle".into(), "Zum Exportieren wird eine Dateiauswahl gebraucht, die dieses Fenster nicht hat.".into()));
+        app.message = Some(("Tabelle".into(), "Zum Exportieren wird eine Dateiauswahl gebraucht, die dieses Fenster nicht hat.".into()));
         return false;
     }
     if fmt == "pdf" {
@@ -820,7 +820,7 @@ pub fn export_as(app: &mut SheetApp, fmt: &str) -> bool {
         return match app.run(id, json!({})) {
             Ok(_) => true,
             Err(e) => {
-                app.message = Some(("Feder Tabelle".into(), crate::clean_error(&e)));
+                app.message = Some(("Tabelle".into(), crate::clean_error(&e)));
                 false
             }
         };
@@ -839,7 +839,7 @@ pub fn export_as(app: &mut SheetApp, fmt: &str) -> bool {
             }
         }
         Err(e) => {
-            app.message = Some(("Feder Tabelle".into(), crate::clean_error(&e)));
+            app.message = Some(("Tabelle".into(), crate::clean_error(&e)));
             false
         }
     }
@@ -850,7 +850,7 @@ fn account(app: &mut SheetApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
     let lang = app.ui.language;
     section(ui, lang, "Produktinformationen");
-    ui.label(RichText::new("Feder Tabelle").font(theme::ui_bold(16.0)).color(t.text));
+    ui.label(RichText::new("Tabelle").font(theme::ui_bold(16.0)).color(t.text));
     ui.add_space(8.0);
     egui::Grid::new("backstage_account").num_columns(2).spacing(vec2(18.0, 8.0)).show(ui, |ui| {
         for (label, value) in [
