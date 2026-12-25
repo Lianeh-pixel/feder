@@ -258,13 +258,20 @@ class MainActivity : Activity() {
 
     /** Startseite: der Schimmer reicht bis unter die Statusleiste; in den Programmen die App-Farbe dort. */
     @Suppress("DEPRECATION")
-    private fun underStatusBar(on: Boolean, color: Int = 0xFF146F74.toInt()) {
+    private fun underStatusBar(on: Boolean, color: Int = 0xFF146F74.toInt(), below: Int = 0xFFF3F7F7.toInt()) {
         window.decorView.systemUiVisibility =
             if (on) android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE else 0
         window.statusBarColor = if (on) android.graphics.Color.TRANSPARENT else color
-        // Startseite dunkel (Anthrazit wie Files), in den Programmen hell.
-        window.navigationBarColor = if (on) 0xFF1F2B2D.toInt() else 0xFFF3F7F7.toInt()
+        // Startseite dunkel (Anthrazit wie Files), in den Programmen wie deren untere Leiste.
+        window.navigationBarColor = if (on) 0xFF1F2B2D.toInt() else below
     }
+
+    private fun appBars(folder: String) = underStatusBar(
+        false,
+        APP_COLORS[folder] ?: 0xFF146F74.toInt(),
+        // Der Leser ist ganz in Anthrazit, die anderen Programme sind unten hell.
+        if (folder == "leser") 0xFF2A383B.toInt() else 0xFFF3F7F7.toInt(),
+    )
 
     private fun showStart() {
         underStatusBar(true)
@@ -275,7 +282,7 @@ class MainActivity : Activity() {
 
     /** Ein Programm zeigen (Ordner in assets: text, tabelle, folie, leser). */
     private fun showApp(folder: String, template: String? = null) {
-        underStatusBar(false, APP_COLORS[folder] ?: 0xFF146F74.toInt())
+        appBars(folder)
         activate(folder)
         currentName = null
         pendingOpen = null
@@ -287,7 +294,7 @@ class MainActivity : Activity() {
 
     /** Das Programm zeigen, ohne es neu zu laden, wenn es schon geladen ist (zum Öffnen einer Datei). */
     private fun showLoaded(folder: String) {
-        underStatusBar(false, APP_COLORS[folder] ?: 0xFF146F74.toInt())
+        appBars(folder)
         if (activate(folder)) web.loadUrl("https://$HOST/$folder/index.html?autosave&phone")
     }
 
