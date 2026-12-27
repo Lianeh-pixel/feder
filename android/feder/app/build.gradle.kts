@@ -11,8 +11,8 @@ android {
         applicationId = "app.feder.office"
         minSdk = 26
         targetSdk = 34 // 35 würde Rand-zu-Rand erzwingen (Tastatur würde Text verdecken)
-        versionCode = 22
-        versionName = "1.15"
+        versionCode = 23
+        versionName = "1.16"
     }
 
     // Fester App-Schlüssel (GitHub-Geheimnisse FEDER_KEYSTORE_B64/FEDER_KEYSTORE_PASSWORD, im Bau nach
