@@ -24,6 +24,21 @@ pub(super) fn apply_styles(s: &mut Session, v: &Value) -> CmdResult {
 
 pub(super) fn apply_style(s: &mut Session, v: &Value) -> CmdResult {
     let name = p::req_str(v, "style")?;
+    // A built-in style the file didn't bring (Heading 1 in a document that never used it):
+    // add it from the built-in sheet, like Word does, instead of failing.
+    if s.doc.styles.find(name).is_none() {
+        let builtin = wordcraft_doc::styles::StyleSheet::builtin();
+        if let Some(st) = builtin.find(name).cloned() {
+            let linked = format!("{}Char", st.id);
+            Arc::make_mut(&mut s.doc.styles).upsert(st);
+            if s.doc.styles.get(&linked).is_none()
+                && let Some(c) = builtin.get(&linked).cloned()
+            {
+                Arc::make_mut(&mut s.doc.styles).upsert(c);
+            }
+            touch_all(s);
+        }
+    }
     let id = style_id(s, name)?;
     let kind = s.doc.styles.get(&id).map(|x| x.kind).unwrap_or_default();
     if kind == StyleKind::Character {

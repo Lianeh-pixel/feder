@@ -14124,3 +14124,16 @@ fn a_range_paste_formatting_keeps_the_targets_link_and_tracked_marks() {
     assert!(c.ins.is_some(), "Paste Formatting kept the insertion mark");
     assert_eq!(c.bold, Some(true));
 }
+
+#[test]
+fn heading_style_added_when_file_lacks_it() {
+    // A file that never used Heading 1 (Feder Android: "Überschrift" did nothing).
+    let mut doc = wordcraft_doc::Document::new();
+    let sheet = std::sync::Arc::make_mut(&mut doc.styles);
+    sheet.remove("Heading1");
+    sheet.remove("Heading1Char");
+    let mut e = Session::new(doc);
+    e.run("text.insert", &serde_json::json!({"text": "Titel"})).unwrap();
+    e.run("para.style", &serde_json::json!({"style": "Heading1"})).unwrap();
+    assert!(e.doc.styles.get("Heading1").is_some());
+}
