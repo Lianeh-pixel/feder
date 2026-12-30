@@ -166,6 +166,9 @@
   }
 
   function flushAll() { Object.keys(timers).forEach(function (k) { flush(+k); }); }
+  // Vor dem sofortigen Speichern (Zurück, App verlassen): offene Eingaben ins Dokument schreiben.
+  window.federSchreibenFlush = function () { flushAll(); return queue; };
+  window.federSchreibenPending = function () { return Object.keys(timers).length > 0; };
 
   function flush(i) {
     if (timers[i] != null) { clearTimeout(timers[i]); delete timers[i]; }
