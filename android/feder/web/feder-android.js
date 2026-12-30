@@ -269,6 +269,22 @@
 
   // AutoSpeichern für Tabelle, Folie und Leser: wenn das Dokument eine Datei auf dem Handy hat und
   // seit 2,5 Sekunden nichts getippt wurde, „Strg+S“ drücken. Feder Text speichert selbst (?autosave).
+  // Sofort speichern (Zurück-Knopf, App verlassen): nicht auf die Pause des AutoSpeicherns warten.
+  window.federSaveNow = function () {
+    var typing = !!(window.federSchreibenPending && window.federSchreibenPending());
+    if ((!dirty && !typing) || !A.hasFile()) return false;
+    if (app === 'wordcraft') {
+      var w = window.federSchreibenFlush ? window.federSchreibenFlush() : Promise.resolve();
+      w.then(function () { return window.wordcraft && window.wordcraft.execute('file.save', {}); })
+        .catch(function (e) { console.log('federSaveNow', e); });
+    } else {
+      var init = { key: 's', code: 'KeyS', keyCode: 83, which: 83, ctrlKey: true, bubbles: true, cancelable: true };
+      var t = document.activeElement || document.body;
+      t.dispatchEvent(new KeyboardEvent('keydown', init));
+      t.dispatchEvent(new KeyboardEvent('keyup', init));
+    }
+    return true;
+  };
   if (app === 'wordcraft') return;
   var lastInput = 0, lastSave = 0, pressing = false;
   function touched() { if (!pressing) lastInput = Date.now(); }

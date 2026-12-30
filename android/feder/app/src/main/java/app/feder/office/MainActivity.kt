@@ -90,6 +90,9 @@ class MainActivity : Activity() {
     /** „Speichern unter“ auf der Datei-Seite: die nächste Speicherung fragt nach einem neuen Ort. */
     private var askNext = false
 
+    /** Zurück gedrückt: nach der nächsten Speicherung zur Startseite. */
+    private var leaving = false
+
     /** Eine Speicherung, die auf die Wahl des Speicherorts wartet. */
     private var pendingSave: PendingSave? = null
 
@@ -238,6 +241,15 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
+    /** App verlassen (Startbildschirm, andere App, Bildschirm aus): Änderungen sofort speichern. */
+    override fun onPause() {
+        // Ob es Änderungen gibt, prüft die Seite selbst (eben Getipptes kennt die App noch nicht).
+        if (current != null && currentName?.let { files[it] } != null) {
+            web.evaluateJavascript("window.federSaveNow && window.federSaveNow()", null)
+        }
+        super.onPause()
+    }
+
     @Deprecated("Zurück-Taste")
     override fun onBackPressed() {
         if (current == null) {
@@ -245,10 +257,34 @@ class MainActivity : Activity() {
             super.onBackPressed()
             return
         }
+        if (leaving) return
+        // Die Datei liegt auf dem Gerät: erst speichern (auch eben Getipptes), dann zur Startseite.
+        if (currentName?.let { files[it] } != null) {
+            web.evaluateJavascript("!!(window.federSaveNow && window.federSaveNow())") { saving ->
+                if (saving != "true") {
+                    if (dirty) askLeave() else showStart()
+                    return@evaluateJavascript
+                }
+                leaving = true
+                main.postDelayed({
+                    if (leaving) {
+                        // Keine Speicherung angekommen: wie bisher fragen.
+                        leaving = false
+                        askLeave()
+                    }
+                }, 5000)
+            }
+            return
+        }
         if (!dirty) {
             showStart()
             return
         }
+        askLeave()
+    }
+
+    /** Zurück mit ungespeicherten Änderungen ohne Datei auf dem Gerät. */
+    private fun askLeave() {
         AlertDialog.Builder(this)
             .setMessage("Es gibt Änderungen, die noch nicht gespeichert sind. Trotzdem schließen?")
             .setPositiveButton("Schließen") { _, _ -> showStart() }
@@ -469,6 +505,11 @@ class MainActivity : Activity() {
         if (target != null) {
             currentName = name
             write(target, name, bytes, quiet = true)
+            if (leaving) {
+                leaving = false
+                dirty = false
+                showStart()
+            }
             return
         }
         val document = KEEPS_EVERYTHING.any { name.lowercase().endsWith(it) }
